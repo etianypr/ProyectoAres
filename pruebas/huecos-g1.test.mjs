@@ -190,13 +190,13 @@ test("deshacerCarga: borra lo creado sin tocar y deja lo que ya está en la ruta
   assert.equal((await almacen.leerCola()).length, 0, "tocó la cola");
 });
 
-test("ubicarCarga: los ubicados con duda (cuadra, solo la calle) van en `dudosos` para la IA (2026-11-16)", async () => {
+test("ubicarCarga: solo los ⚠ de lugar van en `dudosos` para la IA; la cuadra con su número no (spec 049)", async () => {
   const creados = await crear(3);
   const punto = { ...ubicada.elegida };
-  const cuadra = { ...ubicada, tipo: "aproximada", elegida: { ...punto, confianza: "aproximada" } };
+  const cuadra = { ...ubicada, tipo: "exacta", elegida: { ...punto, confianza: "aproximada", coincideNumero: true } };
   const soloCalle = { tipo: "solo_calle", candidatos: [{ ...punto, soloCalle: true }], elegida: null, advertencia: "x" };
   const respuestas = [ubicada, cuadra, soloCalle];
   const r = await ubicarCarga(creados, { ubicar: async () => respuestas.shift() });
   assert.equal(r.ubicados, 3);
-  assert.deepEqual(r.dudosos, [creados[1].id, creados[2].id]);
+  assert.deepEqual(r.dudosos, [creados[2].id]);
 });

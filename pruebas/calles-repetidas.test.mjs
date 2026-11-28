@@ -65,11 +65,16 @@ const NORTE = lugar("norte", -18.431, -70.2902, "Norte");
 const AMBIGUA = { tipo: "ambigua", candidatos: [NORTE, SUR], elegida: null, advertencia: "x" };
 const RUTA_SUR = [{ lat: -18.495, lat2: 0, lng: -70.29 }, { lat: -18.49, lng: -70.295 }, { lat: -18.498, lng: -70.3 }];
 
-test("elegirConLaRuta: un solo lugar en los sectores de la ruta se elige sin preguntar", () => {
+test("elegirConLaRuta: un solo lugar en los sectores de la ruta; sin la puerta, ⚠ solo la calle (spec 049)", () => {
   const r = elegirConLaRuta(AMBIGUA, RUTA_SUR);
-  assert.equal(r.elegida?.id, "sur");
-  assert.equal(r.tipo, "aproximada");
+  assert.equal(r.tipo, "solo_calle", "sin número no hay ubicación certera, aunque se sepa el lugar");
+  assert.equal(r.elegida, null);
+  assert.equal(r.candidatos[0].id, "sur", "el lugar de la zona va primero");
   assert.match(r.advertencia, /Único Pasaje 1 en los sectores de la ruta/);
+  const conPuerta = { ...SUR, soloCalle: false, confianza: "exacta", coincideNumero: true, direccion: "Pasaje 1 1450" };
+  const r2 = elegirConLaRuta({ ...AMBIGUA, candidatos: [NORTE, conPuerta] }, RUTA_SUR);
+  assert.equal(r2.tipo, "exacta");
+  assert.equal(r2.elegida, conPuerta);
 });
 
 test("elegirConLaRuta: el de otro sector no se ofrece; ninguno en la zona → todos por cercanía", () => {
@@ -121,16 +126,19 @@ test("la referencia de la guía elige el lugar de inmediato, con una sola consul
   consultasGoogle = 0;
   // Providencia cruza a uno solo de los «Calle 2» (Flor del Inca y Agro Linderos, sector Norte).
   const r = await ubicarDireccion("LINDEROS PROVIDENCI CALLE 2 977");
-  assert.ok(r.elegida, r.advertencia);
-  assert.equal(r.elegida.sector, "Norte");
-  assert.match(r.elegida.detalle, /Flor del Inca/);
+  // Sin la puerta en ese lugar, ⚠ solo la calle con ese lugar primero (spec 049).
+  assert.equal(r.tipo, "solo_calle", r.advertencia);
+  assert.equal(r.candidatos[0].sector, "Norte");
+  assert.match(r.candidatos[0].detalle, /Flor del Inca/);
   assert.match(r.advertencia, /Ubicado por la referencia de la guía/);
   assert.ok(consultasGoogle <= 1, "ninguna consulta de más a Google");
 });
 
 test("«con» una calle que cruza también elige; sin referencia queda en duda con cada población", async () => {
+  // Sin el número en ningún buscador, «X con Y» es la esquina (spec 049).
   const conCruce = await ubicarDireccion("PASAJE 1 1452 CON TOBALABA");
-  assert.match(conCruce.elegida?.detalle ?? "", /Tucapel IX/);
+  assert.equal(conCruce.tipo, "exacta");
+  assert.equal(conCruce.elegida?.direccion, "Pasaje 1 con Tobalaba");
   const sola = await ubicarDireccion("PASAJE 1 1453");
   assert.equal(sola.tipo, "ambigua", "ya no cae en «solo la calle»");
   assert.equal(sola.elegida, null);

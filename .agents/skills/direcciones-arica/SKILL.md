@@ -28,8 +28,12 @@ con ese archivo, vale `AGENTS.md`, y hay que avisar la diferencia.
   `ubicarDireccion`: «Los Aromos» con número está en Arica y en Azapa, a 9 km; tomar el primero mandaba
   al conductor al lugar equivocado. Hoy la duda queda «Sin ubicar» y fuera de la ruta; la 022
   cambia eso (*pendiente*), pero el ⚠ no se pierde nunca.
-- **300 m** separan «otro lugar» de «la misma puerta» (`METROS_AMBIGUEDAD`) y definen una calle
-  corta (`METROS_CALLE_CORTA`): más que una cuadra de Arica.
+- **300 m** separan «otro lugar» de «la misma puerta» (`METROS_AMBIGUEDAD`): más que una cuadra de
+  Arica. Ya no hay «calle corta» (spec 049): el largo de una calle no ubica nada.
+- **Una dirección certera** (dueño, 2026-11-27, spec 049: «una dirección sirve si la calle tiene
+  numeración y esta calle existe»): la calle con su número —la puerta o su cuadra interpolada— es
+  `exacta` (Ubicada); sin número, `solo_calle` (⚠). **No hay «Aproximada»** ni en `TipoUbicacion`
+  ni en el pedido: no se vuelve a proponer. La única ubicación sin número es la esquina de «X con Y».
 - **Nunca una calle cuyo nombre no es el escrito** (016 FR-007). Un buscador puede pegar el número
   sobre cualquier calle parecida («Diego Portales 2000» → Palza Corvacho, lo hacía Mapbox). Decide
   `esLaCalleEscrita` en `aSugerenciaGoogle`, junto con que el número sea el pedido.
@@ -43,16 +47,16 @@ con ese archivo, vale `AGENTS.md`, y hay que avisar la diferencia.
   `soloCalle` si se parece a la escrita, y `completarNumeroEnCalles` pregunta con ese nombre y el número
   («alvarez» → «Francisco Alvares Romero 1204», ROOFTOP). `sugerirDirecciones` sigue dando solo puertas. «Poniente», «oriente»,
   «norte», «sur», «San» y «Santa» distinguen calles: no van a `PALABRAS_GENERICAS`.
-- **La confianza sale del tipo de resultado**: Google ROOFTOP = exacta, RANGE_INTERPOLATED =
-  aproximada, el centro de la calle no entra. (Mapbox recalibró su `confidence` a «low» en 23 de
-  23 y ningún pedido entraba a la ruta: por eso nunca se decide con una cifra de confianza.)
-- **Aproximada entra a la ruta con advertencia**: Mapbox daba «plausible» en 10 de 23; nadie
-  confirma media ruta a mano. Llegar a la cuadra con el aviso es mejor que no salir.
+- **La confianza sale del tipo de resultado**: Google ROOFTOP = `confianza` exacta, RANGE_INTERPOLATED =
+  `confianza` aproximada (la cuadra), el centro de la calle no entra. Las dos son Ubicada (spec 049);
+  la `confianza` solo la mira la IA. (Mapbox recalibró su `confidence` a «low» en 23 de 23 y ningún
+  pedido entraba a la ruta: por eso nunca se decide con una cifra de confianza.)
 - **La consulta no es la dirección guardada.** `normalizarConsulta` saca depto, letra, «# 12 3»,
   ceros, «, Arica»; el pedido conserva el texto entero (el depto es para tocar el timbre).
 - **Plus Code primero, sin red** (`comoPlusCode` antes que cualquier proveedor). La sugerencia
   guarda el **código completo**: un código corto no significa nada sin referencia (se recupera
-  contra `CENTRO_ARICA`). ≤ 20 m es exacta; más, aproximada con los metros a la vista.
+  contra `CENTRO_ARICA`). Siempre Ubicada (es lo que dictó el receptor); de más de 20 m, con los
+  metros a la vista.
 - **Google y Nominatim van en paralelo, no en cascada** (spec 019): hacen falta las dos listas
   para ver que dos lugares responden al mismo texto. Google solo con número (es el que tiene las
   puertas: «Maps es más bueno para encontrar direcciones», el dueño, 2026-11-06); OSM, las calles
@@ -79,10 +83,14 @@ con ese archivo, vale `AGENTS.md`, y hay que avisar la diferencia.
   otra no sirve), su confianza nunca supera la del candidato (`interpretar`) y el conductor
   confirma cada una (nada se aplica solo). A Anthropic van las direcciones, lo que devolvieron los
   buscadores y la zona del día en sectores, sin nombre ni teléfono.
-- **En pantalla, tres estados** (spec 040): Ubicada, Aproximada y Sin ubicar (`estadoUbicacion`,
-  `etiquetasDelPedido`). Lo que no es la puerta queda con `Pedido.aproximada` (la carga, el reintento,
-  la IA confirmada y la etiqueta lo escriben; cambiar la dirección lo borra). La cuadra se ve
-  «Aproximada» pero no es un ⚠: no entra a «Por resolver».
+- **En pantalla** (spec 049): Ubicada sin marca, o el ⚠ en palabras —«Sin ubicar», «Calle
+  repetida», «Solo la calle»— con `problemasDelPedido`. «Aproximada», `estadoUbicacion`,
+  `etiquetasDelPedido` y `Pedido.aproximada` salieron (lo guardado antes lo limpia `alDia`). A la IA
+  van solo los sin ubicar y los ⚠ de lugar.
+- **«X con Y» es una esquina** (spec 049): sin número, o sin el número en ninguna de las dos calles,
+  `dosCallesDe` + `esquinasDe` (`geocoding/esquinas.ts`, catálogo `esquinas-arica.ts` generado por
+  `npm run calles`) dan el cruce sin consultas: uno → `exacta`; varios lejos → `ambigua`; ninguno →
+  sigue la búsqueda (⚠ solo la calle). «Pasaje 1» no es «Calle 1» (`mismoTipo`).
 - **El catálogo de calles viaja en el código** (`calles-arica.ts`, 1.563 calles, generado): corrige
   sin red y no gasta turnos de Nominatim. No se edita a mano; A7 lo exime por `// GENERADO`.
 - **De un día para otro solo se recuerda la calle** (spec 044, dueño 2026-11-20): «escrita → oficial»,
@@ -100,7 +108,8 @@ con ese archivo, vale `AGENTS.md`, y hay que avisar la diferencia.
 | La cadena: `ubicarDireccion`, `geocodificarDireccion` (solo la central: toma la mejor sin preguntar) | `src/lib/geo/geocoding/ubicar.ts` |
 | Limpiar la consulta, partir calle/número, comparar nombres | `geocoding/consulta.ts` |
 | Errores de lectura de la cámara («SANTIAG0», «1SLA», «N917DEPTO»; spec 044) · con el catálogo: palabra partida por el renglón, código de depto antes del número (`corregirConCatalogo`) | `geocoding/errores-lectura.ts` · `geocoding/calles.ts` |
-| Catálogo: `callesParecidas`, `largoDeCalle` · datos generados | `geocoding/calles.ts` · `calles-arica.ts` |
+| Catálogo: `callesParecidas` · datos generados | `geocoding/calles.ts` · `calles-arica.ts` |
+| Esquinas de «X con Y»: `dosCallesDe`, `esquinasDe` · datos generados (spec 049) | `geocoding/esquinas.ts` · `esquinas-arica.ts` |
 | Número en la calle oficial: `completarNumeroEnCalles`, `aplicarPuertas`, `combinarSugerencias` | `geocoding/completar-numero.ts` |
 | Buscadores: `conGoogle`/`preguntarAGoogle`/`googleDirecto` · `conNominatim`/`sugerirEnOsm` · al escribir `sugerirDirecciones` (Plus Code y Google) | `geocoding/google.ts` · `nominatim.ts` · `sugerir.ts` |
 | Plus Code: `resolverPlusCode`, `plusCodeDe` · en el campo: `comoPlusCode`, `esPlusCode` | `src/lib/geo/plus-code.ts` · `geocoding/codigo.ts` |
@@ -120,14 +129,16 @@ con ese archivo, vale `AGENTS.md`, y hay que avisar la diferencia.
 3. Sin puerta con ese número: `completarNumeroEnCalles` arma hasta 3 calles (buscadores +
    catálogo, solo el grupo con menos letras corregidas) y le pregunta a Google «nombre oficial +
    número».
-4. Calle con nombre genérico («Pasaje 1», «Calle 2»), o sin puerta segura y con el nombre en
-   `lugares-calles.ts`: una opción por lugar con población y sector; la referencia de la guía
-   (población o calle que cruza) elige; si no, `ambigua`, y `elegirConLaRuta` deja solo las de la
-   zona de la ruta al terminar la carga (spec 035). Antes, `separarReferencias` deja en la consulta
-   solo la calle con su número.
-5. Clasifica: puertas a > 300 m o el mismo texto en dos lugares → `ambigua`; solo la calle →
-   `aproximada` si la calle escrita mide ≤ 300 m, si no `solo_calle`; puerta interpolada →
-   `aproximada`; puerta → `exacta`; nada → `no_encontrada`.
+4. Todo nombre que está en `lugares-calles.ts` (genérico o propio, con o sin puerta de Google;
+   spec 049): una opción por lugar con población y sector; la referencia de la guía (población o
+   calle que cruza) elige; si no, `ambigua`, y `elegirConLaRuta` deja solo las de la zona de la ruta
+   al terminar la carga (spec 035). El lugar elegido sin la puerta → `solo_calle` (`elegidoUnLugar`).
+   Antes, `separarReferencias` deja en la consulta solo la calle con su número.
+5. Clasifica: puertas a > 300 m o el mismo texto en dos lugares → `ambigua`; la calle con su número
+   (puerta o cuadra) o un lugar con nombre → `exacta`; sin número → `solo_calle`; nada →
+   `no_encontrada`.
+6. «X con Y» (antes del paso 2 si no hay número; después, si quedó `solo_calle` o `no_encontrada`):
+   la esquina, si las calles se cruzan (spec 049).
 
 Quién la llama, qué pasa con la duda en cada pantalla y las trampas de la limpieza:
 `references/cadena.md`.

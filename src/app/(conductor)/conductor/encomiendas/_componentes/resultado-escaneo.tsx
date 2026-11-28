@@ -16,6 +16,7 @@ import {
   aplicarLecturaEtiqueta,
   guardarDescripcionPaquete,
   guardarFoto,
+  mantenerDireccionDeGuia,
   type ResultadoEscaneo,
 } from "@/lib/encomiendas/local/almacen";
 import { leerFotoEtiqueta } from "@/lib/encomiendas/local/lectura-cliente";
@@ -120,6 +121,19 @@ export function Resultado({
     }
   }
 
+  /** «Mantener la de la guía» (spec 049): queda guardado y no se vuelve a ofrecer. */
+  async function mantenerGuia() {
+    setCambiandoDireccion(true);
+    try {
+      const pedido = await mantenerDireccionDeGuia(p.id);
+      onCambio({ ...r, pedido: pedido ?? r.pedido, direccionDistinta: null });
+    } catch {
+      setAvisoDireccion("No se pudo guardar. Vuelve a intentarlo.");
+    } finally {
+      setCambiandoDireccion(false);
+    }
+  }
+
   async function completarConTexto() {
     const leido = leerEtiqueta(textoEtiqueta);
     // Lo más peligroso de copiar y pegar: que quede pegada la etiqueta anterior y
@@ -202,10 +216,10 @@ export function Resultado({
         <p className="text-sm text-muted">{p.direccion}</p>
       </div>
 
+      {/* Una opción, no un ⚠ (spec 049): la decisión queda guardada en el pedido. */}
       {r.direccionDistinta ? (
-        <p className="flex items-start gap-1.5 rounded-xl bg-warn-bg px-3 py-2 text-sm text-warn">
-          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
-          La etiqueta dice &ldquo;{r.direccionDistinta}&rdquo;, distinto de la guía. Revisa cuál es la buena.
+        <p className="rounded-xl bg-surface px-3 py-2 text-sm">
+          La etiqueta dice &ldquo;{r.direccionDistinta}&rdquo;, distinto de la guía.
         </p>
       ) : null}
       {r.direccionDistinta ? (
@@ -217,6 +231,16 @@ export function Resultado({
         >
           {cambiandoDireccion ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
           Usar dirección de la etiqueta
+        </button>
+      ) : null}
+      {r.direccionDistinta ? (
+        <button
+          type="button"
+          disabled={cambiandoDireccion}
+          onClick={() => void mantenerGuia()}
+          className="flex h-11 w-full items-center justify-center gap-2 rounded-full border border-separator bg-card text-sm font-semibold text-foreground disabled:opacity-50"
+        >
+          Mantener la de la guía
         </button>
       ) : null}
       {avisoDireccion ? <p className="text-sm text-muted">{avisoDireccion}</p> : null}

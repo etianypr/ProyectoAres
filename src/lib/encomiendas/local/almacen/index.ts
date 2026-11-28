@@ -41,6 +41,7 @@ export {
   fijarTelefono,
   guardarPedido,
   guardarPropuestaIA,
+  mantenerDireccionDeGuia,
   restaurarPedido,
   type DatosPedido,
   type PedidoEliminado,
@@ -104,7 +105,6 @@ export {
   elegirLugar,
   fijarProblemasDeRuta,
   marcarRevisado,
-  quitarProblema,
   ubicarConDuda,
 } from "./problemas";
 export {

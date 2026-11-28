@@ -10,7 +10,8 @@ skill `recorrer-conductor`.
      se reusa; `notas` existe; un campo nuevo cambia el formato y sube a idb v6 (skill
      `base-local-idb`);
    - qué formas se reconocen;
-   - qué pasa con «calle X con calle Y» **sin número** y con «X con Y 50» (¿el 50 es de X o de Y?).
+   - ~~qué pasa con «calle X con calle Y» sin número y con «X con Y 50»~~: decidido (048: vale la
+     que tiene el número; 049: sin número, o sin él en ninguna, la esquina si se cruzan).
 2. Limpieza en `geocoding/consulta.ts`: hoy quedan «con …» y «al lado de…» después del número, y
    todo lo que va antes (tabla en `cadena.md`). Agrega el patrón con `\b` antes del punto opcional
    y sin comerse nombres reales. Al 2026-11-05 ninguna calle del catálogo lleva « con » en el
@@ -94,13 +95,13 @@ test.after(() => { globalThis.fetch = fetchOriginal; delete globalThis.window; }
 // Lo ya preguntado a Google se recuerda: sin esto, una prueba contesta con la anterior.
 test.beforeEach(() => olvidarConsultasGoogle());
 
-test("calle corta sin el número: entra aproximada con aviso", async () => {
+test("calle sin el número, aunque sea corta: ⚠ solo la calle (spec 049)", async () => {
   globalThis.window = {}; // desde el teléfono: habilita Google
   osm = () => [{ osm_type: "way", osm_id: 1, lat: "-18.47", lon: "-70.30", category: "highway",
     name: "Lebu", address: { road: "Lebu", city: "Arica" } }];
-  const r = await ubicarDireccion("LEBU 0950"); // Lebu mide 191 m en el catálogo
-  assert.equal(r.tipo, "aproximada");
-  assert.match(r.advertencia, /corta/);
+  const r = await ubicarDireccion("LEBU 0950");
+  assert.equal(r.tipo, "solo_calle");
+  assert.equal(r.elegida, null);
 });
 ```
 Los ayudantes `tramoOsm` y `resultadoGoogle` de

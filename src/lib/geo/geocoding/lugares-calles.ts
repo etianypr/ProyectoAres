@@ -1,4 +1,4 @@
-// GENERADO por scripts/generar-calles.mjs el 2026-11-16. No se edita a mano.
+// GENERADO por scripts/generar-calles.mjs el 2026-11-28. No se edita a mano.
 // Datos © colaboradores de OpenStreetMap, licencia ODbL (openstreetmap.org/copyright).
 //
 // Las calles cuyo nombre está en lugares distintos de Arica (spec 035): un lugar por línea,

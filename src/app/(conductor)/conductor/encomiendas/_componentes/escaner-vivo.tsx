@@ -53,7 +53,7 @@ export function EscanerVivo({
   const [errorTelefono, setErrorTelefono] = useState<string | null>(null);
   const campoTelefono = useRef<HTMLInputElement>(null);
   const corrigiendo = telefonoEscrito !== null;
-  const { estado, camara, enVivo, linterna, alternarLinterna, seguir, usarDireccion, avisoDireccion, quitarUno, escribir, paraPedido, corregirTelefono } =
+  const { estado, camara, enVivo, linterna, alternarLinterna, seguir, usarDireccion, mantenerGuia, avisoDireccion, quitarUno, escribir, paraPedido, corregirTelefono } =
     useEscanerVivo({
       fecha,
       onCambio,
@@ -321,16 +321,16 @@ export function EscanerVivo({
           </div>
         ) : null}
 
+        {/* Una opción, no un ⚠ (spec 049): la decisión queda guardada en el pedido. */}
         {estado.tipo === "otraDireccion" ? (
           <div className="space-y-2">
-            <p className="flex items-start gap-1.5 rounded-xl bg-warn-bg px-3 py-2 text-sm text-warn">
-              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+            <p className="rounded-xl bg-surface px-3 py-2 text-sm">
               La etiqueta dice &ldquo;{estado.direccion}&rdquo;, distinto de la guía.
             </p>
             <button type="button" onClick={() => void usarDireccion()} className={BOTON_PRINCIPAL}>
               Usar dirección de la etiqueta
             </button>
-            <button type="button" onClick={seguir} className={BOTON_SUAVE}>
+            <button type="button" onClick={() => void mantenerGuia()} className={BOTON_SUAVE}>
               Mantener la de la guía
             </button>
           </div>

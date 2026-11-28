@@ -9,6 +9,7 @@ import { ArrowLeft, ChevronRight, X } from "lucide-react";
 import type { Pedido } from "@/lib/encomiendas/local/almacen";
 import type { EtiquetaParaPedido } from "../_hooks/guardar-etiqueta-viva";
 import { PedidoFormLocal, type CambiosForm } from "./pedido-form-local";
+import { OtraDireccionEtiqueta } from "./otra-direccion-etiqueta";
 import { ProblemasPedido } from "./problemas-pedido";
 import { BOTON_ICONO } from "./botones";
 
@@ -110,6 +111,8 @@ export function VistaPedido({
       {pedido && !escribiendo ? (
         <ProblemasPedido pedido={pedido} telefono={cambios.telefono} onResuelto={() => onGuardado(null)} />
       ) : null}
+      {/* La dirección de la etiqueta: una opción, no un ⚠ (spec 049). */}
+      {pedido && !escribiendo ? <OtraDireccionEtiqueta pedido={pedido} onResuelto={() => onGuardado(null)} /> : null}
 
       {/* Sin scroll ni padding propios: los pone el formulario, que necesita
           repartirlos él para dejar el botón de guardar clavado abajo y que solo

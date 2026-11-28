@@ -258,17 +258,20 @@ export function aplicarLecturaEtiqueta(fecha: string, lectura: LecturaParaAplica
     if (!pedido) return null;
 
     const { escaneados, aMano } = contarBulto(pedido.bultosEscaneados, lectura);
-    // La etiqueta dice otra dirección que la guía: no se cambia sola (FR-014),
-    // pero queda como ⚠ en el pedido hasta que el conductor elija (spec 022).
-    const distinta =
+    // La etiqueta dice otra dirección que la guía: no se cambia sola (FR-014). No es ⚠ (dueño,
+    // 2026-11-27, spec 049): se ofrece y queda en el pedido (`direccionEtiqueta`) hasta que el
+    // conductor elija. Si ya eligió la de la guía para esa misma dirección, no se vuelve a ofrecer.
+    const otra =
       lectura.direccion && comparable(lectura.direccion) !== comparable(pedido.direccion) ? lectura.direccion : null;
-    const problemas =
-      lectura.direccion == null
-        ? pedido.problemas
-        : [
-            ...pedido.problemas.filter((x) => x.tipo !== "etiqueta_otra_direccion"),
-            ...(distinta ? [{ tipo: "etiqueta_otra_direccion" as const, direccion: distinta }] : []),
-          ];
+    const yaDecidida =
+      otra != null &&
+      pedido.direccionEtiqueta?.mantenerGuia === true &&
+      comparable(pedido.direccionEtiqueta.direccion) === comparable(otra);
+    const distinta = yaDecidida ? null : otra;
+    const direccionEtiqueta: Pedido["direccionEtiqueta"] =
+      lectura.direccion == null ? pedido.direccionEtiqueta : yaDecidida ? pedido.direccionEtiqueta : otra ? { direccion: otra } : undefined;
+    const { direccionEtiqueta: _antes, ...sinEtiqueta } = pedido;
+    void _antes;
     // El pago, el monto y los bultos siguen la misma regla que el nombre y el
     // teléfono: lo que falta se completa; lo ya cargado solo lo corrige una OF
     // confirmada. Antes cualquier lectura los pisaba, y un «no se cobra» dejaba
@@ -280,7 +283,7 @@ export function aplicarLecturaEtiqueta(fecha: string, lectura: LecturaParaAplica
     // Más bultos escaneados que los que se sabían: el envío tiene uno más.
     const conocidos = lectura.bultosTotal != null && manda(pedido.bultos) ? lectura.bultosTotal : pedido.bultos;
     const actualizado: Pedido = {
-      ...pedido,
+      ...sinEtiqueta,
       of: ofAntes != null ? lectura.of : pedido.of,
       nombre: (lectura.ofConfirmada && lectura.destinatario) || pedido.nombre || lectura.destinatario || "",
       telefono: (lectura.ofConfirmada && lectura.telefono) || pedido.telefono || lectura.telefono || "",
@@ -289,7 +292,7 @@ export function aplicarLecturaEtiqueta(fecha: string, lectura: LecturaParaAplica
       porPagar,
       montoPorPagar,
       referencia: lectura.referencia ?? pedido.referencia,
-      problemas,
+      ...(direccionEtiqueta ? { direccionEtiqueta } : {}),
     };
     await escribir([STORES.pedidos], ({ guardar }) => guardar(STORES.pedidos, actualizado));
 

@@ -5,8 +5,10 @@
 // PROVIDENCI CALLE 2 901») o una referencia después («… 1450 CON CALLE 5», «… FRENTE A LA
 // SEDE»). La calle de la casa es la que va junto al número (dueño, 2026-11-15): eso se busca, y
 // lo demás es referencia. Con dos calles («X CON Y 2480») el número puede ser de cualquiera: se
-// pregunta también por la otra y vale la que lo tiene (spec 048, dos-calles.ts). Con una calle que está en varios lugares de Arica («Pasaje 1»), la
-// referencia es lo que dice cuál es: la población escrita o la calle que cruza.
+// pregunta también por la otra y vale la que lo tiene (spec 048, dos-calles.ts); sin número, o sin
+// el número en ninguna, es la esquina (spec 049, esquinas.ts). Con una calle que está en varios
+// lugares de Arica («Pasaje 1»), la referencia es lo que dice cuál es: la población escrita o la
+// calle que cruza.
 //
 // Todo puro y sin red, salvo los catálogos que viajan en el código.
 import { distanciaMetros, type Coordenada } from "@/lib/geo/coordenada";
@@ -146,12 +148,8 @@ export function elegirConLaRuta(r: ResultadoUbicacion, puntosDelDia: Coordenada[
     [...xs].sort((a, b) => distanciaALaRuta(a, puntosDelDia) - distanciaALaRuta(b, puntosDelDia));
   if (enZona.length === 1) {
     const elegida = enZona[0];
-    return {
-      tipo: elegida.confianza === "exacta" ? "exacta" : "aproximada",
-      candidatos: [elegida, ...porCercania(lugares.filter((c) => c !== elegida))],
-      elegida,
-      advertencia: `Único ${nombreDeCalle(elegida)} en los sectores de la ruta: ${elegida.detalle}.`,
-    };
+    // Con la puerta, Ubicada; sin ella, ⚠ solo la calle con este lugar primero (spec 049).
+    return elegidoUnLugar(elegida, porCercania(lugares), `Único ${nombreDeCalle(elegida)} en los sectores de la ruta: ${elegida.detalle}.`);
   }
   const opciones = enZona.length > 1 ? enZona : base;
   return { ...r, candidatos: porCercania(opciones) };
@@ -162,4 +160,18 @@ function nombreDeCalle(s: SugerenciaDireccion): string {
   const ps = s.direccion.split(" ");
   const n = numeroDeCasa(ps);
   return (n > 0 ? ps.slice(0, n) : ps).join(" ");
+}
+
+/** La guía o la zona del día eligieron el lugar. Con la puerta del número en ese lugar, Ubicada;
+ *  sin ella, ⚠ solo la calle con ese lugar primero (dueño, 2026-11-27, spec 049: sin número no
+ *  hay ubicación certera, aunque se sepa el lugar). */
+export function elegidoUnLugar(elegida: SugerenciaDireccion, opciones: SugerenciaDireccion[], advertencia: string): ResultadoUbicacion {
+  const candidatos = [elegida, ...opciones.filter((o) => o !== elegida)];
+  if (!elegida.soloCalle) return { tipo: "exacta", candidatos, elegida, advertencia };
+  return {
+    tipo: "solo_calle",
+    candidatos,
+    elegida: null,
+    advertencia: `${advertencia} Ahí no se encontró el número: revísalo o pega su Plus Code.`,
+  };
 }

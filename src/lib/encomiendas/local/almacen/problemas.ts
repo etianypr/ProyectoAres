@@ -1,6 +1,6 @@
 // Los ⚠ guardados en el pedido (spec 022): entrar a la ruta con un lugar en duda,
-// elegir una de sus opciones, «Va igual» / «Es así», y los que deja el armado de
-// la ruta. Qué cuenta como problema y qué texto lleva: lib/encomiendas/problemas.ts.
+// elegir una de sus opciones, «Mantener en ruta», y los que deja el armado de la
+// ruta. Qué cuenta como problema y qué texto lleva: lib/encomiendas/problemas.ts.
 
 import type { OpcionLugar, ProblemaGuardado } from "@/lib/encomiendas/problemas";
 import { STORES, escribir } from "../idb";
@@ -61,17 +61,12 @@ export function elegirLugar(id: string, opcion: OpcionLugar): Promise<Pedido | n
   }));
 }
 
-/** «Va igual» o «Es así»: queda anotado, pero deja de pedir nada. */
-export function marcarRevisado(id: string, tipo: "lejana" | "horario" | "fuera_de_guia"): Promise<Pedido | null> {
+/** «Mantener en ruta»: queda anotado, pero deja de pedir nada. */
+export function marcarRevisado(id: string, tipo: "lejana" | "horario"): Promise<Pedido | null> {
   return cambiarPedido(id, (p) => ({
     ...p,
     problemas: p.problemas.map((x) => (x.tipo === tipo ? { ...x, revisado: true } : x)),
   }));
-}
-
-/** El ⚠ se va sin cambiar nada más: «Dejar la de la guía». */
-export function quitarProblema(id: string, tipo: TipoGuardado): Promise<Pedido | null> {
-  return cambiarPedido(id, (p) => ({ ...p, problemas: sinTipos(p.problemas, [tipo]) }));
 }
 
 /** Los ⚠ del armado de la ruta recién confirmada (parada lejana, horario que no

@@ -89,7 +89,7 @@ test("decidirDosCalles: solo la otra tiene el número → esa", () => {
   assert.equal(r.tipo, "exacta");
   assert.match(r.advertencia, /La casa está en Linderos 2480/);
   const cuadra = decidirDosCalles(sinPuerta, [puerta("Linderos 2480", -18.46, -70.3, "aproximada")]);
-  assert.equal(cuadra.tipo, "aproximada", "la cuadra sigue siendo dudosa: la revisa la IA");
+  assert.equal(cuadra.tipo, "exacta", "spec 049: la calle con su número, aunque sea su cuadra, es Ubicada");
 });
 
 test("decidirDosCalles: las dos lejos → elige el conductor; juntas o solo la del número → la del número", () => {

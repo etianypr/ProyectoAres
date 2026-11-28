@@ -49,17 +49,22 @@ const TIPOS: Record<string, string> = {
 /** El tipo de vía con que empieza el nombre, o null. */
 const tipoDe = (t: string): string | null => TIPOS[palabrasDe(t)[0] ?? ""] ?? null;
 
+/** «Pasaje 1» y «Calle 1» son calles distintas: con el tipo escrito, uno de otro tipo no calza.
+ *  Sin tipo en alguno de los dos, se da por bueno (también lo usa esquinas.ts, spec 049). */
+export const mismoTipo = (escrita: string, nombre: string): boolean => {
+  const [a, b] = [tipoDe(escrita), tipoDe(nombre)];
+  return !a || !b || a === b;
+};
+
 /** Los lugares de la calle escrita, si su nombre está repetido en Arica; [] si es una sola.
  *  Calza el nombre entero, sin palabras de más ni de menos: «Pasaje 1» no trae «Pasaje 1 Norte». */
 export async function lugaresDeCalle(escrita: string): Promise<LugarDeCalle[]> {
   const buscada = conDigitos(escrita);
   if (!buscada) return [];
   const todos = await cargar();
-  const tipoBuscado = tipoDe(buscada);
   const calzan = todos.filter((l) => {
     // «Pasaje 1» y «Calle 1» son calles distintas, aunque el tipo no distinga en el catálogo.
-    const tipo = tipoDe(l.nombre);
-    if (tipoBuscado && tipo && tipo !== tipoBuscado) return false;
+    if (!mismoTipo(buscada, l.nombre)) return false;
     const c = coincidenciaCalle(buscada, conDigitos(l.nombre));
     return c !== null && c.ediciones === 0 && c.sobrantes === 0;
   });

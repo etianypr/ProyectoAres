@@ -147,7 +147,7 @@ es solo para `admin`/`operador` y la app solo para `conductor`; RLS repite la re
 
 | Store | Clave | Contenido | Relación |
 |---|---|---|---|
-| `pedidos` | `id` | `Pedido`: destinatario, OF y referencia del paquete, llamada, resultado de la visita (con `eventoResultado`, el id de su evento, opcional, spec 033 G5), su `aviso` de WhatsApp y sus ⚠ guardados (`problemas`, opcional, spec 022: incluye las opciones de lugar de una dirección en duda); `fecha` = su día | `aviso.codigo` ↔ `encomienda_whatsapp_correlaciones` |
+| `pedidos` | `id` | `Pedido`: destinatario, OF y referencia del paquete, llamada, resultado de la visita (con `eventoResultado`, el id de su evento, opcional, spec 033 G5), su `aviso` de WhatsApp y sus ⚠ guardados (`problemas`, opcional, spec 022: incluye las opciones de lugar de una dirección en duda), la dirección de la etiqueta ofrecida (`direccionEtiqueta`, opcional, spec 049; no es ⚠); `fecha` = su día | `aviso.codigo` ↔ `encomienda_whatsapp_correlaciones` |
 | `rutas` | `fecha` | `Ruta`: `orden` de visita + trazado (cerrado: vuelve a `partida`) + `tramos` (dónde empieza y termina cada parada en el trazado; opcional, spec 020) + `inicioReparto` (cuándo salió a repartir; opcional, spec 027, no sale del teléfono) | `orden[]` → pedidos |
 | `cola` | `id` | `ActividadPorEnviar`; con `borrar: true` es una corrección: borra ese id en el servidor (spec 033, G5; campo opcional, sin subir la versión) | `id` = `encomienda_actividad.id` (sin duplicados) |
 | `fotos` | `id` (índice `por_fecha`) | `Foto` del paquete, JPEG ≤ 1280 px (spec 003) | `Pedido.fotoId`; se borra al cerrarse el pedido y con el día |

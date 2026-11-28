@@ -143,11 +143,3 @@ export async function corregirConCatalogo(consulta: string): Promise<string> {
   }
   return palabras.join(" ");
 }
-
-/** Cuánto mide la calle con ese nombre (todos sus tramos), o null si no está en
- *  el catálogo. */
-export async function largoDeCalle(nombre: string): Promise<number | null> {
-  const buscado = normalizar(nombre);
-  const calle = (await cargar()).find((c) => c.nombres.some((n) => normalizar(n) === buscado));
-  return calle ? calle.largo : null;
-}

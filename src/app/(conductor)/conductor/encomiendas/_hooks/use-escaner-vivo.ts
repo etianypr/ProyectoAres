@@ -31,7 +31,7 @@ import { leerCodigoEtiqueta } from "@/lib/encomiendas/lectura/codigo-barras";
 import { GIRO_INICIAL, RELOJ_INICIAL, avanzarReloj, pasoDelCuadro, siguienteGiro, type EstadoGiro, type EtiquetaEnCurso, type RelojCamara } from "@/lib/encomiendas/lectura/etiqueta/sesion-viva";
 import { datosFirmes, resultadoVotos, type ResultadoVotos } from "@/lib/encomiendas/lectura/etiqueta/votos";
 import { prepararSonidos, sonarLeida, sonarPausa, sonarTic } from "@/lib/comun/sonidos-escaner";
-import { aplicarLecturaEtiqueta, fijarTelefono, quitarBulto, sePuedeQuitarBulto, type ResultadoEscaneo } from "@/lib/encomiendas/local/almacen";
+import { aplicarLecturaEtiqueta, fijarTelefono, mantenerDireccionDeGuia, quitarBulto, sePuedeQuitarBulto, type ResultadoEscaneo } from "@/lib/encomiendas/local/almacen";
 import { usarDireccionDeEtiqueta } from "@/lib/encomiendas/local/direccion-etiqueta";
 import { avisarLectura, girarTextoVivo, type CamaraViva, type CuadroVivo } from "@/lib/nativo/escaner-vivo";
 import { etiquetaParaPedido, fotoConTope, guardarEtiquetaLeida, type EtiquetaParaPedido, type Foto } from "./guardar-etiqueta-viva";
@@ -341,6 +341,14 @@ export function useEscanerVivo({
     seguir();
   }, [estado, avisarCambio, seguir]);
 
+  /** «Mantener la de la guía» (spec 049): queda guardado y esa dirección no se vuelve a ofrecer. */
+  const mantenerGuia = useCallback(async () => {
+    if (estado.tipo !== "otraDireccion") return;
+    await mantenerDireccionDeGuia(estado.r.pedido.id).catch(() => null);
+    avisarCambio();
+    seguir();
+  }, [estado, avisarCambio, seguir]);
+
   /** ✎ del teléfono (dueño, 2026-11-26: ML Kit confunde el 0 con el 9 o el 9 con el 3, como
    *  al escanear la nómina): el número escrito va al pedido y lo que esta etiqueta lea después
    *  ya no lo pisa. `telefono`: ya normalizado (+569…). */
@@ -388,5 +396,5 @@ export function useEscanerVivo({
     [abrir],
   );
 
-  return { estado, camara, enVivo, linterna, alternarLinterna, seguir, usarDireccion, avisoDireccion, quitarUno, escribir, paraPedido, corregirTelefono };
+  return { estado, camara, enVivo, linterna, alternarLinterna, seguir, usarDireccion, mantenerGuia, avisoDireccion, quitarUno, escribir, paraPedido, corregirTelefono };
 }

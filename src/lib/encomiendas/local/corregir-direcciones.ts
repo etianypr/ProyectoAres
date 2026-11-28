@@ -59,14 +59,13 @@ const MS_ANTES_DE_REINTENTAR = 3_000;
 
 const conDireccion = (p: Pedido) => p.resultado === "pendiente" && p.direccion.trim() !== "";
 const sinUbicar = (p: Pedido) => conDireccion(p) && (p.lat == null || p.lng == null);
-/** Con punto, pero no en la puerta (spec 040): solo la calle, una calle repetida o la cuadra. */
-const noEnLaPuerta = (p: Pedido) =>
-  conDireccion(p) && (p.aproximada === true || p.problemas.some((x) => x.tipo === "solo_calle" || x.tipo === "calle_repetida"));
+/** Con punto, pero con un ⚠ de lugar: solo la calle o una calle repetida (spec 040). La calle con
+ *  su número ya es Ubicada y no va a la IA (spec 049: no hay «Aproximada»). */
+const conDudaDeLugar = (p: Pedido) => conDireccion(p) && p.problemas.some((x) => x.tipo === "solo_calle" || x.tipo === "calle_repetida");
 
-/** Lo que la IA revisa: los sin ubicar y los que no quedaron en la puerta (spec 040: también la
- *  calle repetida y la cuadra); con `ids` (una carga), esos pedidos. */
+/** Lo que la IA revisa: los sin ubicar y los ⚠ de lugar; con `ids` (una carga), esos pedidos. */
 export const porRevisar = (p: Pedido, ids?: ReadonlySet<string> | null) =>
-  ids ? ids.has(p.id) && conDireccion(p) : sinUbicar(p) || noEnLaPuerta(p);
+  ids ? ids.has(p.id) && conDireccion(p) : sinUbicar(p) || conDudaDeLugar(p);
 
 /** La propuesta guardada sigue valiendo: el pedido sigue pendiente y con la
  *  misma dirección que se le preguntó a la IA. */
@@ -272,7 +271,7 @@ export async function aplicarCorreccion(
   const otra =
     editada != null && (editada.direccion !== p.direccion || editada.lat !== p.lat || editada.lng !== p.lng);
   if (otra) {
-    // La eligió el conductor de la lista: no queda «aproximada».
+    // La eligió el conductor de la lista.
     await cambiarDireccion(
       p.pedidoId,
       editada.direccion,
@@ -292,9 +291,8 @@ export async function aplicarCorreccion(
     p.pedidoId,
     p.direccion,
     { lat: p.lat, lng: p.lng },
+    // La confirmó el conductor: Ubicada (spec 049). Lo que no es la puerta queda dicho en la nota.
     `Dirección corregida con IA y confirmada${cuadra}; decía «${p.original}»`,
-    // Spec 040: la cuadra o la calle siguen siendo «Aproximada» en pantalla.
-    p.soloCalle || p.enLaCuadra,
   );
   // La corrección confirmada enseña la calle para la próxima, sin IA (spec 044).
   void aprenderDeCorreccion(p.original, p.direccion, "ia");

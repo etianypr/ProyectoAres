@@ -7,7 +7,7 @@ import { distanciaMetros } from "@/lib/geo/coordenada";
 import { sectorDe } from "@/lib/geo/sectores-arica";
 import { cruceNombrado, cruzaCon, type LugarDeCalle } from "./lugares";
 import { nombrePoblacion, poblacionesDe, poblacionesEscritas } from "./poblaciones";
-import { calleYNumero, type Referencias } from "./referencias";
+import { calleYNumero, elegidoUnLugar, type Referencias } from "./referencias";
 import type { SugerenciaDireccion } from "./tipos";
 import type { ResultadoUbicacion } from "./ubicar";
 
@@ -56,15 +56,7 @@ export async function ubicarEnLugares(
   const calzan = opciones.filter((o) => o.calza);
   const nombre = lugares[0].nombre;
 
-  if (calzan.length === 1) {
-    const elegida = calzan[0];
-    return {
-      tipo: elegida.confianza === "exacta" ? "exacta" : "aproximada",
-      candidatos: opciones,
-      elegida,
-      advertencia: `Ubicado por la referencia de la guía: ${nombre} · ${elegida.detalle}.${elegida.soloCalle ? " Busca el número al llegar." : ""}`,
-    };
-  }
+  if (calzan.length === 1) return elegidoUnLugar(calzan[0], opciones, `Ubicado por la referencia de la guía: ${nombre} · ${calzan[0].detalle}.`);
   return {
     tipo: "ambigua",
     candidatos: opciones,

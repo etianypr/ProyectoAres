@@ -1,6 +1,7 @@
 # 049 — Ubicación certera: ⚠ solo cuando hay algo que decidir
 
-**Estado:** en curso (dueño, 2026-11-27). Rama `049-ubicacion-certera`.
+**Estado:** en curso (dueño, 2026-11-27). Rama `049-ubicacion-certera`: hecha en código y docs, 1245
+pruebas, lint y build; falta recorrerla a 360 px y en la APK.
 
 ## Qué pidió el dueño
 Revisó cada ⚠ en un documento (artefacto «Pedidos en precaución») y pidió «que se conserve la visión
@@ -32,6 +33,14 @@ Quedan como ⚠: sin ubicar, calle repetida, solo la calle, parada lejana y hora
 - El Plus Code corto (cubre media cuadra o más) queda Ubicada con su aviso de tamaño: es lo que
   dictó el receptor.
 - «X con Y 2480» con el número en las dos calles, lejos entre sí, sigue con ⚠ (spec 048).
+
+## Dónde quedó
+- `geocoding/ubicar.ts` (sin calle corta ni «aproximada»; calle repetida siempre), `esquinas.ts` +
+  `esquinas-arica.ts` (generado, 93 KB, carga diferida), `referencias.ts` (`elegidoUnLugar`).
+- `encomiendas/problemas.ts` (cuatro ⚠ guardados), `Pedido.direccionEtiqueta`, `alDia` limpia lo
+  guardado antes (sin subir la versión de IndexedDB), `mantenerDireccionDeGuia`.
+- Pantallas: `otra-direccion-etiqueta.tsx` (la oferta, sin ⚠), escáneres con «Mantener la de la guía»
+  guardado, listas con «Calle repetida» / «Solo la calle».
 
 ## Verificación
 `npm test`, `npm run lint`, `npm run build`; pruebas en `pruebas/049-ubicacion-certera.test.mjs`;

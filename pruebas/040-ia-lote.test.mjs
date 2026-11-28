@@ -13,7 +13,7 @@ const { armarLote, corregirEnLote, IANoDisponible, IAOcupada } = await import("@
 const { resultadosDe, SISTEMA } = await import("@/lib/geo/direccion-ia/servidor");
 const { corregirDirecciones, zonaDelDia, aplicarCorreccion } = await import("@/lib/encomiendas/local/corregir-direcciones");
 const { ubicarCarga } = await import("@/lib/encomiendas/local/ubicar-carga");
-const { estadoUbicacion, etiquetasDelPedido, problemasDelPedido } = await import("@/lib/encomiendas/problemas");
+const { problemasDelPedido } = await import("@/lib/encomiendas/problemas");
 const { sectorDe } = await import("@/lib/geo/sectores-arica");
 const almacen = await import("@/lib/encomiendas/local/almacen");
 const idb = await import("@/lib/encomiendas/local/idb");
@@ -280,15 +280,15 @@ test("corregirDirecciones: sin IA en el servidor no sigue; sin red ni siquiera p
   assert.equal(r2.sinSenal, LOTE_MAXIMO + 2);
 });
 
-test("corregirDirecciones sin ids (spec 040): van la calle repetida y la cuadra marcada; la puerta no", async () => {
+test("corregirDirecciones sin ids (spec 049): van los ⚠ de lugar; la calle con su número no", async () => {
   const repetida = await pedido("PASAJE 1 905", { lat: -18.43, lng: -70.29 });
   await almacen.ubicarConDuda([{ id: repetida.id, punto: { lat: -18.43, lng: -70.29 }, problema: { tipo: "calle_repetida", opciones: [{ direccion: "Pasaje 1", detalle: null, lat: -18.43, lng: -70.29 }] } }]);
-  const cuadra = await pedido("DIEGO PORTALES 905");
-  await almacen.fijarCoordenadas([{ id: cuadra.id, lat: -18.48, lng: -70.3, aproximada: true }]);
+  const sinNumero = await pedido("DIEGO PORTALES", { lat: -18.48, lng: -70.3 });
+  await almacen.ubicarConDuda([{ id: sinNumero.id, punto: { lat: -18.48, lng: -70.3 }, problema: { tipo: "solo_calle", opciones: [{ direccion: "Diego Portales", detalle: null, lat: -18.48, lng: -70.3 }] } }]);
   await pedido("CALLE REAL 901", { lat: -18.47, lng: -70.3 });
   const ia = porLlamada(sinArreglo);
   await corregirDirecciones(HOY, { corregir: ia.corregir, enLinea: () => true });
-  assert.deepEqual(ia.llamadas[0].direcciones.sort(), ["DIEGO PORTALES 905", "PASAJE 1 905"]);
+  assert.deepEqual(ia.llamadas[0].direcciones.sort(), ["DIEGO PORTALES", "PASAJE 1 905"]);
 });
 
 test("zonaDelDia: cuántos pedidos ubicados hay por sector, sin los del lote ni datos de personas", async () => {
@@ -313,24 +313,26 @@ test("la IA de corregirDirecciones recibe solo las direcciones y la zona", async
   assert.doesNotMatch(JSON.stringify({ direcciones, zona: contexto.zona }), /Cliente|912345678/);
 });
 
-// ------------------------------------------------------- la marca «aproximada»
-test("la carga marca «aproximada» lo que no es la puerta (y lo manda a la IA); la puerta no", async () => {
+// ----------------------------------------- sin «Aproximada» (spec 049)
+test("la carga: la calle con su número (la puerta o su cuadra) es Ubicada y no va a la IA", async () => {
   const puerta = await pedido("AV SANTA MARIA 2150");
   const cuadra = await pedido("AV SANTA MARIA 2160");
   const ubicar = async (d) =>
     d.endsWith("2150")
       ? { tipo: "exacta", candidatos: [PUERTA], elegida: PUERTA, advertencia: null }
-      : { tipo: "aproximada", candidatos: [CUADRA], elegida: CUADRA, advertencia: "cuadra" };
+      : { tipo: "exacta", candidatos: [CUADRA], elegida: CUADRA, advertencia: null };
   const r = await ubicarCarga([puerta, cuadra], { ubicar, enLinea: () => true });
-  assert.deepEqual(r.dudosos, [cuadra.id]);
+  assert.deepEqual(r.dudosos, []);
+  assert.equal(r.ubicados, 2);
   const [p1, p2] = await Promise.all([leer(puerta.id), leer(cuadra.id)]);
   assert.equal(p1.aproximada, undefined);
-  assert.equal(p2.aproximada, true);
+  assert.equal(p2.aproximada, undefined);
+  assert.deepEqual(problemasDelPedido(p2), []);
 });
 
-test("la marca: confirmar una propuesta en la cuadra la pone; cambiar la dirección o el punto la quita; mover al acceso la conserva", async () => {
+test("confirmar una propuesta de la IA en la cuadra deja el pedido Ubicada, con la nota", async () => {
   const p = await pedido("AV SANTA MARIA 2160");
-  const propuesta = {
+  await aplicarCorreccion({
     pedidoId: p.id,
     nombre: "Cliente",
     telefono: "",
@@ -342,38 +344,19 @@ test("la marca: confirmar una propuesta en la cuadra la pone; cambiar la direcci
     soloCalle: false,
     segura: true,
     motivo: "m",
-  };
-  await aplicarCorreccion(propuesta);
-  assert.equal((await leer(p.id)).aproximada, true);
-  await almacen.fijarCoordenadas([{ id: p.id, lat: CUADRA.lat + 0.0001, lng: CUADRA.lng }]);
-  assert.equal((await leer(p.id)).aproximada, true, "mover el punto a la calle de acceso no la cambia");
-  const ahora = await leer(p.id);
-  await almacen.guardarPedido({ ...ahora, lat: -18.47, lng: -70.3 }, HOY, p.id);
-  assert.equal((await leer(p.id)).aproximada, undefined, "el conductor eligió el punto");
-  await almacen.fijarCoordenadas([{ id: p.id, lat: -18.47, lng: -70.3, aproximada: true }]);
-  await almacen.cambiarDireccion(p.id, "Otra 1", { lat: -18.46, lng: -70.3 });
-  assert.equal((await leer(p.id)).aproximada, undefined);
+  });
+  const guardado = await leer(p.id);
+  assert.equal(guardado.aproximada, undefined);
+  assert.deepEqual(problemasDelPedido(guardado), []);
+  assert.match(guardado.notas, /corregida con IA/);
 });
 
-// ------------------------------------------------------------ los tres estados
-test("estadoUbicacion: Ubicada, Aproximada o Sin ubicar", () => {
+test("problemasDelPedido: Sin ubicar, Calle repetida y Solo la calle en palabras; sin «Aproximada»", () => {
   const base = { lat: -18.47, lng: -70.3, problemas: [] };
-  assert.equal(estadoUbicacion({ ...base, lat: null }), "sin_ubicar");
-  assert.equal(estadoUbicacion(base), "ubicada");
-  assert.equal(estadoUbicacion({ ...base, aproximada: true }), "aproximada");
-  assert.equal(estadoUbicacion({ ...base, problemas: [{ tipo: "calle_repetida", opciones: [] }] }), "aproximada");
-  assert.equal(estadoUbicacion({ ...base, problemas: [{ tipo: "solo_calle", opciones: [] }] }), "aproximada");
-  assert.equal(estadoUbicacion({ ...base, problemas: [{ tipo: "lejana", texto: "x" }] }), "ubicada");
-});
-
-test("etiquetasDelPedido: «Aproximada» en la lista, pero la cuadra no es un ⚠ (no va a «Por resolver»)", () => {
-  const base = { lat: -18.47, lng: -70.3, of: "1", origenCarga: "guia_pegada", problemas: [] };
-  const cuadra = { ...base, aproximada: true };
-  assert.deepEqual(etiquetasDelPedido(cuadra).map((e) => e.texto), ["Aproximada"]);
-  assert.deepEqual(problemasDelPedido(cuadra), []);
-  const repetida = { ...base, problemas: [{ tipo: "calle_repetida", opciones: [{ direccion: "Pasaje 1", detalle: null, lat: 0, lng: 0 }] }] };
-  assert.deepEqual(etiquetasDelPedido(repetida).map((e) => e.texto), ["Aproximada"], "una sola vez");
-  assert.equal(problemasDelPedido(repetida).length, 1, "la calle repetida sigue pidiendo que se elija");
-  assert.deepEqual(etiquetasDelPedido({ ...base, lat: null }).map((e) => e.texto), ["Sin ubicar"]);
-  assert.deepEqual(etiquetasDelPedido(base), []);
+  const opciones = [{ direccion: "Pasaje 1", detalle: null, lat: 0, lng: 0 }];
+  assert.deepEqual(problemasDelPedido({ ...base, lat: null }).map((e) => e.texto), ["Sin ubicar"]);
+  assert.deepEqual(problemasDelPedido({ ...base, problemas: [{ tipo: "calle_repetida", opciones }] }).map((e) => e.texto), ["Calle repetida"]);
+  assert.deepEqual(problemasDelPedido({ ...base, problemas: [{ tipo: "solo_calle", opciones }] }).map((e) => e.texto), ["Solo la calle"]);
+  assert.deepEqual(problemasDelPedido({ ...base, aproximada: true }), [], "lo guardado antes como «Aproximada» ya no es nada");
+  assert.deepEqual(problemasDelPedido(base), []);
 });

@@ -32,7 +32,7 @@ cerraron el 2026-11-08 (resumen abajo); falta terreno: ~50 etiquetas reales (spe
 | # | Spec | Qué entrega | Dolor | Estado |
 |---|---|---|---|---|
 | 0 | **015 app-android** | APK: llamar con un toque y resultado automático, abrir sin señal, pantalla encendida, escáner | 2 y 3 | en curso (27/30): APK instalada en el teléfono; falta probar llamadas con chip |
-| 0a | 016 ubicar-direcciones | la guía se ubica sola pese al tipeo; calles cortas sin numerar entran aproximadas | 1 | en curso (2026-10-24): 13 → 19 de 22 sin corregir; falta decidir Google y probar un día real |
+| 0a | 016 ubicar-direcciones | la guía se ubica sola pese al tipeo (las calles cortas sin numerar entraban aproximadas; desde la 049, ⚠ solo la calle) | 1 | en curso (2026-10-24): 13 → 19 de 22 sin corregir; falta decidir Google y probar un día real |
 | 0b | 002 Fases 1–2 + US1 | estructura por dominio + prueba de arquitectura | base | hecha (2026-10-24), probada en la APK; falta mirar el panel con la cuenta del jefe |
 | 1 | 007 cumplimiento-datos | borrado diario, borrado al desactivar cuenta, modo piloto/oficial | regla | MVP hecho (2026-10-24): borrado diario y por acceso; falta modo piloto/oficial (P3) |
 | 2 | 003 referencia-paquete | OF y descripción del paquete en cada parada, búsqueda por OF | 3 | hecha (2026-10-24, 15/16); falta probarla en un día real |

@@ -1,10 +1,11 @@
-// GENERADO por scripts/generar-calles.mjs el 2026-11-16. No se edita a mano.
+// GENERADO por scripts/generar-calles.mjs el 2026-11-28. No se edita a mano.
 // Datos © colaboradores de OpenStreetMap, licencia ODbL (openstreetmap.org/copyright).
 //
 // Una calle por línea: "nombre|largo en metros|otros nombres separados por ;".
 // El largo es la diagonal del recuadro que cubren TODOS los tramos con ese
-// nombre: dos calles homónimas en barrios distintos suman un largo enorme, y
-// así ninguna pasa por "calle corta" (ver ubicarDireccion).
+// nombre (dos calles homónimas en barrios distintos suman un largo enorme). Solo
+// orienta a la IA (calles_parecidas): una dirección no se ubica por el largo de
+// su calle (spec 049).
 export const CALLES_ARICA = `
 1 Norte|18132|
 1 Oriente|114|
