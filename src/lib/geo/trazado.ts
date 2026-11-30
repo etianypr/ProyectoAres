@@ -290,6 +290,30 @@ export function recortarTrazado(
   return [[pegado.lng, pegado.lat], ...trazado.slice(pegado.indice + 1)];
 }
 
+/** Hacia dónde sigue la línea justo por delante de su primer punto (el auto pegado, ver
+ *  recortarTrazado): el rumbo hasta el punto a `metros` por delante, interpolado. A
+ *  diferencia de rumboDelCamino (45 m desde el vértice de atrás), en una esquina recién
+ *  apunta a la calle nueva a `metros` de ella (dueño, 2026-11-29: «la aplicación tomaba
+ *  que el auto estaba girando siendo que todavía no comenzaba a doblar»). null si la
+ *  línea por delante mide menos de 1 m. */
+export function rumboAdelante(porDelante: Trazado, metros = 10): number | null {
+  if (porDelante.length < 2) return null;
+  const puntos = porDelante.map(deLngLat);
+  const inicio = puntos[0];
+  let falta = metros;
+  for (let i = 0; i < puntos.length - 1; i++) {
+    const largo = distanciaMetros(puntos[i], puntos[i + 1]);
+    if (largo >= falta) {
+      const t = falta / largo;
+      const p = { lat: puntos[i].lat + (puntos[i + 1].lat - puntos[i].lat) * t, lng: puntos[i].lng + (puntos[i + 1].lng - puntos[i].lng) * t };
+      return distanciaMetros(inicio, p) < 1 ? null : rumboEntre(inicio, p);
+    }
+    falta -= largo;
+  }
+  const fin = puntos[puntos.length - 1];
+  return distanciaMetros(inicio, fin) < 1 ? null : rumboEntre(inicio, fin);
+}
+
 // Metros que faltan hasta el final de un trazado, SIGUIENDO el camino y no en
 // línea recta. Se calcula en el teléfono en cada lectura de GPS: es lo que
 // permite saber los km a la parada y cuándo avisar a 300 m (hacia-parada.ts) sin
