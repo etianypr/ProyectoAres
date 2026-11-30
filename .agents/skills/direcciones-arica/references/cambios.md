@@ -45,11 +45,15 @@ queda es del dueño: el tope diario de Google (T012), borrar el token en Vercel 
 ## Regenerar el catálogo de calles
 1. Preguntar antes: consulta Overpass (gratis, solo el recuadro). Sin red se puede usar una
    descarga ya hecha: `node scripts/generar-calles.mjs calles-osm.json`.
-2. Revisar el diff de `calles-arica.ts` (cuántas calles entran, salen o cambian de largo); no se
-   edita a mano.
-3. Correr `ubicar-direcciones`: fija nombres reales del catálogo («Braulio Muñoz», «Santiago Arata
-   Gandolfo», «Avenida Diputado Humberto Arellano Figueroa», «Alejandro Azolas», «Carlos Witting»
-   ≤ 300 m). Si OSM cambió un nombre, la prueba lo dice.
+2. Revisar el diff de los tres generados; ninguno se edita a mano:
+   - `calles-arica.ts`: cuántas calles entran, salen o cambian de nombre;
+   - `lugares-calles.ts`: los lugares de cada calle repetida (spec 035);
+   - `esquinas-arica.ts`: nombra cada calle por su fila en `calles-arica.ts` (spec 049), así que
+     los dos se regeneran juntos, nunca uno solo.
+3. Correr `ubicar-direcciones`, `calles-repetidas` y `049-ubicacion-exacta`: fijan nombres reales
+   del catálogo («Braulio Muñoz», «Santiago Arata Gandolfo», «Avenida Diputado Humberto Arellano
+   Figueroa», «Alejandro Azolas»), los lugares de «Pasaje 1» y el cruce de Linderos con Neghme a
+   menos de 5 m. Si OSM cambió un nombre o un cruce, la prueba lo dice.
 
 ## Tocar la IA de direcciones (spec 018)
 - `SISTEMA` y `HERRAMIENTAS` en `servidor.ts`; contrato y topes en `contrato.ts`; el bucle y

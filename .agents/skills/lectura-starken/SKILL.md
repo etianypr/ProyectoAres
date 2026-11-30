@@ -33,7 +33,8 @@ romper lo que ya se aprendió en terreno. Las reglas vienen de `AGENTS.md` y de 
   les quita los ceros a la izquierda. Devuelve `null` si hay otra cosa o si es todo ceros. Sin los
   ceros, la OF del código (`007000123`) calza con la de la guía (`7000123`).
   - Una OF de 7 dígitos bloqueó la guía (terreno 2026-10-28), y "máximo 9" tampoco era la solución.
-  - La de otro largo lleva ⚠ (`ofDistinta`, `LARGO_OF = 9`) y **nunca bloquea**.
+  - La de otro largo no lleva ⚠ ni bloquea (dueño, 2026-11-06; `ofDistinta` salió). `LARGO_OF = 9`
+    queda solo para leer la nómina.
   - Solo frena «Crear N pedidos» una línea sin dígitos de OF o sin destino.
 - **POR PAGAR nunca se supone $0** (FR-015, SC-006: es plata del conductor). Otra cosa es un «$0»
   impreso en «Total Monto O.F.» sin POR PAGAR: es «no se cobra» (dueño, 2026-11-08; la EXPRES no trae
@@ -88,7 +89,7 @@ romper lo que ya se aprendió en terreno. Las reglas vienen de `AGENTS.md` y de 
   - Una OF repetida se queda con su mejor lectura, y el MONTO NETO se conserva para compararlo (E11).
 - **La guía no trae nombre ni teléfono**, e Infologistic no tiene API (no se vuelve a preguntar). Si
   falta el teléfono, se consulta a mano en Infologistic.
-- **En el paquete no se escribe nada**: la parada muestra la OF (con ⚠ si es distinta) y la descripción
+- **En el paquete no se escribe nada**: la parada muestra la OF y la descripción
   (spec 003).
 
 ## Dónde está cada cosa
@@ -161,8 +162,9 @@ romper lo que ya se aprendió en terreno. Las reglas vienen de `AGENTS.md` y de 
   en vivo está en `lectura/etiqueta/sesion-viva.ts`.
 - **005**: probar con ≥ 50 etiquetas reales (T030) y correr el quickstart
   (T031).
-- **022** (borrador): el ⚠ en el pedido y el aviso dos paradas antes. Hoy el ⚠ solo marca la OF
-  distinta (`lineas-guia.tsx`, `tarjeta-parada.tsx`, `pedido-form-local.tsx`).
+- **022 y 049**: el ⚠ en el pedido y el aviso dos paradas antes; son cinco (sin ubicar, calle
+  repetida, solo la calle, lejana y horario). La etiqueta con otra dirección se ofrece al escanear
+  (`Pedido.direccionEtiqueta`) y el paquete fuera de la guía entra sin ⚠ (spec 049).
 
 ## Huecos del código (verificados; se avisan, no se arreglan sin pedido)
 Detalle y cómo reproducirlos: `references/flujo-y-codigo.md` §5.

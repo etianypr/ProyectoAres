@@ -35,7 +35,7 @@ botones, tal como aparecen.
    - «No se encontró ninguna línea "OF: … DESTINO: …".»
 6. **Revisar** (`lineas-guia.tsx`):
    - Una línea mala aparece con fondo de aviso y ya abierta para editar.
-   - Una OF de otro largo lleva el ⚠ «OF distinta».
+   - Una OF de otro largo no lleva ⚠ (dueño, 2026-11-06).
    - Cada línea tiene lápiz y basurero, y al final está «Agregar una línea».
    - El botón de abajo dice «Primero lee las fotos de arriba», «Corrige N líneas» o «Crear N pedidos».
 7. **Crear.** `crearDesdeGuia(lineas, fecha, { folio, origen })` no duplica una OF que ya está en el

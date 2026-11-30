@@ -1,6 +1,6 @@
 # 044 · Ubicar sin los errores de lectura de la nómina
 
-> **Superado por la 049** (dueño, 2026-11-27, `specs/049-ubicacion-certera`): sin «Aproximada» ni calle corta: la calle con su número es Ubicada; sin número, ⚠ solo la calle.
+> **Superado por la 049** (dueño, 2026-11-27, `specs/049-ubicacion-exacta`): sin «Aproximada» ni calle corta: la calle con su número es Ubicada; sin número, ⚠ solo la calle.
 
 Terreno (dueño, 2026-11-19), ensayo en el V2430 con una nómina real de 72 pedidos: «santiago arata
 … no la ubica de una, lo mismo con david girvan … arica, siendo que está bien escrita». La IA

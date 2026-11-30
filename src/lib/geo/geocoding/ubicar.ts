@@ -95,9 +95,11 @@ export async function ubicarDireccion(direccion: string, senal?: AbortSignal): P
     const esquina = await enLaEsquina(dos);
     if (esquina) return esquina;
   }
-  const r = await buscar(direccion, ref, q, senal);
-  // Con número, pero ninguna de las dos calles lo tiene: también la esquina.
-  if (dos && (r.tipo === "solo_calle" || r.tipo === "no_encontrada")) {
+  const { r, numeroRevisado } = await buscar(direccion, ref, q, senal);
+  // Con número, pero Google dijo que ninguna de las dos calles lo tiene: también la esquina. Si
+  // Google no contestó (sin conexión, sin cuota), no se sabe si alguna lo tiene: queda lo que se
+  // encontró, Sin ubicar o ⚠ solo la calle, sin la esquina (dueño, 2026-11-29).
+  if (dos && numeroRevisado && (r.tipo === "solo_calle" || r.tipo === "no_encontrada")) {
     const esquina = await enLaEsquina(dos);
     if (esquina) return esquina;
   }
@@ -131,8 +133,14 @@ async function enLaEsquina([a, b]: [string, string]): Promise<ResultadoUbicacion
   };
 }
 
-/** Lo que dicen los buscadores y los catálogos de la calle con su número. */
-async function buscar(direccion: string, ref: Referencias, q: string, senal?: AbortSignal): Promise<ResultadoUbicacion> {
+/** Lo que dicen los buscadores y los catálogos de la calle con su número, y si Google contestó por
+ *  ese número (también por la otra calle, cuando hay dos): sin eso no se sabe si existe. */
+async function buscar(
+  direccion: string,
+  ref: Referencias,
+  q: string,
+  senal?: AbortSignal,
+): Promise<{ r: ResultadoUbicacion; numeroRevisado: boolean }> {
   // En paralelo: son proveedores distintos y ninguno depende del otro. El
   // espaciado que pide OpenStreetMap lo garantiza su propia fila de turnos (ver
   // nominatim.ts), no una espera acá.
@@ -156,10 +164,13 @@ async function buscar(direccion: string, ref: Referencias, q: string, senal?: Ab
   // 048). Se le pregunta a Google por la otra con el mismo número y vale la que lo tiene; si son
   // las dos, elige el conductor (dos-calles.ts). Una consulta más, solo en estas direcciones.
   const otra = sinNadie ? null : otraCalleConElNumero(direccion);
+  let numeroRevisado = google !== null;
   if (otra) {
     const qOtra = conCalleAprendida(await corregirConCatalogo(normalizarConsulta(otra)));
-    const decidido = qOtra ? decidirDosCalles(r, await preguntarAGoogle(qOtra, senal)) : null;
-    if (decidido) return decidido;
+    const deLaOtra = qOtra ? await preguntarAGoogle(qOtra, senal) : null;
+    if (qOtra && deLaOtra === null) numeroRevisado = false;
+    const decidido = qOtra ? decidirDosCalles(r, deLaOtra) : null;
+    if (decidido) return { r: decidido, numeroRevisado };
   }
 
   // Una calle que está en varios lugares de Arica (spec 035): cada lugar es una opción con su
@@ -169,14 +180,14 @@ async function buscar(direccion: string, ref: Referencias, q: string, senal?: Ab
   // lugar. También con nombre propio: de los 45 repetidos, 37 tienen sus lugares a más de 1,5 km.
   const { calle } = calleYNumero(q);
   const lugares = await lugaresDeCalle(calle);
-  if (lugares.length >= 2) return ubicarEnLugares(q, ref, lugares, candidatos);
+  if (lugares.length >= 2) return { r: await ubicarEnLugares(q, ref, lugares, candidatos), numeroRevisado };
   // Google confirmó la puerta con ese número en una calle que se escribe distinto: se aprende
   // (dueño, 2026-11-20: «lo de Google igual»), sin esperar a guardarlo.
   if (r.tipo === "exacta" && r.elegida?.fuente === "google") {
     const oficial = calleYNumero(r.elegida.direccion).calle;
     void aprenderCalle(calle, oficial, "google");
   }
-  return r;
+  return { r, numeroRevisado };
 }
 
 /** La calle de la casa es la que va junto al número; la población de antes y la referencia de

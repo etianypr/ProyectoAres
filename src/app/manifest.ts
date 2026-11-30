@@ -23,6 +23,9 @@ export default function manifest(): MetadataRoute.Manifest {
     start_url: "/conductor/encomiendas",
     scope: "/conductor",
     display: "standalone",
+    // Siempre vertical (dueño, 2026-11-29): en el soporte del vehículo o en la mano, la app gira
+    // sola y descoloca la hoja y el mapa. La APK lo fija en AndroidManifest.xml.
+    orientation: "portrait",
     // El tema Dashund (tema-dashund.css). background_color es lo que el sistema
     // pinta mientras la app arranca, antes de que cargue nada: el crema del ícono,
     // para que abrir la app no empiece con un destello de otro color.

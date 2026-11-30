@@ -1,6 +1,6 @@
 ---
 name: direcciones-arica
-description: Úsala cuando vayas a tocar, revisar o diagnosticar cómo ARES ubica la dirección de un pedido en Arica — ubicarDireccion, src/lib/geo/geocoding/ (consulta, calles-arica, nominatim, google, sugerir, completar-numero), plus-code.ts, direccion-ia/, corregir-direcciones.ts, generar-ruta/ubicar-pedidos.ts, geo/acceso.ts, geo/teselas.ts, api/geocodificar o api/direccion-ia — o cuando el dueño hable de una dirección «Sin ubicar», Plus Code, geocodificar, Nominatim, Google, una calle repetida o ambigua, referencias («con…», «frente a…»), «Corregir con IA», npm run calles o sondear, o de las specs 016, 018, 019, 022 o 025.
+description: Úsala cuando vayas a tocar, revisar o diagnosticar cómo ARES ubica la dirección de un pedido en Arica — ubicarDireccion, src/lib/geo/geocoding/ (consulta, calles-arica, nominatim, google, sugerir, completar-numero), plus-code.ts, direccion-ia/, corregir-direcciones.ts, generar-ruta/ubicar-pedidos.ts, geo/acceso.ts, geo/teselas.ts, api/geocodificar o api/direccion-ia — o cuando el dueño hable de una dirección «Sin ubicar», Plus Code, geocodificar, Nominatim, Google, una calle repetida o ambigua, referencias («con…», «frente a…»), «X con Y» (dos calles o esquina), «Corregir con IA», npm run calles o sondear, o de las specs 016, 018, 019, 022, 025, 035, 048 o 049.
 ---
 
 # Direcciones en Arica
@@ -14,23 +14,24 @@ con ese archivo, vale `AGENTS.md`, y hay que avisar la diferencia.
 ## Antes de tocar nada
 1. Lee `src/lib/geo/geocoding/ubicar.ts` entero: es la cadena real (resumen abajo y detalle en
    `references/cadena.md`).
-2. Lee la spec que pidió el cambio: 016 (tipeo, calle corta, Google), 018 (IA), 019 (sin Mapbox:
-   Google da el número de casa), 022 (⚠ en el pedido) o 025 (referencias). Las 022 y 025 son borradores: lo
-   que digan «por definir» se pregunta al dueño, no se inventa.
+2. Lee la spec que pidió el cambio: 016 (tipeo y Google; su «calle corta» salió con la 049), 018
+   (IA), 019 (sin Mapbox: Google da el número de casa), 022 (⚠ en el pedido), 025 (referencias), 035
+   (calles repetidas), 048 (dos calles) o 049 (ubicación exacta: qué es un ⚠). Lo que una spec diga
+   «por definir» se pregunta al dueño, no se inventa.
 3. Si las direcciones «fallan» en terreno: **primero se mide, después se toca código**. Los
    proveedores cambian sin avisar y un fixture viejo pasa en verde igual (pasó con Mapbox:
    `pruebas/README.md`, «Un fixture viejo miente y nada falla»). Medir gasta: ver «Plata».
-4. ¿Cambia el formato de `pedidos` (un ⚠, una referencia)? Se pregunta antes y sube a idb v6:
-   skill `base-local-idb`.
+4. ¿Cambia el formato de `pedidos` (un ⚠, una referencia)? Se pregunta antes: o se limpia al leer
+   (`alDia`, como la 049) o sube a la siguiente versión libre de idb (v9). Skill `base-local-idb`.
 
 ## Lo que ya está decidido (no se «corrige»)
 - **Ante la duda, la app no elige** (constitución IV). `elegida: null` es la mitad del valor de
   `ubicarDireccion`: «Los Aromos» con número está en Arica y en Azapa, a 9 km; tomar el primero mandaba
-  al conductor al lugar equivocado. Hoy la duda queda «Sin ubicar» y fuera de la ruta; la 022
-  cambia eso (*pendiente*), pero el ⚠ no se pierde nunca.
+  al conductor al lugar equivocado. Desde la 022 la duda con opciones entra a la ruta con la
+  primera y su ⚠, que no se pierde nunca; sin ninguna opción queda «Sin ubicar» y fuera de la ruta.
 - **300 m** separan «otro lugar» de «la misma puerta» (`METROS_AMBIGUEDAD`): más que una cuadra de
   Arica. Ya no hay «calle corta» (spec 049): el largo de una calle no ubica nada.
-- **Una dirección certera** (dueño, 2026-11-27, spec 049: «una dirección sirve si la calle tiene
+- **Una dirección exacta** (dueño, 2026-11-27, spec 049: «una dirección sirve si la calle tiene
   numeración y esta calle existe»): la calle con su número —la puerta o su cuadra interpolada— es
   `exacta` (Ubicada); sin número, `solo_calle` (⚠). **No hay «Aproximada»** ni en `TipoUbicacion`
   ni en el pedido: no se vuelve a proponer. La única ubicación sin número es la esquina de «X con Y».
@@ -71,8 +72,8 @@ con ese archivo, vale `AGENTS.md`, y hay que avisar la diferencia.
 - **La carga ubica de a 3** (`VENTANA`, `ubicar-carga.ts`) y procesa cada resultado en orden,
   con el mismo código. Sin respuesta de Google ni de OSM, no se completa el número (no vuelve a
   esperar a Google).
-- **La IA corrige en lote** (spec 040, dueño 2026-11-18): todo lo que no quedó en la puerta (sin
-  ubicar, la cuadra, solo la calle y la calle repetida) va en una llamada de hasta `LOTE_MAXIMO`
+- **La IA corrige en lote** (spec 040, dueño 2026-11-18): lo que no quedó Ubicada (sin ubicar,
+  solo la calle y la calle repetida; la cuadra es Ubicada desde la 049) va en una llamada de hasta `LOTE_MAXIMO`
   (15) direcciones, con los candidatos que ya tenía `ubicarDireccion` (caché del día), los nombres
   parecidos del catálogo y la zona del día (sector y cifra). Ronda 1: elige o pide buscar un texto;
   ronda 2: solo esas, con lo nuevo; no hay ronda 3. El mismo destino va una vez. Un 429 se reintenta
@@ -90,7 +91,9 @@ con ese archivo, vale `AGENTS.md`, y hay que avisar la diferencia.
 - **«X con Y» es una esquina** (spec 049): sin número, o sin el número en ninguna de las dos calles,
   `dosCallesDe` + `esquinasDe` (`geocoding/esquinas.ts`, catálogo `esquinas-arica.ts` generado por
   `npm run calles`) dan el cruce sin consultas: uno → `exacta`; varios lejos → `ambigua`; ninguno →
-  sigue la búsqueda (⚠ solo la calle). «Pasaje 1» no es «Calle 1» (`mismoTipo`).
+  sigue la búsqueda (⚠ solo la calle). «Pasaje 1» no es «Calle 1» (`mismoTipo`). Con número, la
+  esquina solo si Google contestó por las dos calles (`numeroRevisado` en `buscar`): sin conexión
+  queda `no_encontrada` con `sinRespuesta` y sin Google, ⚠ solo la calle (dueño, 2026-11-29).
 - **El catálogo de calles viaja en el código** (`calles-arica.ts`, 1.563 calles, generado): corrige
   sin red y no gasta turnos de Nominatim. No se edita a mano; A7 lo exime por `// GENERADO`.
 - **De un día para otro solo se recuerda la calle** (spec 044, dueño 2026-11-20): «escrita → oficial»,
@@ -161,7 +164,7 @@ tocar la IA, sumar un proveedor) en `references/cambios.md`. Lo común a todos:
 | Nominatim | gratis; política: máx. 1 consulta/s, nada en volumen | fila en `nominatim.ts` (`MS_ENTRE_CONSULTAS_OSM` = 1,2 s): 100 direcciones son ≥ 2 min |
 | Google Geocoding | 10.000 gratis al mes; un día usa ~100; decidido: ~300 al día | **en la consola de Google Cloud, no en el código**: no hay contador. La cuota la crea el dueño (019 T012, *pendiente*) |
 | OpenFreeMap (mapa y calles alrededor de cada parada) | gratis, sin clave ni límite | — |
-| Anthropic (IA 018, en lote desde la 040) | 1 o 2 llamadas por cada 15 direcciones (`claude-sonnet-5`, `DIRECCION_MODELO`); antes ~US$0,02 por dirección en ~3 idas | `MAX_DIRECCIONES_POR_TANDA` = 100, `LOTE_MAXIMO` = 15. Revisa todo lo que no quedó en la puerta (spec 040) |
+| Anthropic (IA 018, en lote desde la 040) | 1 o 2 llamadas por cada 15 direcciones (`claude-sonnet-5`, `DIRECCION_MODELO`); antes ~US$0,02 por dirección en ~3 idas | `MAX_DIRECCIONES_POR_TANDA` = 100, `LOTE_MAXIMO` = 15. Revisa lo que no quedó Ubicada: sin ubicar, solo la calle y calle repetida (specs 040 y 049) |
 | Overpass (`npm run calles`) | gratis; solo recibe el recuadro | uso razonable |
 
 - Google se pide por cada dirección con número (menos los Plus Codes), por cada «nombre oficial

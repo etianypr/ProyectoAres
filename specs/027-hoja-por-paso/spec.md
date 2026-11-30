@@ -1,6 +1,6 @@
 # Spec 027 · La hoja de ARES, paso por paso
 
-> **Superado por la 049** (dueño, 2026-11-27, `specs/049-ubicacion-certera`): los ⚠ son solo sin ubicar, calle repetida, solo la calle, lejana y horario; «Aproximada», la etiqueta con otra dirección y el fuera de guía ya no lo son.
+> **Superado por la 049** (dueño, 2026-11-27, `specs/049-ubicacion-exacta`): los ⚠ son solo sin ubicar, calle repetida, solo la calle, lejana y horario; «Aproximada», la etiqueta con otra dirección y el fuera de guía ya no lo son.
 
 **Creada**: 2026-11-06 · **Estado**: hecha (falta día real) · **Rama**: `027-hoja-por-paso`, en `main` desde 2026-11-06 ·
 **Pedido del dueño**: "hagamos cambios en el frontend, en la pestaña desplegable de ARES […]

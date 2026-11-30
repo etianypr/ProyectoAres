@@ -164,7 +164,7 @@ function nombreDeCalle(s: SugerenciaDireccion): string {
 
 /** La guía o la zona del día eligieron el lugar. Con la puerta del número en ese lugar, Ubicada;
  *  sin ella, ⚠ solo la calle con ese lugar primero (dueño, 2026-11-27, spec 049: sin número no
- *  hay ubicación certera, aunque se sepa el lugar). */
+ *  hay ubicación exacta, aunque se sepa el lugar). */
 export function elegidoUnLugar(elegida: SugerenciaDireccion, opciones: SugerenciaDireccion[], advertencia: string): ResultadoUbicacion {
   const candidatos = [elegida, ...opciones.filter((o) => o !== elegida)];
   if (!elegida.soloCalle) return { tipo: "exacta", candidatos, elegida, advertencia };

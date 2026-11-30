@@ -9,6 +9,7 @@ import { useRef, useState } from "react";
 import { AlertTriangle, Camera, ClipboardPaste, Loader2 } from "lucide-react";
 import { CampoArea } from "@/components/ui/campo";
 import { formatCLP } from "@/lib/comun/format";
+import { cn } from "@/lib/comun/utils";
 import type { CodigoEtiqueta } from "@/lib/encomiendas/lectura/codigo-barras";
 import { leerEtiqueta } from "@/lib/encomiendas/lectura/etiqueta";
 import { formatoOf, notaPaquete, referenciaOVacia, textoReferencia } from "@/lib/encomiendas/paquete";
@@ -24,7 +25,7 @@ import { usarDireccionDeEtiqueta } from "@/lib/encomiendas/local/direccion-etiqu
 import { esApp } from "@/lib/nativo/entorno";
 import { comprimirFoto } from "@/lib/encomiendas/local/foto";
 import { CamposPaquete, paqueteDe, type EstadoPaquete } from "./campos-paquete";
-import { BOTON_PRINCIPAL } from "./botones";
+import { BOTON_PRINCIPAL, BOTON_SECUNDARIO } from "./botones";
 
 /** Lo que se leyó y lo que falta completar del pedido escaneado. */
 export function Resultado({
@@ -106,7 +107,7 @@ export function Resultado({
     setCambiandoDireccion(true);
     try {
       // En duda pero con opciones, entra con la primera y ⚠ (spec 022).
-      const como = await usarDireccionDeEtiqueta(p.id, direccion);
+      const como = await usarDireccionDeEtiqueta(p, direccion);
       const nuevo = await aplicarLecturaEtiqueta(fecha, { of: codigo.of, bulto: null });
       if (nuevo) onCambio({ ...nuevo, direccionDistinta: null });
       setAvisoDireccion(
@@ -227,7 +228,7 @@ export function Resultado({
           type="button"
           disabled={cambiandoDireccion}
           onClick={() => void usarDireccionEtiqueta(r.direccionDistinta!)}
-          className="flex h-11 w-full items-center justify-center gap-2 rounded-full border border-separator bg-card text-sm font-semibold text-brand disabled:opacity-50"
+          className={cn(BOTON_SECUNDARIO, "text-brand")}
         >
           {cambiandoDireccion ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
           Usar dirección de la etiqueta
@@ -238,7 +239,7 @@ export function Resultado({
           type="button"
           disabled={cambiandoDireccion}
           onClick={() => void mantenerGuia()}
-          className="flex h-11 w-full items-center justify-center gap-2 rounded-full border border-separator bg-card text-sm font-semibold text-foreground disabled:opacity-50"
+          className={BOTON_SECUNDARIO}
         >
           Mantener la de la guía
         </button>

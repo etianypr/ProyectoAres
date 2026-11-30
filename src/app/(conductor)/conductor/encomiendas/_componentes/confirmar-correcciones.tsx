@@ -147,10 +147,11 @@ export function ConfirmarCorrecciones({
                     onClick={() => setAbiertos((s) => ({ ...s, [p.pedidoId]: !conTelefono(p) }))}
                   />
                 </div>
-                {/* Spec 049: la calle con su número (la puerta o su cuadra) no lleva etiqueta; sin «Aproximada». */}
-                {p.soloCalle || !p.segura ? (
+                {/* Spec 049: solo «Solo la calle» lleva etiqueta; sin «Aproximada» ni «Dudosa» (spec 040,
+                    dueño 2026-11-29): toda propuesta se confirma, la etiqueta no agrega otra decisión. */}
+                {p.soloCalle ? (
                   <div className="flex flex-wrap gap-1.5">
-                    <span className="rounded-full bg-warn-bg px-2 py-0.5 text-xs font-medium text-warn">{p.soloCalle ? "Solo la calle" : "Dudosa"}</span>
+                    <span className="rounded-full bg-warn-bg px-2 py-0.5 text-xs font-medium text-warn">Solo la calle</span>
                   </div>
                 ) : null}
                 <MapaPunto lat={p.lat} lng={p.lng} etiqueta={p.direccion} alto={130} />

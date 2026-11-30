@@ -49,7 +49,7 @@ test("el de pedido leído llega al do de arriba, la nota más alta de todas", ()
   assert.ok(f.some((n) => n.f === NOTAS.do7 && n.t === ultima), "el do7 suena al final");
 });
 
-test("la pausa por un ⚠ son dos notas que bajan", () => {
+test("la pausa por algo que decidir son dos notas que bajan", () => {
   sonarPausa();
   const f = fundamentales().sort((a, b) => a.t - b.t).map((n) => n.f);
   assert.deepEqual(f, [NOTAS.sol5, NOTAS.re5]);

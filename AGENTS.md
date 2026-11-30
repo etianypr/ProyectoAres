@@ -118,7 +118,7 @@ npm test                 # sin red ni base de datos (~40 s)
 npm run test:base        # esquema de encomiendas y cuenta del pago contra la base real (solo lectura)
 npm run test:esquema     # cada campo de src/types/db.ts existe en la base
 npm run mcp              # servidor MCP geo (stdio)
-npm run calles           # regenera el catálogo de calles de Arica desde OSM
+npm run calles           # regenera los catálogos de calles, lugares y esquinas de Arica desde OSM
 npm run red              # regenera la red de calles de Arica desde OSM (una consulta a Overpass, gratis)
 npm run medir            # mide el armado con la red propia sobre el día de prueba (sin red ni cupo)
 npm run sondear          # mide los buscadores de direcciones (gasta 27 consultas de Google y 27 de ORS)
@@ -456,7 +456,7 @@ y un agente no debe "corregir".
   - **Plus Code primero.** Es la "dirección" que Google Maps saca de las coordenadas
     (`XXXX+XX Arica`, un cuadrado de ~14 m). Se resuelve sin red ni proveedor
     (`lib/geo/plus-code.ts`), y se guarda el código completo, que no depende de la ciudad.
-  - **Una dirección certera** (dueño, 2026-11-27, spec 049: «una dirección sirve si la calle tiene
+  - **Una dirección exacta** (dueño, 2026-11-27, spec 049: «una dirección sirve si la calle tiene
     numeración y esta calle existe, me da lo mismo si es larga o estrecha»):
     - la calle existe y tiene el número (la puerta, o el número dentro de su cuadra que interpola
       Google) → **Ubicada**;
@@ -481,7 +481,9 @@ y un agente no debe "corregir".
     spec 049, dueño 2026-11-27: «ponen esto para hacer referencia de una esquina»): si las dos calles
     se cruzan, la parada es el cruce, Ubicada y sin ⚠; si se cruzan en dos lugares lejanos, ⚠ y elige
     el conductor; si no se cruzan, ⚠ solo la calle. Las esquinas salen de OpenStreetMap
-    (`esquinas-arica.ts`, `npm run calles`; `geocoding/esquinas.ts`), sin red ni consultas.
+    (`esquinas-arica.ts`, `npm run calles`; `geocoding/esquinas.ts`), sin red ni consultas. Con
+    número, la esquina vale solo si Google contestó por las dos calles: sin conexión queda Sin
+    ubicar (se reintenta) y sin Google, ⚠ solo la calle, sin la esquina (dueño, 2026-11-29).
   - **Calles repetidas** («Pasaje 1», «Calle 2», también «Los Pinos»; specs 035 y 049): el nombre
     está en dos o más lugares de Arica, sin mirar el número ni si Google dio una puerta (dueño,
     2026-11-27: «Google me tira a ubicaciones erróneas»). La app lleva cada lugar de esos nombres
@@ -496,6 +498,8 @@ y un agente no debe "corregir".
 - **APK.** Solo hace falta reinstalarla si cambia `android/`; en ese caso se sube
   `APK_VERSION_MINIMA` en Vercel. La clave de firma (`*.keystore`) no va al repo: una APK firmada
   con otra clave no se instala encima.
+  - Siempre vertical (dueño, 2026-11-29; APK 1.16.0): `screenOrientation="portrait"` en
+    `AndroidManifest.xml` y `orientation: "portrait"` en `src/app/manifest.ts`.
   - El `server.url` de producción en `capacitor.config.ts` y el service worker son a propósito: la
     app es Next.js con servidor y no se puede empaquetar. Las skills de Capacitor los marcan como
     error; no se quitan.

@@ -1,6 +1,6 @@
 # 035 · Calles repetidas: la referencia de la guía elige el lugar
 
-> **Superado por la 049** (dueño, 2026-11-27, `specs/049-ubicacion-certera`): el nombre en 2+ lugares pregunta siempre, también con nombre propio y aunque Google dé la puerta; el lugar que eligen la guía o la zona sin la puerta queda ⚠ solo la calle.
+> **Superado por la 049** (dueño, 2026-11-27, `specs/049-ubicacion-exacta`): el nombre en 2+ lugares pregunta siempre, también con nombre propio y aunque Google dé la puerta; el lugar que eligen la guía o la zona sin la puerta queda ⚠ solo la calle.
 
 Estado: en `main` desde 2026-11-16, unida junto a la 034 (probada en el V2430 en modo prueba; falta una guía real en terreno) · paso 2 del
 flujo (resolver los ⚠ de la guía) · dueño, 2026-11-15. Toma de la 025 lo de separar referencias.

@@ -1,4 +1,4 @@
-// Arma, desde OpenStreetMap, dos archivos que viajan en el código:
+// Arma, desde OpenStreetMap, tres archivos que viajan en el código:
 //   · src/lib/geo/geocoding/calles-arica.ts: los nombres de calle de Arica, para corregir el
 //     tipeo de una dirección antes de preguntarle a un buscador (spec 016);
 //   · src/lib/geo/geocoding/lugares-calles.ts: los nombres que están en lugares distintos

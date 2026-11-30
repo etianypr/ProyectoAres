@@ -17,12 +17,13 @@
 //     (`camara-sola`, como el barrido de la nómina: medido el 2026-11-11), se redibuja solo
 //     lo que cambió a la vista, el día se recarga a lo más cada AVISAR_CAMBIO_MS y la foto
 //     sale del cuadro que se está leyendo (APK 1.13.0; con una anterior, la foto en alta).
-//   · Un ⚠ (no está en el día, otra dirección) pausa la lectura hasta resolverlo. La que
-//     no está en el día se sigue leyendo, sin pasar a otra caja, y «Agregar como pedido»
-//     se lleva lo leído y la foto (dueño, 2026-11-25: «debería escanear todo»).
+//   · Lo que hay que decidir (no está en el día, otra dirección; no son ⚠, spec 049) pausa la
+//     lectura hasta elegir. La que no está en el día se sigue leyendo, sin pasar a otra caja, y
+//     «Agregar como pedido» se lleva lo leído y la foto (dueño, 2026-11-25: «debería escanear
+//     todo»). La otra dirección la resuelve use-oferta-etiqueta.ts.
 //   · Suena (sonidos-escaner.ts, «Marimba», elegida por el dueño): un tic que sube
 //     por cada dato que queda firme, el de pedido leído cuando la etiqueta queda
-//     completa, y dos notas que bajan con un ⚠. Cerrada a medias, no suena.
+//     completa, y dos notas que bajan con algo que decidir. Cerrada a medias, no suena.
 //   · Ni los cuadros ni la foto salen del teléfono. Diagnóstico «Tiempos» anota solo cifras.
 
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -31,11 +32,11 @@ import { leerCodigoEtiqueta } from "@/lib/encomiendas/lectura/codigo-barras";
 import { GIRO_INICIAL, RELOJ_INICIAL, avanzarReloj, pasoDelCuadro, siguienteGiro, type EstadoGiro, type EtiquetaEnCurso, type RelojCamara } from "@/lib/encomiendas/lectura/etiqueta/sesion-viva";
 import { datosFirmes, resultadoVotos, type ResultadoVotos } from "@/lib/encomiendas/lectura/etiqueta/votos";
 import { prepararSonidos, sonarLeida, sonarPausa, sonarTic } from "@/lib/comun/sonidos-escaner";
-import { aplicarLecturaEtiqueta, fijarTelefono, mantenerDireccionDeGuia, quitarBulto, sePuedeQuitarBulto, type ResultadoEscaneo } from "@/lib/encomiendas/local/almacen";
-import { usarDireccionDeEtiqueta } from "@/lib/encomiendas/local/direccion-etiqueta";
+import { aplicarLecturaEtiqueta, fijarTelefono, quitarBulto, sePuedeQuitarBulto, type ResultadoEscaneo } from "@/lib/encomiendas/local/almacen";
 import { avisarLectura, girarTextoVivo, type CamaraViva, type CuadroVivo } from "@/lib/nativo/escaner-vivo";
 import { etiquetaParaPedido, fotoConTope, guardarEtiquetaLeida, type EtiquetaParaPedido, type Foto } from "./guardar-etiqueta-viva";
 import { useCamaraViva } from "./use-camara-viva";
+import { useOfertaEtiqueta } from "./use-oferta-etiqueta";
 
 /** Recargar el día redibuja toda la pantalla de atrás: a lo más una vez cada esto mientras
  *  se lee, y al cerrar el escáner. */
@@ -136,7 +137,7 @@ export function useEscanerVivo({
     [],
   );
 
-  /** Otro estado que no es la etiqueta (un ⚠, buscando): la próxima etiqueta se redibuja. */
+  /** Otro estado que no es la etiqueta (algo que decidir, buscando): la próxima etiqueta se redibuja. */
   const ver = useCallback((e: EstadoVivo) => {
     ultimoVisto.current = null;
     setEstado(e);
@@ -199,6 +200,8 @@ export function useEscanerVivo({
       avisarCambio();
       // Solo si sigue siendo la etiqueta en cámara: si ya pasó a otra, no se tapa.
       if (enCurso.current !== e) return;
+      // Antes de la oferta: al elegir, la tarjeta vuelve con lo guardado y no con lo de antes.
+      e.r = r;
       const distinta = r.direccionDistinta;
       if (distinta) {
         pausa.current = true;
@@ -206,7 +209,6 @@ export function useEscanerVivo({
         ver({ tipo: "otraDireccion", r, direccion: distinta, votos: resultado });
         return;
       }
-      e.r = r;
       mostrar(e);
     },
     [fecha, avisarCambio, mostrar, ver],
@@ -242,7 +244,7 @@ export function useEscanerVivo({
     (c: CuadroVivo) => {
       const real = Date.now();
       const actual = enCurso.current;
-      // Con un ⚠ no se pasa a otra caja; la que no está en el día se sigue leyendo.
+      // Con algo que decidir no se pasa a otra caja; la que no está en el día se sigue leyendo.
       const soloEsta = pausa.current && Boolean(actual?.fuera);
       if (pausa.current && !soloEsta) {
         // La pausa no cuenta en el reloj de la cámara.
@@ -304,7 +306,7 @@ export function useEscanerVivo({
     alFallar: useCallback((motivo: string) => ver({ tipo: "sinCamara", motivo }), [ver]),
   });
 
-  /** Después de un ⚠: la lectura sigue. */
+  /** Después de decidir: la lectura sigue. */
   const seguir = useCallback(() => {
     pausa.current = false;
     const e = enCurso.current;
@@ -323,31 +325,8 @@ export function useEscanerVivo({
     return etiquetaParaPedido(e.codigo, e.votos, foto);
   }, []);
 
-  // Lo que pasó con «Usar la dirección de la etiqueta», como en el escáner de
-  // siempre (spec 033, vivo-limites): antes se tragaba el resultado.
-  const usarDireccion = useCallback(async () => {
-    if (estado.tipo !== "otraDireccion") return;
-    const como = await usarDireccionDeEtiqueta(estado.r.pedido.id, estado.direccion).catch(() => null);
-    setAvisoDireccion(
-      como === "ubicada"
-        ? "Dirección actualizada. Recalcula la ruta para reordenar la parada."
-        : como === "en_duda"
-          ? "Dirección actualizada con dudas: se usó la primera opción (⚠)."
-          : como === "sin_ubicar"
-            ? "Dirección actualizada, sin ubicar."
-            : "No se pudo cambiar la dirección.",
-    );
-    avisarCambio();
-    seguir();
-  }, [estado, avisarCambio, seguir]);
-
-  /** «Mantener la de la guía» (spec 049): queda guardado y esa dirección no se vuelve a ofrecer. */
-  const mantenerGuia = useCallback(async () => {
-    if (estado.tipo !== "otraDireccion") return;
-    await mantenerDireccionDeGuia(estado.r.pedido.id).catch(() => null);
-    avisarCambio();
-    seguir();
-  }, [estado, avisarCambio, seguir]);
+  // La etiqueta con otra dirección: «Usar…» o «Mantener…», un toque a la vez (spec 049).
+  const oferta = useOfertaEtiqueta({ avisarCambio, seguir, alAvisar: setAvisoDireccion });
 
   /** ✎ del teléfono (dueño, 2026-11-26: ML Kit confunde el 0 con el 9 o el 9 con el 3, como
    *  al escanear la nómina): el número escrito va al pedido y lo que esta etiqueta lea después
@@ -396,5 +375,5 @@ export function useEscanerVivo({
     [abrir],
   );
 
-  return { estado, camara, enVivo, linterna, alternarLinterna, seguir, usarDireccion, mantenerGuia, avisoDireccion, quitarUno, escribir, paraPedido, corregirTelefono };
+  return { estado, camara, enVivo, linterna, alternarLinterna, seguir, oferta, avisoDireccion, quitarUno, escribir, paraPedido, corregirTelefono };
 }

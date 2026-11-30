@@ -1,6 +1,6 @@
 # Spec 022 · Pedidos con problemas (⚠) dentro de la ruta
 
-> **Superado por la 049** (dueño, 2026-11-27, `specs/049-ubicacion-certera`): la etiqueta con otra dirección y el paquete fuera de la guía ya no son ⚠ (la etiqueta se ofrece y la decisión queda en `Pedido.direccionEtiqueta`); «Confirmar» salió.
+> **Superado por la 049** (dueño, 2026-11-27, `specs/049-ubicacion-exacta`): la etiqueta con otra dirección y el paquete fuera de la guía ya no son ⚠ (la etiqueta se ofrece y la decisión queda en `Pedido.direccionEtiqueta`); «Confirmar» salió.
 
 **Creada**: 2026-11-05 · **Definida**: 2026-11-06 · **Estado**: hecha (falta día real) · **Rama**:
 `022-pedidos-con-problemas`, en `main` desde 2026-11-06 · **Pedido del dueño**: `AGENTS.md`, «El

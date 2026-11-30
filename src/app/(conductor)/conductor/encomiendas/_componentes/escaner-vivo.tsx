@@ -3,7 +3,8 @@
 // Cargar el auto con el escáner en vivo (spec 028, maqueta aprobada 2026-11-08):
 // la cámara queda abierta y cada etiqueta se lee sola —«PARADA n de N», bultos,
 // nombre, teléfono y pago—; vibra y pita cuando queda leída, y se pasa a la
-// siguiente sin tocar. Un ⚠ pausa la lectura ahí mismo, con sus botones. El
+// siguiente sin tocar. Lo que hay que decidir (fuera de la guía, otra dirección;
+// no son ⚠, spec 049) pausa la lectura ahí mismo, con sus botones. El
 // estado vive en use-escaner-vivo.ts. Solo en la APK 1.6.0; si no, queda
 // escanear-etiqueta.tsx.
 
@@ -53,7 +54,7 @@ export function EscanerVivo({
   const [errorTelefono, setErrorTelefono] = useState<string | null>(null);
   const campoTelefono = useRef<HTMLInputElement>(null);
   const corrigiendo = telefonoEscrito !== null;
-  const { estado, camara, enVivo, linterna, alternarLinterna, seguir, usarDireccion, mantenerGuia, avisoDireccion, quitarUno, escribir, paraPedido, corregirTelefono } =
+  const { estado, camara, enVivo, linterna, alternarLinterna, seguir, oferta, avisoDireccion, quitarUno, escribir, paraPedido, corregirTelefono } =
     useEscanerVivo({
       fecha,
       onCambio,
@@ -287,10 +288,8 @@ export function EscanerVivo({
 
         {estado.tipo === "noEsta" ? (
           <div className="space-y-2">
-            <p className="flex items-start gap-1.5 rounded-xl bg-warn-bg px-3 py-2 text-sm text-warn">
-              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
-              Este paquete no está en los pedidos de hoy.
-            </p>
+            {/* No es ⚠ (spec 049): un dato, como en el escáner de fotos. */}
+            <p className="text-sm text-muted">Este paquete no está en los pedidos de hoy.</p>
             <div className="flex items-center gap-3">
               <p className="min-w-0 flex-1 font-mono text-lg font-semibold tabular-nums">OF {formatoOf(estado.of)}</p>
               {estado.leida ? (
@@ -327,16 +326,29 @@ export function EscanerVivo({
             <p className="rounded-xl bg-surface px-3 py-2 text-sm">
               La etiqueta dice &ldquo;{estado.direccion}&rdquo;, distinto de la guía.
             </p>
-            <button type="button" onClick={() => void usarDireccion()} className={BOTON_PRINCIPAL}>
+            {oferta.error ? <p className="rounded-xl bg-danger-bg px-3 py-2 text-sm text-danger">{oferta.error}</p> : null}
+            <button
+              type="button"
+              disabled={oferta.ocupado}
+              onClick={() => void oferta.usar(estado.r.pedido, estado.direccion)}
+              className={BOTON_PRINCIPAL}
+            >
+              {oferta.ocupado ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
               Usar dirección de la etiqueta
             </button>
-            <button type="button" onClick={() => void mantenerGuia()} className={BOTON_SUAVE}>
+            <button
+              type="button"
+              disabled={oferta.ocupado}
+              onClick={() => void oferta.mantener(estado.r.pedido)}
+              className={BOTON_SUAVE}
+            >
               Mantener la de la guía
             </button>
           </div>
         ) : null}
 
-        {estado.tipo !== "sinCamara" && estado.tipo !== "prendiendo" && !corrigiendo ? (
+        {/* Con la oferta a la vista no se escribe otra OF: quedaría sin elegir. */}
+        {estado.tipo !== "sinCamara" && estado.tipo !== "prendiendo" && estado.tipo !== "otraDireccion" && !corrigiendo ? (
           escribiendo ? (
             <div className="space-y-2 pt-1">
               {errorCodigo ? <p className="text-sm text-danger">{errorCodigo}</p> : null}

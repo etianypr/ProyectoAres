@@ -1,9 +1,10 @@
-// Spec 040: la IA corrige en lote todo lo que no quedó en la puerta, y en pantalla hay tres estados.
+// Spec 040: la IA corrige en lote lo que no quedó Ubicada (sin ubicar, solo la calle y calle
+// repetida; desde la 049 la cuadra es Ubicada y no va).
 //
 // Sin red ni IA: la IA es un doble que contesta por id. Lo que se prueba: que el lote lleve solo
 // direcciones y candidatos (ids por dirección, sin datos de personas), que un candidato de otra
-// dirección no sirva, las dos rondas, los lotes de a LOTE_MAXIMO, el corte sin conexión, el 429, la
-// marca «aproximada» del pedido y los tres estados.
+// dirección no sirva, las dos rondas, los lotes de a LOTE_MAXIMO, el corte sin conexión, el 429, y
+// que la marca «aproximada» de antes se limpie al leer (spec 049).
 import "fake-indexeddb/auto";
 import test from "node:test";
 import assert from "node:assert/strict";
