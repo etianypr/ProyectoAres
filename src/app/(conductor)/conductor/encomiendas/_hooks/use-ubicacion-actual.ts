@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { distanciaMetros, rumboEntre } from "@/lib/geo/coordenada";
 import { aceptarLectura } from "@/lib/geo/lectura-gps";
+import { anotarRumboDeManejo, type RumboManejo } from "@/lib/geo/rumbo-del-auto";
 import { alIrAlFondo, alVolverAPrimerPlano } from "@/lib/nativo/entorno";
 import { fuenteUbicacion, gpsSimulado, useGpsSimulado } from "@/lib/encomiendas/local/gps-simulado";
 import type { Ubicacion } from "../_mapa/ruta-mapa";
@@ -75,6 +76,9 @@ export function useUbicacionActual(activo: boolean): EstadoUbicacion {
     null,
   );
   const rumboRef = useRef<{ grados: number; en: number } | null>(null);
+  /** Hacia dónde iba manejando (no caminando a la puerta): la salida de la parada (dueño,
+   *  2026-11-29; rumbo-del-auto.ts). */
+  const manejoRef = useRef<RumboManejo | null>(null);
   /** Cuándo llegó la última lectura, sirva o no: es lo que dice si el GPS sigue vivo. */
   const ultimaLecturaRef = useRef(0);
   /** Cambia para armar de nuevo el seguimiento (ver MS_SIN_LECTURAS_PARA_REARMAR). */
@@ -117,12 +121,14 @@ export function useUbicacionActual(activo: boolean): EstadoUbicacion {
     }
 
     if (heading != null) rumboRef.current = { grados: heading, en: tomadaEn };
+    manejoRef.current = anotarRumboDeManejo(manejoRef.current, { ...actual, heading, velocidad, tomadaEn });
     anteriorRef.current = { ...actual, tomadaEn, precisionM };
     setError(null);
     setUbicacion({
       ...actual,
       heading: rumboRef.current?.grados ?? null,
       rumboEn: rumboRef.current?.en ?? null,
+      rumboManejo: manejoRef.current,
       precisionM,
       tomadaEn,
       velocidad,

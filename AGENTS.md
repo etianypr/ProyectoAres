@@ -402,6 +402,19 @@ y un agente no debe "corregir".
   2026-11-27, `resaltarCalles`).
   - Si el auto se sale de la línea (> 40 m en 2 lecturas), se traza otra desde él con la red propia,
     con su rumbo y sin consultas (`geo/desvio.ts`, `geo/red/desde-el-auto.ts`); vive en memoria.
+  - **Terreno 2026-11-29** (dueño: «los giros no eran tan precisos», «el cálculo de la nueva ruta es
+    muy lento», «debería considerar la app la posición del auto al terminar una parada»;
+    `geo/rumbo-del-auto.ts`):
+    - La flecha y el mapa siguen el rumbo del auto en movimiento, ajustado a la calle por la que va
+      (`rumboParaMostrar`), y no la línea 45 m más adelante, que doblaba antes que el auto.
+    - El desvío también se nota por el rumbo: a más de 15 m yendo hacia otro lado (> 50°), o al
+      revés de la línea (> 110°). Pasarse una esquina a 30 km/h se nota a 18–35 m (antes ~53;
+      medido en 307 esquinas de la red de Arica).
+    - Al cambiar la parada activa, si el tramo del plan sale al revés de hacia donde quedó apuntando
+      el auto al llegar (el rumbo de manejo, no el de caminar a la puerta), se traza desde el auto.
+    - Desde el auto se sale siempre hacia adelante: sin la U al partir que el plan permite en una
+      calle ancha (`trazarDesdeElAuto`). Más adelante, en la abertura de una avenida, la U sigue
+      valiendo como en el plan (12 s).
   - El mapa de Arica (una caja fija, 98 teselas, ~2 MB) se guarda una vez al día con conexión y ruta
     (`geo/mapa-guardado/`, Cache Storage `ares-mapa-v1`); sin copia ni conexión, la ruta y las
     paradas se ven sobre fondo liso. Diagnóstico → «Descargar mapa de Arica».

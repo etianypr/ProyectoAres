@@ -14,8 +14,8 @@ import { RED_ARICA } from "@/lib/geo/red/red-arica";
 import { entregaEn } from "@/lib/geo/red/entrada";
 import { sentidoSegunRumbo, trazarDesdeElAuto } from "@/lib/geo/red/desde-el-auto";
 import { desplazar } from "@/lib/encomiendas/local/gps-simulado";
-import { contarVueltasEnU } from "@/lib/geo/trazado";
-import { CUADRA, en, grilla } from "./red-de-juguete.mjs";
+import { contarVueltasEnU, rumboAdelante } from "@/lib/geo/trazado";
+import { CUADRA, en, grilla, SECUNDARIA } from "./red-de-juguete.mjs";
 
 const BASE = { lat: -18.47, lng: -70.3 };
 const M_LAT = 1 / 111_195;
@@ -149,6 +149,22 @@ test("trazarDesdeElAuto: sale hacia donde va el auto, sin U en calle angosta, y 
   for (const c of [alOeste, alEste]) assert.ok(distanciaMetros({ lng: c.linea.at(-1)[0], lat: c.linea.at(-1)[1] }, parada) < 5);
   // Sin rumbo, la más corta.
   assert.ok(Math.abs(trazarDesdeElAuto(red, auto, null, parada).metros - alOeste.metros) < 1);
+});
+
+// Dueño, 2026-11-29: «tenía que dar una vuelta y tuve que ir derecho». En una calle ancha el plan
+// puede dar la U al partir; desde el auto, no.
+test("trazarDesdeElAuto: en una calle ancha tampoco da la vuelta al partir, sigue hacia donde apunta", () => {
+  // La fila de arriba (nodos 0-4) es secundaria: ancha y de doble sentido.
+  const cambios = Object.fromEntries([0, 1, 2, 3].map((c) => [`${c}-${c + 1}`, SECUNDARIA]));
+  const { red } = grilla(3, 5, { cambios });
+  const auto = medioDe(en(0, 1), en(0, 2));
+  const parada = medioDe(en(0, 0), en(0, 1)); // en la misma avenida, atrás del auto
+  const c = trazarDesdeElAuto(red, auto, 90, parada);
+  assert.ok(c);
+  // Antes salía al oeste con una U en la misma cuadra (12 s), porque la parada queda atrás. Ahora
+  // los primeros 30 m siguen al este; lo que haga después en los cruces es del plan de siempre.
+  assert.ok(Math.abs(rumboAdelante(c.linea, 30) - 90) < 10, `sale al este: ${Math.round(rumboAdelante(c.linea, 30))}°`);
+  assert.ok(distanciaMetros({ lng: c.linea.at(-1)[0], lat: c.linea.at(-1)[1] }, parada) < 5);
 });
 
 test("trazarDesdeElAuto: llega en el sentido en que llegaba la línea del día", () => {

@@ -16,6 +16,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { aLngLat } from "@/lib/geo/coordenada";
 import { haciaParada, rumboAlLlegar, tramoHacia, type LineaDelDia, type TramoHacia } from "@/lib/geo/hacia-parada";
 import { hayQueRetrazar, SIN_DESVIO } from "@/lib/geo/desvio";
+import { rumboEnMovimiento, rumboParaMostrar, saleAlReves } from "@/lib/geo/rumbo-del-auto";
 import { redCargada } from "@/lib/geo/red/grafo";
 import { trazarDesdeElAuto } from "@/lib/geo/red/desde-el-auto";
 import type { Ubicacion } from "../_mapa/ruta-mapa";
@@ -79,35 +80,52 @@ export function useHaciaParada({
   // por el tramo, el punto se dibuja SOBRE él.
   const pegado = usePuntoEnRuta(miUbicacion, tramo?.linea ?? null);
 
+  const hacia = useMemo(
+    () => (miUbicacion && destinoActivo ? haciaParada(miUbicacion, destinoActivo, tramo, pegado) : null),
+    [miUbicacion, destinoActivo, tramo, pegado],
+  );
+  // Hacia dónde va el auto, solo si avanza (rumbo-del-auto.ts).
+  const rumboAuto = rumboEnMovimiento(miUbicacion);
+
   // ¿Trazar de nuevo desde el auto? Con cada lectura nueva, al dibujar (como el
-  // pegado): desvio.ts decide y la red propia traza, sin consultas. La hora es la
-  // de la lectura, no la del reloj: el dibujado queda puro.
+  // pegado): desvio.ts decide —por la distancia a la línea y, en movimiento, por
+  // el rumbo— y la red propia traza, sin consultas. La hora es la de la lectura,
+  // no la del reloj: el dibujado queda puro.
   const [estadoDesvio, setEstadoDesvio] = useState(SIN_DESVIO);
   const [lecturaVista, setLecturaVista] = useState(miUbicacion);
+  // La parada cuya salida ya se miró (dueño, 2026-11-29: «debería considerar la app la
+  // posición del auto al terminar una parada»).
+  const [salidaVista, setSalidaVista] = useState<string | null>(null);
   if (miUbicacion !== lecturaVista) {
     setLecturaVista(miUbicacion);
     const parada = activa && activa.pedido.lat != null && activa.pedido.lng != null ? { lat: activa.pedido.lat, lng: activa.pedido.lng } : null;
     if (miUbicacion && parada && pedidoActivo) {
+      const red = redCargada();
+      // Recién cambió la parada (cerrar, «Ahora», «Dejar como pendiente»): si el tramo del
+      // plan sale al revés de hacia donde quedó apuntando el auto al llegar, se traza desde el
+      // auto, hacia adelante. Una vez por parada, con la red ya cargada.
+      const salida = salidaVista !== pedidoActivo && red != null;
+      if (salida) setSalidaVista(pedidoActivo);
+      const manejo = miUbicacion.rumboManejo ?? null;
+      const alReves = salida && desvio?.pedidoId !== pedidoActivo && saleAlReves(manejo, miUbicacion, tramoDelDia?.linea);
       const { retrazar, estado } = hayQueRetrazar(estadoDesvio, {
         clave: pedidoActivo,
         metrosALaLinea: pegado?.desvioM ?? null,
         sinLinea: tramo == null,
         precisionM: miUbicacion.precisionM,
         ahora: miUbicacion.tomadaEn ?? 0,
+        rumboAuto,
+        rumboLinea: hacia?.rumbo ?? null,
       });
       setEstadoDesvio(estado);
-      // Un rumbo de hace más de 30 s (detenido) no dice hacia dónde sale el auto.
+      // Un rumbo de hace más de 30 s (detenido) no dice hacia dónde sale el auto; al salir de
+      // la parada vale el de manejo, que es hacia donde quedó apuntando.
       const fresco = miUbicacion.rumboEn == null || (miUbicacion.tomadaEn ?? 0) - miUbicacion.rumboEn < MS_RUMBO_FRESCO;
-      const red = retrazar ? redCargada() : null;
-      const camino = red && trazarDesdeElAuto(red, miUbicacion, fresco ? miUbicacion.heading : null, parada, rumboAlLlegar(tramoDelDia?.linea));
+      const rumbo = alReves && manejo ? manejo.grados : fresco ? miUbicacion.heading : null;
+      const camino = (retrazar || alReves) && red && trazarDesdeElAuto(red, miUbicacion, rumbo, parada, rumboAlLlegar(tramoDelDia?.linea));
       if (camino) setDesvio({ pedidoId: pedidoActivo, tramo: camino });
     }
   }
-
-  const hacia = useMemo(
-    () => (miUbicacion && destinoActivo ? haciaParada(miUbicacion, destinoActivo, tramo, pegado) : null),
-    [miUbicacion, destinoActivo, tramo, pegado],
-  );
 
   const faltan = hacia
     ? {
@@ -118,10 +136,11 @@ export function useHaciaParada({
       }
     : null;
 
-  // Hacia dónde orientar la vista: el camino que viene por delante en el tramo.
-  // Se prefiere eso al rumbo del GPS —que en iPhone llega null casi siempre— y
-  // sobre todo a la brújula, que apunta hacia donde quedó apoyado el teléfono.
-  const rumbo = hacia?.rumbo ?? miUbicacion?.heading ?? null;
+  // Hacia dónde orientar la flecha y el mapa: el auto en movimiento, ajustado a la calle
+  // por la que va (no la línea 45 m más adelante, que «doblaba» antes que el auto: dueño,
+  // 2026-11-29); detenido, la calle. Nunca la brújula, que apunta hacia donde quedó
+  // apoyado el teléfono.
+  const rumbo = rumboParaMostrar(rumboAuto, hacia?.rumbo ?? null) ?? miUbicacion?.heading ?? null;
 
   const ubicacionMostrada: Ubicacion | null = useMemo(
     () =>

@@ -30,3 +30,22 @@
 5. Los nombres de las calles se leen encima de la línea naranja, resaltados.
 
 Fuera: voz, maniobras, tráfico, `android/`, Supabase, IndexedDB y el orden de la ruta.
+
+## Terreno 2026-11-29 (rama `arreglo-navegacion-giros`)
+Lo que el dueño vio manejando y su causa:
+- «Cuando tocaba girar, la aplicación tomaba que el auto estaba girando siendo que todavía no
+  comenzaba a doblar»: la flecha y el mapa seguían la línea 45 m más adelante. Ahora siguen el rumbo
+  del auto ajustado a la calle (`geo/rumbo-del-auto.ts`, `rumboAdelante` 10 m).
+- «Cuando sales del rumbo el cálculo de la nueva ruta es muy lento»: trazar tarda ~20 ms; lo lento
+  era notarlo (40 m y 2 lecturas, ~53 m pasada la esquina a 30 km/h). También por el rumbo: ~28 m.
+- «Tenía que dar una vuelta y tuve que ir derecho (debería considerar la app la posición del auto al
+  terminar una parada)»: el tramo del plan salía hacia donde el plan suponía, y desde el auto se
+  permitía la U al partir en una calle ancha. Ahora, si el tramo sale al revés de hacia donde quedó
+  apuntando el auto al llegar, se traza desde el auto, y desde el auto se sale hacia adelante.
+Medido en la red de Arica (81 tramos armados, 307 esquinas con calle derecho, auto a 30 km/h que
+sigue derecho): se traza de nuevo en 300, a 18–35 m de la esquina; la línea nueva sigue hacia
+adelante en 290 (9 dan la U en la abertura siguiente de una avenida, como el plan; 1 era contramano
+del auto armado). En la APK de prueba (CDP, GPS armado): el mapa no gira antes de la esquina, se
+traza de nuevo a ~30 m, y al cerrar una parada llegando al revés del plan el mapa queda hacia la
+salida desde el auto (254° y no los 68° del plan).
+Pruebas: `pruebas/navegacion-giros.test.mjs` y `047-navegacion-ares.test.mjs`. Falta: manejarlo.

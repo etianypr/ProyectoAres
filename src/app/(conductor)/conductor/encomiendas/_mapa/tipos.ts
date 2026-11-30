@@ -2,6 +2,7 @@
 // (sale de ruta-mapa.tsx, spec 002 T038).
 
 import type { Trazado } from "@/lib/geo/coordenada";
+import type { RumboManejo } from "@/lib/geo/rumbo-del-auto";
 
 export type PuntoMapa = {
   id: string;
@@ -34,6 +35,9 @@ export type Ubicacion = {
   tomadaEn?: number;
   /** Velocidad en m/s cuando el aparato la entrega (iOS a veces no). */
   velocidad?: number | null;
+  /** Hacia dónde iba manejando y dónde (no caminando: detenido se conserva). Con esto la
+   *  salida de cada parada se traza desde el auto (dueño, 2026-11-29). */
+  rumboManejo?: RumboManejo | null;
 };
 
 /** Ruta calculada y todavía sin guardar, para que el conductor la vea antes de

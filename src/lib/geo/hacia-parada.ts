@@ -11,7 +11,11 @@
 // Puro: el pegado (con su memoria del último vértice) lo hace usePuntoEnRuta.
 
 import { distanciaMetros, rumboEntre, type Coordenada, type Trazado } from "./coordenada";
-import { metrosRestantes, recortarTrazado, rumboDelCamino, type PosicionPegada } from "./trazado";
+import { metrosRestantes, recortarTrazado, rumboAdelante, type PosicionPegada } from "./trazado";
+
+/** Cuánto de la línea por delante dice hacia dónde va la calle: menos que una esquina de
+ *  Arica, para que el rumbo no doble antes que el auto (dueño, 2026-11-29). */
+export const METROS_RUMBO_CALLE = 10;
 
 /** Lo que se guarda de la línea del día (ver Ruta en almacen/tipos.ts). */
 export type LineaDelDia = {
@@ -54,7 +58,8 @@ type HaciaParada = {
   porTramo: boolean;
   /** Lo que falta del tramo, desde el punto pegado (la línea naranja). */
   porDelante: Trazado | null;
-  /** Hacia dónde sigue el camino; null fuera del tramo (se usa el del GPS). */
+  /** Hacia dónde sigue la calle justo por delante del auto (10 m, no la esquina que viene:
+   *  dueño, 2026-11-29); null fuera del tramo (se usa el del GPS). */
   rumbo: number | null;
 };
 
@@ -84,6 +89,6 @@ export function haciaParada(
     segundos: tramo.metros > 0 ? Math.round((tramo.segundos * metros) / tramo.metros) : null,
     porTramo: true,
     porDelante,
-    rumbo: rumboDelCamino(pegado, tramo.linea, 45, pegado.indice),
+    rumbo: rumboAdelante(porDelante, METROS_RUMBO_CALLE),
   };
 }

@@ -4,8 +4,8 @@
 //
 // Sale de la red propia (spec 031), como la línea del día: sin señal, sin cupo y
 // sin mandar el punto a nadie. El auto parte por su calle hacia donde apunta (el
-// rumbo del GPS), con las mismas reglas de giro: en una calle angosta no se da la
-// vuelta. Llega a la parada en el sentido en que llegaba la línea del día si se
+// rumbo del GPS) y hacia adelante: ni en una calle ancha da la vuelta al partir
+// (dueño, 2026-11-29). Llega a la parada en el sentido en que llegaba la línea del día si se
 // sabe, porque así la planeó ARES para seguir a la próxima; si ese sentido cuesta
 // mucho más, el otro. Puro.
 import { rumboEntre, type Coordenada, type Trazado } from "@/lib/geo/coordenada";
@@ -79,7 +79,10 @@ export function trazarDesdeElAuto(
   if (!pegado || !entrega) return null;
 
   const sentido = rumbo == null ? null : sentidoSegunRumbo(red, pegado.arista, pegado.fraccion, rumbo);
-  const salidas = salidasDe(red, pegado.arista, pegado.fraccion, sentido);
+  // Sabiendo hacia dónde apunta, el auto sale hacia adelante: sin la vuelta en U que el plan
+  // permite en una calle ancha (dueño, 2026-11-29: «tenía que dar una vuelta y tuve que ir
+  // derecho»). La U de salidasDe es la única con extraS.
+  const salidas = salidasDe(red, pegado.arista, pegado.fraccion, sentido).filter((s) => sentido == null || s.extraS === 0);
   if (salidas.length === 0) return null;
   let b = busquedas.get(red);
   if (!b) busquedas.set(red, (b = crearBusqueda(red)));
