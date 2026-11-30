@@ -417,18 +417,15 @@ test("dos coincidencias CERCA no son ambiguas: es la misma puerta", async () => 
   assert.ok(r.elegida);
 });
 
-test("una puerta interpolada ENTRA a la ruta, pero con la advertencia puesta", async () => {
-  // La decisión: dejarlas fuera es lo que estuvo pasando y significaba que el
-  // conductor confirmaba a mano media ruta. Nadie confirma media ruta —se sale
-  // igual, o no se sale—. Llegar a la cuadra correcta con el cartel puesto es
-  // mejor que no llegar. Lo que NO se negocia es que el cartel esté.
+test("una puerta interpolada es Ubicada: la calle existe y tiene ese número (spec 049)", async () => {
+  // Dueño, 2026-11-27: «una dirección sirve si la calle tiene numeración y esta calle existe».
+  // Google no tiene la puerta, pero sí el número dentro de su cuadra: no hay «Aproximada».
   respuestas.google = GOOGLE.puerta_interpolada;
   const r = await ubicarDireccion("avenida Chacabuco 500");
 
-  assert.equal(r.tipo, "aproximada");
+  assert.equal(r.tipo, "exacta");
   assert.ok(r.elegida, "una puerta interpolada tiene que quedar utilizable");
-  assert.ok(r.advertencia, "entró a la ruta sin decir que era aproximada");
-  assert.match(r.advertencia, /aproximada|cuadra/i);
+  assert.equal(r.advertencia, null);
 });
 
 test("solo la calle: se avisa y no se elige", async () => {
@@ -803,10 +800,10 @@ test("un código CORTO se guarda como el código completo", async () => {
 
 test("un código impreciso entra igual, pero diciendo cuánto cubre", async () => {
   // Ocho dígitos cubren más de cinco kilómetros: sirve para orientarse, no para
-  // entregar. Se usa —es lo que hay— con el tamaño a la vista.
+  // entregar. Es lo que dictó el receptor: Ubicada (spec 049), con el tamaño a la vista.
   const r = await ubicarDireccion("57HFGM00+");
 
-  assert.equal(r.tipo, "aproximada");
+  assert.equal(r.tipo, "exacta");
   assert.ok(r.elegida, "un código impreciso sigue siendo mejor que nada");
   assert.match(r.advertencia, /\d+ m/, "no dice cuánto cubre");
   assert.match(r.advertencia, /no la puerta/i);

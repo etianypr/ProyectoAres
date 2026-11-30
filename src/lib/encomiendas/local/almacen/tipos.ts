@@ -74,22 +74,22 @@ export type Pedido = {
   folioGuia: string | null;
   /** De dónde salió el pedido: se cuenta en el resumen del día (sin datos). */
   origenCarga: OrigenCarga;
-  /** Los ⚠ guardados (spec 022): la calle en varios lugares con sus opciones, la
-   *  parada lejana, el horario que no alcanza, la etiqueta con otra dirección y el
-   *  paquete que no estaba en la guía. Lo que se deduce del pedido (sin punto, sin
-   *  OF) no se guarda: ver problemasDelPedido. Los pedidos de antes no lo tienen
-   *  (alDia). */
+  /** Los ⚠ guardados (spec 022): la calle en varios lugares o sin número, con sus
+   *  opciones, la parada lejana y el horario que no alcanza. Lo que se deduce del
+   *  pedido (sin punto) no se guarda: ver problemasDelPedido. La etiqueta con otra
+   *  dirección y el paquete fuera de la guía ya no son ⚠ (spec 049). Los pedidos de
+   *  antes no lo tienen (alDia). */
   problemas: ProblemaGuardado[];
+  /** La dirección que leyó la etiqueta cuando no es la de la guía (spec 049; dueño,
+   *  2026-11-27): no es ⚠, es una opción que se ofrece al escanear y en el pedido.
+   *  `mantenerGuia`: el conductor eligió la de la guía, y esa misma dirección no se
+   *  vuelve a ofrecer. Elegir la de la etiqueta cambia la dirección y la borra. */
+  direccionEtiqueta?: { direccion: string; mantenerGuia?: true };
   /** La corrección que propuso la IA y el conductor no confirmó todavía (spec 018):
    *  guardada para que cerrar la app no obligue a preguntarle de nuevo (y pagar dos
    *  veces; dueño, 2026-11-13). Vale solo mientras `direccion` siga siendo
    *  `original`; cambiar la dirección la quita. Los pedidos de antes no la tienen. */
   propuestaIA?: PropuestaIAGuardada;
-  /** El punto es la cuadra o la calle, no la puerta: en pantalla, «Aproximada» (spec 040). Sin el
-   *  campo, el punto es la puerta o lo eligió el conductor. Lo escriben la carga, el reintento al
-   *  optimizar, la corrección de la IA confirmada y la dirección de la etiqueta; cambiar la dirección
-   *  lo borra. Los pedidos de antes no lo tienen (sin subir la versión de IndexedDB). */
-  aproximada?: true;
 };
 
 /** Lo que contestó la IA para un pedido sin ubicar (corregir-direcciones.ts). */

@@ -7,7 +7,8 @@
 //   · solo una de las dos tiene esa puerta → esa (la otra queda como referencia);
 //   · las dos, a más de una cuadra → no se elige: el conductor ve las dos (⚠);
 //   · las dos, juntas (la casa de la esquina) → la del número, como antes;
-//   · ninguna → como antes, y la IA la revisa con las dos lecturas (direccion-ia).
+//   · ninguna → la esquina de las dos, si se cruzan (spec 049, esquinas.ts); si no, ⚠ solo la
+//     calle, y la IA la revisa con las dos lecturas (direccion-ia).
 // Puro.
 import { distanciaMetros } from "@/lib/geo/coordenada";
 import { calleYNumero } from "./referencias";
@@ -32,14 +33,12 @@ export function decidirDosCalles(delNumero: ResultadoUbicacion, deLaOtra: Sugere
   const propias = delNumero.candidatos.filter(conElNumero);
   const resto = delNumero.candidatos.filter((c) => !otras.includes(c));
   if (propias.length === 0) {
+    // La calle con su número: Ubicada, sea la puerta o su cuadra (spec 049).
     return {
-      tipo: otra.confianza === "exacta" ? "exacta" : "aproximada",
+      tipo: "exacta",
       candidatos: [...otras, ...resto],
       elegida: otra,
-      advertencia:
-        otra.confianza === "exacta"
-          ? `La casa está en ${otra.direccion}: la otra calle escrita no tiene ese número.`
-          : `La casa está en ${otra.direccion} (la cuadra, no la puerta): la otra calle escrita no tiene ese número.`,
+      advertencia: `La casa está en ${otra.direccion}: la otra calle escrita no tiene ese número.`,
     };
   }
   const propia = propias[0];

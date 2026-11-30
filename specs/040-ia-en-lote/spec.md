@@ -1,5 +1,7 @@
 # 040 · La IA ubica todas las direcciones dudosas de una vez, y tres estados en pantalla
 
+> **Superado por la 049** (dueño, 2026-11-27, `specs/049-ubicacion-exacta`): no hay «Aproximada» ni tres estados: la calle con su número (puerta o cuadra) es Ubicada y no va a la IA; van los sin ubicar y los ⚠ de lugar.
+
 Dueño, 2026-11-18: «muchos tipos confunde al cliente»; «la idea de la IA es que ubique todas las
 direcciones aproximadas; si no se encuentra nada, necesitamos ayuda humana»; «que no se vaya pasando
 una a una […] pasar como vector todas las direcciones para que haga una consulta ubicando todas a la

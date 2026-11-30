@@ -29,7 +29,14 @@ const conSuma = (nuevo: ResultadoEscaneo, de: ResultadoEscaneo): ResultadoEscane
   bultosAntes: de.bultosAntes,
   // La OF corregida por el código (spec 039) se sigue viendo después de guardar la foto.
   ofAntes: nuevo.ofAntes ?? de.ofAntes,
+  // La dirección de la etiqueta que sigue por elegir se ofrece igual (spec 049): la lectura de la
+  // foto, sin dirección, devolvía null y el escáner en vivo no la mostraba.
+  direccionDistinta: nuevo.direccionDistinta ?? pendiente(nuevo),
 });
+
+/** La dirección de la etiqueta guardada en el pedido que el conductor todavía no eligió. */
+const pendiente = (r: ResultadoEscaneo): string | null =>
+  r.pedido.direccionEtiqueta && !r.pedido.direccionEtiqueta.mantenerGuia ? r.pedido.direccionEtiqueta.direccion : null;
 
 /** Guarda en el pedido lo firme de la etiqueta y su foto. `fotoDelCuadro`: la foto salió de
  *  un cuadro que ya se leyó como cuadro, así que su texto no vota otra vez (contaría doble).

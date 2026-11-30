@@ -19,15 +19,13 @@ export function guardarPedido(
   datos: DatosPedido,
   fecha: string,
   id?: string,
-  /** Solo para uno nuevo: de dónde vino y sus ⚠ (el paquete que no estaba en la
-   *  guía, spec 022). */
-  nuevo?: { origen: OrigenCarga; problemas: ProblemaGuardado[] },
+  /** Solo para uno nuevo: de dónde vino y sus ⚠. El paquete que no estaba en la guía entra
+   *  sin ⚠ (spec 049). */
+  nuevo?: { origen: OrigenCarga; problemas?: ProblemaGuardado[] },
 ): Promise<Pedido> {
   return enFila(async () => {
     const anterior = id ? await leerPedido(id) : null;
 
-    // Un punto que el conductor cambió en el formulario ya no es «aproximado» (spec 040).
-    const mismoPunto = anterior != null && anterior.direccion === datos.direccion && anterior.lat === datos.lat && anterior.lng === datos.lng;
     const pedido: Pedido = {
       ...datos,
       id: anterior?.id ?? id ?? uuidv7(),
@@ -62,12 +60,12 @@ export function guardarPedido(
           ? anterior.problemas.filter((x) => !PROBLEMAS_DE_LUGAR.has(x.tipo))
           : anterior.problemas
         : (nuevo?.problemas ?? []),
+      // La dirección de la etiqueta se sigue ofreciendo mientras la del pedido sea la misma (spec 049).
+      ...(anterior?.direccionEtiqueta && anterior.direccion === datos.direccion ? { direccionEtiqueta: anterior.direccionEtiqueta } : {}),
     };
 
-    // La marca la decide el almacén, no lo que venga en `datos`.
-    const guardado = conAproximada(pedido, mismoPunto && anterior.aproximada === true);
-    await escribir([STORES.pedidos], ({ guardar }) => guardar(STORES.pedidos, guardado));
-    return guardado;
+    await escribir([STORES.pedidos], ({ guardar }) => guardar(STORES.pedidos, pedido));
+    return pedido;
   });
 }
 
@@ -76,9 +74,7 @@ export function guardarPedido(
  *  ../generar-ruta.ts). Los que ya no existan se ignoran en silencio — el conductor
  *  pudo borrarlos mientras corría la geocodificación. */
 export function fijarCoordenadas(
-  /** `aproximada` (spec 040): true marca el punto como la cuadra o la calle; false lo quita; sin el
-   *  campo se conserva lo que tenía (mover el punto a la calle de acceso no cambia su precisión). */
-  coordenadas: { id: string; lat: number; lng: number; aproximada?: boolean }[],
+  coordenadas: { id: string; lat: number; lng: number }[],
 ): Promise<void> {
   if (coordenadas.length === 0) return Promise.resolve();
   return enFila(async () => {
@@ -87,18 +83,23 @@ export function fijarCoordenadas(
     await escribir([STORES.pedidos], ({ guardar }) => {
       actuales.forEach((pedido, i) => {
         if (!pedido) return;
-        const { lat, lng, aproximada } = coordenadas[i];
-        guardar(STORES.pedidos, conAproximada({ ...pedido, lat, lng }, aproximada ?? pedido.aproximada === true));
+        const { lat, lng } = coordenadas[i];
+        guardar(STORES.pedidos, { ...pedido, lat, lng });
       });
     });
   });
 }
 
-/** El pedido con `aproximada` puesto o quitado (spec 040): el campo existe solo cuando es true. */
-function conAproximada(p: Pedido, aproximada: boolean): Pedido {
-  const { aproximada: _antes, ...resto } = p;
-  void _antes;
-  return aproximada ? { ...resto, aproximada: true } : resto;
+/** «Mantener la de la guía» (spec 049): la dirección de la etiqueta queda guardada como
+ *  decidida, y escanear de nuevo esa misma etiqueta no la vuelve a ofrecer. */
+export function mantenerDireccionDeGuia(id: string): Promise<Pedido | null> {
+  return enFila(async () => {
+    const pedido = await leerPedido(id);
+    if (!pedido?.direccionEtiqueta) return pedido;
+    const cambiado: Pedido = { ...pedido, direccionEtiqueta: { ...pedido.direccionEtiqueta, mantenerGuia: true } };
+    await escribir([STORES.pedidos], ({ guardar }) => guardar(STORES.pedidos, cambiado));
+    return cambiado;
+  });
 }
 
 /** Cambia la dirección de un pedido y su punto (spec 005: la etiqueta dice otra
@@ -111,15 +112,16 @@ export function cambiarDireccion(
   punto: { lat: number; lng: number } | null,
   /** Se suma a las notas del pedido (por ejemplo, qué decía antes de corregirla). */
   nota: string | null = null,
-  /** El punto nuevo es la cuadra o la calle, no la puerta (spec 040). */
-  aproximada = false,
 ): Promise<Pedido | null> {
   return enFila(async () => {
     const pedido = await leerPedido(id);
     if (!pedido) return null;
     const notas = nota ? (pedido.notas ? `${pedido.notas} · ${nota}` : nota) : pedido.notas;
+    const { direccionEtiqueta: _etiqueta, ...sinEtiqueta } = pedido;
+    void _etiqueta;
     const cambiado: Pedido = {
-      ...conAproximada(pedido, aproximada && punto != null),
+      // La oferta de la etiqueta era para la dirección de antes (spec 049).
+      ...sinEtiqueta,
       direccion,
       notas,
       lat: punto?.lat ?? null,

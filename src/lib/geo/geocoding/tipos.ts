@@ -40,12 +40,11 @@ export type Confianza =
 
 /** Qué encontró la búsqueda de una dirección completa. */
 export type TipoUbicacion =
-  /** Una sola coincidencia y con número: se puede usar sin preguntar. */
+  /** La calle con su número, y se usa sin preguntar: la puerta, o el número dentro de su cuadra
+   *  (Google lo interpola). También un punto de interés con nombre, la esquina de «X con Y» y un
+   *  Plus Code. No hay «aproximada» (dueño, 2026-11-27, spec 049: «a mí me sirven las calles que
+   *  sean certeras con número»): lo que no tiene número es solo_calle (⚠). */
   | "exacta"
-  /** La calle es la correcta y el número cae en su cuadra, pero la puerta exacta
-   *  no está en los datos del proveedor: la posición es INTERPOLADA. Se usa —el
-   *  conductor llega a la cuadra— con la advertencia a la vista. */
-  | "aproximada"
   /** Varias coincidencias plausibles y separadas: TIENE que elegir el conductor. */
   | "ambigua"
   /** Se encontró la calle pero no el número. */

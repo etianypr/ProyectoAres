@@ -9,6 +9,7 @@ import { useRef, useState } from "react";
 import { AlertTriangle, Camera, ClipboardPaste, Loader2 } from "lucide-react";
 import { CampoArea } from "@/components/ui/campo";
 import { formatCLP } from "@/lib/comun/format";
+import { cn } from "@/lib/comun/utils";
 import type { CodigoEtiqueta } from "@/lib/encomiendas/lectura/codigo-barras";
 import { leerEtiqueta } from "@/lib/encomiendas/lectura/etiqueta";
 import { formatoOf, notaPaquete, referenciaOVacia, textoReferencia } from "@/lib/encomiendas/paquete";
@@ -16,6 +17,7 @@ import {
   aplicarLecturaEtiqueta,
   guardarDescripcionPaquete,
   guardarFoto,
+  mantenerDireccionDeGuia,
   type ResultadoEscaneo,
 } from "@/lib/encomiendas/local/almacen";
 import { leerFotoEtiqueta } from "@/lib/encomiendas/local/lectura-cliente";
@@ -23,7 +25,7 @@ import { usarDireccionDeEtiqueta } from "@/lib/encomiendas/local/direccion-etiqu
 import { esApp } from "@/lib/nativo/entorno";
 import { comprimirFoto } from "@/lib/encomiendas/local/foto";
 import { CamposPaquete, paqueteDe, type EstadoPaquete } from "./campos-paquete";
-import { BOTON_PRINCIPAL } from "./botones";
+import { BOTON_PRINCIPAL, BOTON_SECUNDARIO } from "./botones";
 
 /** Lo que se leyó y lo que falta completar del pedido escaneado. */
 export function Resultado({
@@ -105,7 +107,7 @@ export function Resultado({
     setCambiandoDireccion(true);
     try {
       // En duda pero con opciones, entra con la primera y ⚠ (spec 022).
-      const como = await usarDireccionDeEtiqueta(p.id, direccion);
+      const como = await usarDireccionDeEtiqueta(p, direccion);
       const nuevo = await aplicarLecturaEtiqueta(fecha, { of: codigo.of, bulto: null });
       if (nuevo) onCambio({ ...nuevo, direccionDistinta: null });
       setAvisoDireccion(
@@ -115,6 +117,19 @@ export function Resultado({
             ? "Dirección actualizada con dudas: se usó la primera opción (⚠). Elige el lugar en el pedido."
             : "Dirección actualizada, sin ubicar. Corrígela en el pedido.",
       );
+    } finally {
+      setCambiandoDireccion(false);
+    }
+  }
+
+  /** «Mantener la de la guía» (spec 049): queda guardado y no se vuelve a ofrecer. */
+  async function mantenerGuia() {
+    setCambiandoDireccion(true);
+    try {
+      const pedido = await mantenerDireccionDeGuia(p.id);
+      onCambio({ ...r, pedido: pedido ?? r.pedido, direccionDistinta: null });
+    } catch {
+      setAvisoDireccion("No se pudo guardar. Vuelve a intentarlo.");
     } finally {
       setCambiandoDireccion(false);
     }
@@ -202,10 +217,10 @@ export function Resultado({
         <p className="text-sm text-muted">{p.direccion}</p>
       </div>
 
+      {/* Una opción, no un ⚠ (spec 049): la decisión queda guardada en el pedido. */}
       {r.direccionDistinta ? (
-        <p className="flex items-start gap-1.5 rounded-xl bg-warn-bg px-3 py-2 text-sm text-warn">
-          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
-          La etiqueta dice &ldquo;{r.direccionDistinta}&rdquo;, distinto de la guía. Revisa cuál es la buena.
+        <p className="rounded-xl bg-surface px-3 py-2 text-sm">
+          La etiqueta dice &ldquo;{r.direccionDistinta}&rdquo;, distinto de la guía.
         </p>
       ) : null}
       {r.direccionDistinta ? (
@@ -213,10 +228,20 @@ export function Resultado({
           type="button"
           disabled={cambiandoDireccion}
           onClick={() => void usarDireccionEtiqueta(r.direccionDistinta!)}
-          className="flex h-11 w-full items-center justify-center gap-2 rounded-full border border-separator bg-card text-sm font-semibold text-brand disabled:opacity-50"
+          className={cn(BOTON_SECUNDARIO, "text-brand")}
         >
           {cambiandoDireccion ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
           Usar dirección de la etiqueta
+        </button>
+      ) : null}
+      {r.direccionDistinta ? (
+        <button
+          type="button"
+          disabled={cambiandoDireccion}
+          onClick={() => void mantenerGuia()}
+          className={BOTON_SECUNDARIO}
+        >
+          Mantener la de la guía
         </button>
       ) : null}
       {avisoDireccion ? <p className="text-sm text-muted">{avisoDireccion}</p> : null}

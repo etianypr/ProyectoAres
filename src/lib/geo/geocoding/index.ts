@@ -37,6 +37,7 @@
 //   ubicar.ts             ubicarDireccion y geocodificarDireccion
 //   errores-lectura.ts    lo que la cámara lee mal (spec 044)
 //   aprendidas.ts         calles aprendidas: escrita → oficial (spec 044)
+//   esquinas.ts           «X con Y»: dónde se cruzan dos calles (esquinas-arica.ts, spec 049)
 
 export { normalizarConsulta } from "./consulta";
 export { aprenderCalle, claveDeCalle, fijarAprendizaje, fijarCallesAprendidas, type FuenteAprendida } from "./aprendidas";

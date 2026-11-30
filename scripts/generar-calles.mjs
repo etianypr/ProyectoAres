@@ -1,9 +1,11 @@
-// Arma, desde OpenStreetMap, dos archivos que viajan en el código:
+// Arma, desde OpenStreetMap, tres archivos que viajan en el código:
 //   · src/lib/geo/geocoding/calles-arica.ts: los nombres de calle de Arica, para corregir el
 //     tipeo de una dirección antes de preguntarle a un buscador (spec 016);
 //   · src/lib/geo/geocoding/lugares-calles.ts: los nombres que están en lugares distintos
 //     («Pasaje 1», «Calle 2»…), con cada lugar por separado: su punto, puntos de muestra y las
-//     calles que lo cruzan (spec 035). Así se sabe dónde está cada uno sin preguntarle a nadie.
+//     calles que lo cruzan (spec 035). Así se sabe dónde está cada uno sin preguntarle a nadie;
+//   · src/lib/geo/geocoding/esquinas-arica.ts: dónde se cruzan dos calles con nombre, para
+//     ubicar «X con Y» en la esquina (spec 049).
 //
 //   node scripts/generar-calles.mjs                 consulta Overpass
 //   node scripts/generar-calles.mjs calles-osm.json usa una descarga ya hecha
@@ -16,6 +18,7 @@ const RECUADRO = "-18.65,-70.45,-18.35,-70.10"; // sur,oeste,norte,este
 const CONSULTA = `[out:json][timeout:120];way["highway"]["name"](${RECUADRO});out body geom;`;
 const DESTINO = new URL("../src/lib/geo/geocoding/calles-arica.ts", import.meta.url);
 const DESTINO_LUGARES = new URL("../src/lib/geo/geocoding/lugares-calles.ts", import.meta.url);
+const DESTINO_ESQUINAS = new URL("../src/lib/geo/geocoding/esquinas-arica.ts", import.meta.url);
 /** Tramos que no son calles donde viva alguien. */
 const DESCARTAR = new Set(["raceway", "cycleway", "bridleway", "proposed", "construction"]);
 const OTROS_NOMBRES = ["alt_name", "old_name", "short_name", "official_name", "loc_name"];
@@ -114,6 +117,35 @@ for (const [nombre, ws] of [...porNombre.entries()].sort(([a], [b]) => a.localeC
   }
 }
 
+// ---- las esquinas: un nodo que comparten dos calles con nombre distinto (spec 049) ----
+const puntoDeNodo = new Map();
+for (const w of vias) w.nodes?.forEach((n, i) => w.geometry[i] && puntoDeNodo.set(n, w.geometry[i]));
+// Compacto (son ~4.500 pares): cada calle es su fila en calles-arica.ts, y cada punto, metros
+// enteros ×1e-5 grados desde la esquina suroeste del recuadro.
+const fila = new Map([...calles.keys()].sort((a, b) => a.localeCompare(b, "es")).map((nombre, i) => [nombre, i]));
+const [SUR, OESTE] = RECUADRO.split(",").map(Number);
+const comoEntero = (p) => `${Math.round((p.lat - SUR) * 1e5)},${Math.round((p.lon - OESTE) * 1e5)}`;
+const porPar = new Map(); // «i|j» → esquinas [{lat, lon}], ya agrupadas
+for (const [n, nombres] of nombresDeNodo) {
+  if (nombres.size < 2) continue;
+  const p = puntoDeNodo.get(n);
+  if (!p) continue;
+  const idx = [...nombres].map((x) => fila.get(x)).filter((x) => x != null).sort((a, b) => a - b);
+  for (let i = 0; i < idx.length; i++) {
+    for (let j = i + 1; j < idx.length; j++) {
+      const clave = `${idx[i]}|${idx[j]}`;
+      const esquinas = porPar.get(clave) ?? [];
+      // Dos nodos del mismo cruce (una avenida con bandejón) son la misma esquina.
+      if (!esquinas.some((e) => entre(e, p) <= METROS_OTRO_LUGAR)) esquinas.push(p);
+      porPar.set(clave, esquinas);
+    }
+  }
+}
+const esquinas = [...porPar.entries()]
+  .map(([par, ps]) => [par.split("|").map(Number), ps])
+  .sort(([a], [b]) => a[0] - b[0] || a[1] - b[1])
+  .map(([par, ps]) => `${par.join("|")}|${ps.map(comoEntero).join(";")}`);
+
 const hoy = new Date().toISOString().slice(0, 10);
 writeFileSync(
   DESTINO,
@@ -122,8 +154,9 @@ writeFileSync(
 //
 // Una calle por línea: "nombre|largo en metros|otros nombres separados por ;".
 // El largo es la diagonal del recuadro que cubren TODOS los tramos con ese
-// nombre: dos calles homónimas en barrios distintos suman un largo enorme, y
-// así ninguna pasa por "calle corta" (ver ubicarDireccion).
+// nombre (dos calles homónimas en barrios distintos suman un largo enorme). Solo
+// orienta a la IA (calles_parecidas): una dirección no se ubica por el largo de
+// su calle (spec 049).
 export const CALLES_ARICA = \`
 ${filas.join("\n")}
 \`;
@@ -142,5 +175,20 @@ ${lugares.join("\n")}
 \`;
 `,
 );
+writeFileSync(
+  DESTINO_ESQUINAS,
+  `// GENERADO por scripts/generar-calles.mjs el ${hoy}. No se edita a mano.
+// Datos © colaboradores de OpenStreetMap, licencia ODbL (openstreetmap.org/copyright).
+//
+// Dónde se cruzan dos calles con nombre (spec 049): un par por línea, "a|b|lat,lng;…". a y b son
+// la fila de cada calle en calles-arica.ts (desde 0, a < b); cada esquina va en cienmilésimas de
+// grado desde ${SUR},${OESTE} (~1 m). Los nodos a menos de ${METROS_OTRO_LUGAR} m son la misma esquina; dos
+// esquinas lejanas son dos lugares (calles repetidas o que se cruzan dos veces).
+export const ESQUINAS_ARICA = \`
+${esquinas.join("\n")}
+\`;
+`,
+);
 console.log(`${filas.length} calles → ${DESTINO.pathname}`);
+console.log(`${esquinas.length} pares de calles que se cruzan → ${DESTINO_ESQUINAS.pathname}`);
 console.log(`${lugares.length} lugares de calles repetidas → ${DESTINO_LUGARES.pathname}`);

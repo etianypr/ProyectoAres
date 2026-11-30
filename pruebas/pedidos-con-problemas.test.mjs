@@ -76,14 +76,10 @@ test("un pedido de antes, sin el campo, se lee con la lista vacía", async () =>
   assert.deepEqual((await leer(p.id)).problemas, []);
 });
 
-test("el paquete que no estaba en la guía: origen etiqueta y ⚠, que «Es así» deja revisado", async () => {
-  const p = await almacen.guardarPedido(datos({ of: "300000199" }), HOY, undefined, {
-    origen: "etiqueta",
-    problemas: [{ tipo: "fuera_de_guia" }],
-  });
+test("el paquete que no estaba en la guía: origen etiqueta, sin ⚠ (spec 049)", async () => {
+  const p = await almacen.guardarPedido(datos({ of: "300000199" }), HOY, undefined, { origen: "etiqueta" });
   assert.equal(p.origenCarga, "etiqueta");
-  await almacen.marcarRevisado(p.id, "fuera_de_guia");
-  assert.deepEqual((await leer(p.id)).problemas, [{ tipo: "fuera_de_guia", revisado: true }]);
+  assert.deepEqual((await leer(p.id)).problemas, []);
 });
 
 test("los ⚠ del armado se reemplazan al rehacer la ruta y «Va igual» se conserva", async () => {
@@ -99,21 +95,47 @@ test("los ⚠ del armado se reemplazan al rehacer la ruta y «Va igual» se cons
   assert.deepEqual((await leer(b.id)).problemas, [], "lo que ya no pasa se va");
 });
 
-test("la etiqueta con otra dirección queda como ⚠; «Dejar la de la guía» lo quita", async () => {
+test("la etiqueta con otra dirección se ofrece sin ⚠; «Mantener la de la guía» queda guardado (spec 049)", async () => {
   const { creados } = await almacen.crearDesdeGuia([{ of: "300000101", destino: "PASAJE 5 1765" }], HOY, {
     folio: null,
     origen: "guia_pegada",
   });
   const r = await almacen.aplicarLecturaEtiqueta(HOY, { of: "300000101", bulto: 1, escaneo: true, direccion: "OTRA CALLE 99" });
-  assert.deepEqual(r.pedido.problemas, [{ tipo: "etiqueta_otra_direccion", direccion: "OTRA CALLE 99" }]);
+  assert.equal(r.direccionDistinta, "OTRA CALLE 99", "se ofrece al escanear");
+  assert.deepEqual(r.pedido.problemas, [], "no es ⚠");
+  assert.deepEqual(r.pedido.direccionEtiqueta, { direccion: "OTRA CALLE 99" });
   assert.equal(r.pedido.direccion, "PASAJE 5 1765", "no se cambia sola");
 
-  await almacen.quitarProblema(creados[0].id, "etiqueta_otra_direccion");
-  assert.deepEqual((await leer(creados[0].id)).problemas, []);
+  await almacen.mantenerDireccionDeGuia(creados[0].id);
+  assert.deepEqual((await leer(creados[0].id)).direccionEtiqueta, { direccion: "OTRA CALLE 99", mantenerGuia: true });
+  const otraVez = await almacen.aplicarLecturaEtiqueta(HOY, { of: "300000101", bulto: 1, direccion: "Otra Calle 99" });
+  assert.equal(otraVez.direccionDistinta, null, "la misma dirección ya decidida no se vuelve a ofrecer");
+  const otraDistinta = await almacen.aplicarLecturaEtiqueta(HOY, { of: "300000101", bulto: 1, direccion: "TERCERA CALLE 5" });
+  assert.equal(otraDistinta.direccionDistinta, "TERCERA CALLE 5", "una dirección nueva sí");
 
-  // Una etiqueta que dice lo mismo que la guía no deja ⚠.
+  // Una etiqueta que dice lo mismo que la guía no ofrece nada.
   const igual = await almacen.aplicarLecturaEtiqueta(HOY, { of: "300000101", bulto: null, direccion: "Pasaje 5 1765, Arica" });
-  assert.deepEqual(igual.pedido.problemas, []);
+  assert.equal(igual.direccionDistinta, null);
+  assert.equal(igual.pedido.direccionEtiqueta, undefined);
+
+  // Elegir la de la etiqueta cambia la dirección y la oferta se va.
+  await almacen.aplicarLecturaEtiqueta(HOY, { of: "300000101", bulto: null, direccion: "OTRA CALLE 99" });
+  await almacen.cambiarDireccion(creados[0].id, "OTRA CALLE 99", null);
+  assert.equal((await leer(creados[0].id)).direccionEtiqueta, undefined);
+});
+
+test("lo guardado antes de la 049: la etiqueta pasa a oferta, y fuera de guía y «Aproximada» se van", async () => {
+  const p = await almacen.guardarPedido(datos(), HOY);
+  const crudo = {
+    ...(await leer(p.id)),
+    aproximada: true,
+    problemas: [{ tipo: "etiqueta_otra_direccion", direccion: "OTRA CALLE 99" }, { tipo: "fuera_de_guia", revisado: true }, { tipo: "lejana", texto: "x" }],
+  };
+  await idb.escribir([idb.STORES.pedidos], ({ guardar }) => guardar(idb.STORES.pedidos, crudo));
+  const ahora = await leer(p.id);
+  assert.deepEqual(ahora.problemas, [{ tipo: "lejana", texto: "x" }]);
+  assert.deepEqual(ahora.direccionEtiqueta, { direccion: "OTRA CALLE 99" });
+  assert.equal("aproximada" in ahora, false);
 });
 
 test("bultos incompletos: el envío con 1 de 2 sigue faltando", async () => {
@@ -160,7 +182,7 @@ test("avisoAdelante: el ⚠ a una o dos paradas pendientes; más lejos, no", () 
   const a = avisoAdelante(paradas, "p12");
   assert.equal(a.parada.secuencia, 14);
   assert.equal(a.cuantas, 2);
-  assert.equal(lineaAvisoAdelante(a), "⚠ En 2 paradas: la 14 · Aproximada");
+  assert.equal(lineaAvisoAdelante(a), "⚠ En 2 paradas: la 14 · Calle repetida");
 
   assert.equal(avisoAdelante(paradas, "p13").cuantas, 1, "la próxima");
   assert.equal(avisoAdelante(paradas, "p11"), null, "a tres paradas todavía no");
@@ -173,8 +195,8 @@ test("avisoAdelante: salta las cerradas y no avisa lo que no hace perder el viaj
   const paradas = [parada(12), cerrada, parada(14), parada(15, { problemas: [calleRepetida] })];
   assert.equal(avisoAdelante(paradas, "p12").parada.secuencia, 15, "la 13 está cerrada: la 15 queda a 2");
 
-  const sinOf = [parada(12), parada(13, { of: null }), parada(14, { problemas: [{ tipo: "fuera_de_guia" }] })];
-  assert.equal(avisoAdelante(sinOf, "p12"), null, "sin OF y fuera de la guía no avisan antes");
+  const sinOf = [parada(12), parada(13, { of: null }), parada(14, { origenCarga: "etiqueta" })];
+  assert.equal(avisoAdelante(sinOf, "p12"), null, "sin OF y fuera de la guía no avisan antes (no son ⚠)");
   const revisada = [parada(12), parada(13, { problemas: [{ tipo: "lejana", texto: "Queda a 6 km", revisado: true }] })];
   assert.equal(avisoAdelante(revisada, "p12"), null, "lo marcado «Va igual» no avisa");
 });

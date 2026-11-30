@@ -35,33 +35,28 @@ test("sin OF no es un problema, venga de la guía o a mano (dueño, 2026-11-16)"
   assert.deepEqual(tipos(pedido({ of: null, origenCarga: "manual" })), []);
 });
 
-test("spec 022: los ⚠ guardados, con su texto y si avisan dos paradas antes", () => {
+test("spec 049: los ⚠ guardados son cuatro, con su texto, y todos avisan dos paradas antes", () => {
   const opcion = { direccion: "Pje. 5 1765", detalle: null, lat: -18.47, lng: -70.3 };
   const guardados = [
     { tipo: "calle_repetida", opciones: [opcion, opcion, opcion] },
     { tipo: "solo_calle", opciones: [opcion] },
     { tipo: "lejana", texto: "Queda a 6,2 km del resto" },
     { tipo: "horario", texto: "No alcanza su horario" },
-    { tipo: "etiqueta_otra_direccion", direccion: "Otra 99" },
-    { tipo: "fuera_de_guia" },
   ];
   assert.deepEqual(
     problemasDelPedido(pedido({ problemas: guardados })).map((x) => [x.texto, x.avisaAntes]),
     [
-      ["Aproximada", true],
-      ["Aproximada", true],
+      ["Calle repetida", true],
+      ["Solo la calle", true],
       ["Queda a 6,2 km del resto", true],
       ["No alcanza su horario", true],
-      ["La etiqueta indica otra dirección", true],
-      ["No figura en la guía", false],
     ],
   );
 });
 
-test("spec 022: lo marcado «Va igual» o «Es así» ya no cuenta", () => {
+test("spec 022: lo marcado «Mantener en ruta» ya no cuenta", () => {
   const problemas = [
     { tipo: "lejana", texto: "Queda a 6,2 km del resto", revisado: true },
-    { tipo: "fuera_de_guia", revisado: true },
     { tipo: "horario", texto: "No alcanza su horario" },
   ];
   assert.deepEqual(tipos(pedido({ problemas })), ["horario"]);

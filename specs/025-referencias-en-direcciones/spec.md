@@ -1,5 +1,7 @@
 # Spec 025 · Referencias en las direcciones
 
+> **Superado por la 049** (dueño, 2026-11-27, `specs/049-ubicacion-exacta`): «X con Y» sin número (o sin el número en ninguna de las dos) es la esquina si se cruzan (`geocoding/esquinas.ts`).
+
 **Creada**: 2026-11-05 · **Estado**: borrador; la separación de referencias la hizo la spec 035 (`geo/geocoding/referencias.ts`) · **Rama**: sin empezar ·
 **Pedido del dueño** (`AGENTS.md`, «Direcciones en Arica» → «Referencias»).
 

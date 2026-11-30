@@ -2,11 +2,11 @@
 
 // Los ⚠ guardados del pedido, arriba de su formulario (spec 022; maqueta elegida
 // por el dueño: «Arriba del formulario»). Cada uno con su salida: elegir el lugar
-// entre las opciones guardadas (sin consultar a nadie), «Va igual», «Es así», o
-// qué dirección vale. Lo que se arregla corrigiendo un campo (sin ubicar, sin OF)
-// se hace en el formulario de abajo, pero también se nombra acá (spec 033): sin
-// «Va igual», porque siguen siendo ⚠. Con un teléfono válido escrito, «Llamar»
-// al receptor sin salir del ⚠ (spec 033, llamar-resolver).
+// entre las opciones guardadas (sin consultar a nadie) o «Mantener en ruta». Lo
+// que se arregla corrigiendo un campo (sin ubicar) se hace en el formulario de
+// abajo, pero también se nombra acá (spec 033). La dirección de la etiqueta no es
+// ⚠: va aparte (otra-direccion-etiqueta.tsx, spec 049). Con un teléfono válido
+// escrito, «Llamar» al receptor sin salir del ⚠ (spec 033, llamar-resolver).
 //
 // Cerrados en una sola línea «⚠ N por resolver» que se abre al tocarla (dueño,
 // 2026-11-13: abiertos ocupaban la pantalla y tapaban el formulario). «Llamar»
@@ -14,13 +14,7 @@
 
 import { useState } from "react";
 import { AlertTriangle, ChevronDown, Phone } from "lucide-react";
-import {
-  elegirLugar,
-  marcarRevisado,
-  quitarProblema,
-  type Pedido,
-} from "@/lib/encomiendas/local/almacen";
-import { usarDireccionDeEtiqueta } from "@/lib/encomiendas/local/direccion-etiqueta";
+import { elegirLugar, marcarRevisado, type Pedido } from "@/lib/encomiendas/local/almacen";
 import { problemasDelPedido, type ProblemaGuardado } from "@/lib/encomiendas/problemas";
 import { llamar } from "@/lib/nativo/telefono";
 import { OpcionesDeLugar } from "./opciones-lugar";
@@ -131,39 +125,11 @@ function Problema({
   if ("opciones" in x)
     return <OpcionesDeLugar problema={x} ocupado={ocupado} onElegir={(o) => hacer(() => elegirLugar(pedido.id, o))} />;
 
-  if ("direccion" in x) {
-    return (
-      <div className={CAJA}>
-        {titulo("La etiqueta indica otra dirección:")}
-        <p className="rounded-xl bg-card px-3 py-2 text-foreground">{x.direccion}</p>
-        <div className="flex flex-wrap gap-2">
-          <button
-            type="button"
-            disabled={ocupado}
-            onClick={() => hacer(() => usarDireccionDeEtiqueta(pedido.id, x.direccion))}
-            className={BOTON}
-          >
-            Usar la de la etiqueta
-          </button>
-          <button
-            type="button"
-            disabled={ocupado}
-            onClick={() => hacer(() => quitarProblema(pedido.id, "etiqueta_otra_direccion"))}
-            className={BOTON}
-          >
-            Mantener la de la guía
-          </button>
-        </div>
-      </div>
-    );
-  }
-
-  const texto = x.tipo === "fuera_de_guia" ? "No figura en la guía" : x.texto;
   return (
     <div className={`${CAJA} flex items-center gap-2 space-y-0`}>
-      {titulo(texto)}
+      {titulo(x.texto)}
       <button type="button" disabled={ocupado} onClick={() => hacer(() => marcarRevisado(pedido.id, x.tipo))} className={BOTON}>
-        {x.tipo === "fuera_de_guia" ? "Confirmar" : "Mantener en ruta"}
+        Mantener en ruta
       </button>
     </div>
   );

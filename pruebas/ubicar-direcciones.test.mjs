@@ -10,7 +10,7 @@ import assert from "node:assert/strict";
 const { normalizarConsulta, coincidenciaCalle, distanciaEdicion } = await import(
   "@/lib/geo/geocoding/consulta"
 );
-const { callesParecidas, largoDeCalle } = await import("@/lib/geo/geocoding/calles");
+const { callesParecidas } = await import("@/lib/geo/geocoding/calles");
 const { ubicarDireccion } = await import("@/lib/geo/geocoding");
 const { googleDirecto, olvidarConsultasGoogle } = await import("@/lib/geo/geocoding/google");
 const { olvidarConsultasNominatim } = await import("@/lib/geo/geocoding/nominatim");
@@ -99,12 +99,6 @@ test("el catálogo devuelve el nombre oficial", async () => {
 test("si una calle calza tal cual, no se ofrecen las parecidas", async () => {
   const nombres = (await callesParecidas("Alejandro Azolas")).map((c) => c.nombre);
   assert.deepEqual(nombres, ["Alejandro Azolas"]);
-});
-
-test("el catálogo sabe cuánto mide cada calle", async () => {
-  assert.ok((await largoDeCalle("Carlos Witting")) <= 300);
-  assert.ok((await largoDeCalle("santiago arata gandolfo")) > 1000);
-  assert.equal(await largoDeCalle("Calle Que No Existe"), null);
 });
 
 // ---------------------------------------------------------------------------
@@ -218,12 +212,12 @@ test("ZERO_RESULTS sí es una respuesta: no se vuelve a pagar la misma consulta"
   assert.ok(!consultas.some((c) => c.cual === "google"));
 });
 
-test("en una calle corta sin el número, la parada va a la calle con aviso", async () => {
+test("en una calle corta sin el número no se elige: ⚠ solo la calle (spec 049, sin «calle corta»)", async () => {
   osm = () => [tramoOsm("Carlos Witting", -18.46, -70.29, 4)];
   const r = await ubicarDireccion("CARLOS WITTING 0904");
-  assert.equal(r.tipo, "aproximada");
-  assert.equal(r.elegida?.direccion, "Carlos Witting");
-  assert.match(r.advertencia, /corta/);
+  assert.equal(r.tipo, "solo_calle");
+  assert.equal(r.elegida, null);
+  assert.equal(r.candidatos[0].direccion, "Carlos Witting");
 });
 
 test("en una calle larga sin el número no se elige, y la calle escrita va primero", async () => {
@@ -294,16 +288,24 @@ test("una respuesta de Google en otra calle, otro número o fuera de Arica no se
   }
 });
 
-test("la cuadra de Google entra con aviso; la puerta, sin aviso", async () => {
-  google = () => resultadoGoogle("San Marcos", "914", -18.4701, -70.3001, "RANGE_INTERPOLATED");
-  const cuadra = await ubicarDireccion("SAN MARCOS 914");
-  assert.deepEqual([cuadra.tipo, cuadra.elegida?.fuente], ["aproximada", "google"]);
-  assert.match(cuadra.advertencia, /cuadra/);
+test("la cuadra de Google y la puerta: las dos son Ubicada, sin aviso (spec 049)", async () => {
+  google = () => resultadoGoogle("Carlos Witting", "914", -18.4701, -70.3001, "RANGE_INTERPOLATED");
+  const cuadra = await ubicarDireccion("CARLOS WITTING 914");
+  assert.deepEqual([cuadra.tipo, cuadra.elegida?.fuente, cuadra.advertencia], ["exacta", "google", null]);
 
   olvidarConsultasGoogle();
-  google = () => resultadoGoogle("San Marcos", "914", -18.4702, -70.3002, "ROOFTOP");
-  const puerta = await ubicarDireccion("SAN MARCOS 914");
+  google = () => resultadoGoogle("Carlos Witting", "914", -18.4702, -70.3002, "ROOFTOP");
+  const puerta = await ubicarDireccion("CARLOS WITTING 914");
   assert.deepEqual([puerta.tipo, puerta.elegida?.fuente, puerta.advertencia], ["exacta", "google", null]);
+});
+
+test("una calle con nombre propio en dos lugares pregunta aunque Google dé la puerta (spec 049)", async () => {
+  // San Marcos está en dos lugares de Arica, a ~14 km: la puerta de Google puede ser la del otro.
+  google = () => resultadoGoogle("San Marcos", "916", -18.4702, -70.3002, "ROOFTOP");
+  const r = await ubicarDireccion("SAN MARCOS 916");
+  assert.equal(r.tipo, "ambigua");
+  assert.equal(r.elegida, null);
+  assert.ok(r.candidatos.length >= 2 && r.candidatos.every((c) => c.sector));
 });
 
 test("lo ya preguntado a Google no se vuelve a pagar", async () => {

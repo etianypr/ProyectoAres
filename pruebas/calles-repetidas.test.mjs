@@ -3,9 +3,44 @@
 // Calles y poblaciones reales del catálogo; números de casa inventados (9xx–14xx).
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { ubicarDireccion } from "@/lib/geo/geocoding";
+import { olvidarConsultasGoogle, googleDirecto } from "@/lib/geo/geocoding/google";
+import { olvidarConsultasNominatim } from "@/lib/geo/geocoding/nominatim";
 import { separarReferencias, elegirConLaRuta } from "../src/lib/geo/geocoding/referencias.ts";
 import { lugaresDeCalle, cruzaCon } from "../src/lib/geo/geocoding/lugares.ts";
 import { nombrePoblacion, poblacionesDe, poblacionesEscritas } from "../src/lib/geo/geocoding/poblaciones.ts";
+
+// Los buscadores simulados antes de toda prueba (MEMORY.md: con el import a mitad del archivo,
+// una prueba salió una vez a la red). Google contesta lo que diga `puertasGoogle`, o nada.
+let consultasGoogle = 0;
+let puertasGoogle = () => [];
+const fetchOriginal = globalThis.fetch;
+test.before(() => {
+  globalThis.window = {};
+  globalThis.fetch = async (entrada, opciones) => {
+    const url = typeof entrada === "string" ? entrada : entrada.url;
+    if (url === "/api/geocodificar") {
+      const { direccion } = JSON.parse(opciones.body);
+      return new Response(JSON.stringify({ sugerencias: await googleDirecto(direccion, "clave-prueba") }), { status: 200 });
+    }
+    if (url.includes("googleapis")) {
+      consultasGoogle++;
+      const results = puertasGoogle(decodeURIComponent(url.replace(/\+/g, " ")));
+      return new Response(JSON.stringify({ status: results.length ? "OK" : "ZERO_RESULTS", results }), { status: 200 });
+    }
+    return new Response("[]", { status: 200 });
+  };
+});
+test.after(() => {
+  globalThis.fetch = fetchOriginal;
+  delete globalThis.window;
+});
+// OSM se recuerda durante el día (spec 038): cada prueba parte sin lo de la anterior.
+test.beforeEach(() => {
+  olvidarConsultasNominatim();
+  olvidarConsultasGoogle();
+  puertasGoogle = () => [];
+});
 
 test("separarReferencias: la calle es la que va junto al número; lo demás es referencia", () => {
   const casos = [
@@ -65,11 +100,16 @@ const NORTE = lugar("norte", -18.431, -70.2902, "Norte");
 const AMBIGUA = { tipo: "ambigua", candidatos: [NORTE, SUR], elegida: null, advertencia: "x" };
 const RUTA_SUR = [{ lat: -18.495, lat2: 0, lng: -70.29 }, { lat: -18.49, lng: -70.295 }, { lat: -18.498, lng: -70.3 }];
 
-test("elegirConLaRuta: un solo lugar en los sectores de la ruta se elige sin preguntar", () => {
+test("elegirConLaRuta: un solo lugar en los sectores de la ruta; sin la puerta, ⚠ solo la calle (spec 049)", () => {
   const r = elegirConLaRuta(AMBIGUA, RUTA_SUR);
-  assert.equal(r.elegida?.id, "sur");
-  assert.equal(r.tipo, "aproximada");
+  assert.equal(r.tipo, "solo_calle", "sin número no hay ubicación exacta, aunque se sepa el lugar");
+  assert.equal(r.elegida, null);
+  assert.equal(r.candidatos[0].id, "sur", "el lugar de la zona va primero");
   assert.match(r.advertencia, /Único Pasaje 1 en los sectores de la ruta/);
+  const conPuerta = { ...SUR, soloCalle: false, confianza: "exacta", coincideNumero: true, direccion: "Pasaje 1 1450" };
+  const r2 = elegirConLaRuta({ ...AMBIGUA, candidatos: [NORTE, conPuerta] }, RUTA_SUR);
+  assert.equal(r2.tipo, "exacta");
+  assert.equal(r2.elegida, conPuerta);
 });
 
 test("elegirConLaRuta: el de otro sector no se ofrece; ninguno en la zona → todos por cercanía", () => {
@@ -88,54 +128,57 @@ test("elegirConLaRuta: lo que calzó con la referencia manda; sin ruta todavía 
   assert.equal(elegirConLaRuta(AMBIGUA, RUTA_SUR.slice(0, 2)), AMBIGUA);
 });
 
-// ---- ubicarDireccion con los buscadores simulados (sin red ni cuota) ----
-const { ubicarDireccion } = await import("@/lib/geo/geocoding");
-const { olvidarConsultasGoogle, googleDirecto } = await import("@/lib/geo/geocoding/google");
-const { olvidarConsultasNominatim } = await import("@/lib/geo/geocoding/nominatim");
-// OSM se recuerda durante el día (spec 038): cada prueba parte sin lo de la anterior.
-test.beforeEach(() => olvidarConsultasNominatim());
-let consultasGoogle = 0;
-const fetchOriginal = globalThis.fetch;
-test.before(() => {
-  globalThis.window = {};
-  globalThis.fetch = async (entrada, opciones) => {
-    const url = typeof entrada === "string" ? entrada : entrada.url;
-    if (url === "/api/geocodificar") {
-      const { direccion } = JSON.parse(opciones.body);
-      return new Response(JSON.stringify({ sugerencias: await googleDirecto(direccion, "clave-prueba") }), { status: 200 });
-    }
-    if (url.includes("googleapis")) {
-      consultasGoogle++;
-      return new Response(JSON.stringify({ status: "ZERO_RESULTS", results: [] }), { status: 200 });
-    }
-    return new Response("[]", { status: 200 });
-  };
-});
-test.after(() => {
-  globalThis.fetch = fetchOriginal;
-  delete globalThis.window;
-});
+// ---- ubicarDireccion con los buscadores simulados (sin red ni cuota; el simulador va arriba) ----
 
 test("la referencia de la guía elige el lugar de inmediato, con una sola consulta a Google", async () => {
   olvidarConsultasGoogle();
   consultasGoogle = 0;
   // Providencia cruza a uno solo de los «Calle 2» (Flor del Inca y Agro Linderos, sector Norte).
   const r = await ubicarDireccion("LINDEROS PROVIDENCI CALLE 2 977");
-  assert.ok(r.elegida, r.advertencia);
-  assert.equal(r.elegida.sector, "Norte");
-  assert.match(r.elegida.detalle, /Flor del Inca/);
+  // Sin la puerta en ese lugar, ⚠ solo la calle con ese lugar primero (spec 049).
+  assert.equal(r.tipo, "solo_calle", r.advertencia);
+  assert.equal(r.candidatos[0].sector, "Norte");
+  assert.match(r.candidatos[0].detalle, /Flor del Inca/);
   assert.match(r.advertencia, /Ubicado por la referencia de la guía/);
   assert.ok(consultasGoogle <= 1, "ninguna consulta de más a Google");
 });
 
 test("«con» una calle que cruza también elige; sin referencia queda en duda con cada población", async () => {
+  // Sin el número en ningún buscador, «X con Y» es la esquina (spec 049).
   const conCruce = await ubicarDireccion("PASAJE 1 1452 CON TOBALABA");
-  assert.match(conCruce.elegida?.detalle ?? "", /Tucapel IX/);
+  assert.equal(conCruce.tipo, "exacta");
+  assert.equal(conCruce.elegida?.direccion, "Pasaje 1 con Tobalaba");
   const sola = await ubicarDireccion("PASAJE 1 1453");
   assert.equal(sola.tipo, "ambigua", "ya no cae en «solo la calle»");
   assert.equal(sola.elegida, null);
   assert.ok(sola.candidatos.length >= 4);
   assert.ok(sola.candidatos.every((c) => c.sector && c.detalle));
+});
+
+// Spec 049 (dueño, 2026-11-27: «Google me tira a ubicaciones erróneas»): la puerta de Google puede
+// ser la del otro «Pasaje 1»; se pregunta igual, con esa puerta en su lugar. «Pasaje Uno» y no
+// «Pasaje 1 1460»: con dos números seguidos no se sabe cuál es la casa y Google no se pregunta.
+test("un nombre genérico pregunta aunque Google dé la puerta, y la puerta queda en su lugar", async () => {
+  const [uno] = await lugaresDeCalle("Pasaje 1");
+  puertasGoogle = (url) =>
+    /pasaje uno 1460/i.test(url)
+      ? [
+          {
+            place_id: "puerta-prueba",
+            address_components: [
+              { types: ["street_number"], long_name: "1460" },
+              { types: ["route"], long_name: "Pasaje Uno" },
+            ],
+            geometry: { location: { lat: uno.lat, lng: uno.lng }, location_type: "ROOFTOP" },
+          },
+        ]
+      : [];
+  const r = await ubicarDireccion("PASAJE UNO 1460");
+  assert.equal(r.tipo, "ambigua", "no se queda con la puerta de Google sin preguntar");
+  assert.equal(r.elegida, null);
+  const conPuerta = r.candidatos.filter((c) => !c.soloCalle);
+  assert.equal(conPuerta.length, 1, "la puerta va en el lugar donde cae");
+  assert.equal(conPuerta[0].lat, uno.lat);
 });
 
 test("lugarSupuesto: el aviso dos paradas antes dice adónde va y cuántos lugares más hay", async () => {

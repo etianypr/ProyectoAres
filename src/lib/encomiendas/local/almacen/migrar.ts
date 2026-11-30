@@ -18,9 +18,23 @@ import { fechaChile } from "@/lib/comun/fechas";
 import type { Trazado } from "@/lib/geo/coordenada";
 import type { Aviso, Pedido, ResumenDia, Ruta } from "./tipos";
 
-export function alDia(pedido: Pedido): Pedido {
+/** Lo que guardaban las versiones anteriores a la spec 049 y ya no existe. */
+type PedidoDeAntes = Omit<Pedido, "problemas"> & {
+  aproximada?: true;
+  problemas?: (Pedido["problemas"][number] | { tipo: "etiqueta_otra_direccion"; direccion: string } | { tipo: "fuera_de_guia"; revisado?: boolean })[];
+};
+
+export function alDia(guardado: Pedido): Pedido {
+  // Spec 049: «Aproximada» y el ⚠ de fuera de la guía salieron; la etiqueta con otra dirección
+  // pasa de ⚠ a `direccionEtiqueta` (se sigue ofreciendo).
+  const { aproximada: _aproximada, ...pedido } = guardado as PedidoDeAntes;
+  void _aproximada;
+  const deAntes = pedido.problemas ?? [];
+  const etiqueta = deAntes.find((x) => x.tipo === "etiqueta_otra_direccion");
+  const problemas = deAntes.filter((x): x is Pedido["problemas"][number] => x.tipo !== "etiqueta_otra_direccion" && x.tipo !== "fuera_de_guia");
   return {
     ...pedido,
+    ...(etiqueta && "direccion" in etiqueta && !pedido.direccionEtiqueta ? { direccionEtiqueta: { direccion: etiqueta.direccion } } : {}),
     fecha: pedido.fecha ?? fechaChile(pedido.cargadoEn),
     disponibilidad: disponibilidadAlDia(pedido.disponibilidad),
     bloqueHorarioId: pedido.bloqueHorarioId ?? null,
@@ -41,7 +55,7 @@ export function alDia(pedido: Pedido): Pedido {
     folioGuia: pedido.folioGuia ?? null,
     origenCarga: pedido.origenCarga ?? "manual",
     // Spec 022: los pedidos de antes no tienen ⚠ guardados.
-    problemas: pedido.problemas ?? [],
+    problemas,
   };
 }
 

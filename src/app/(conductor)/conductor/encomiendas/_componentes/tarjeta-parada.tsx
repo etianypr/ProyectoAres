@@ -9,7 +9,7 @@ import { createPortal } from "react-dom";
 import { formatDistancia, formatDuracion, formatTime } from "@/lib/comun/format";
 import { AlertTriangle, Navigation, Package } from "lucide-react";
 import { formatoOf, textoReferencia } from "@/lib/encomiendas/paquete";
-import { etiquetasDelPedido } from "@/lib/encomiendas/problemas";
+import { problemasDelPedido } from "@/lib/encomiendas/problemas";
 import type { Pedido } from "@/lib/encomiendas/local/almacen";
 import { useFotoGuardada } from "../_hooks/use-foto-paquete";
 import { pagoDelPedido } from "../_hooks/por-pagar";
@@ -87,7 +87,7 @@ export function TarjetaParada({
       </div>
       {referencia ? <p className="mt-1.5 text-sm font-semibold leading-tight text-brand">{referencia}</p> : null}
       {/* Su ⚠, en palabras (spec 022): al llegar se ve qué estaba en duda. */}
-      {etiquetasDelPedido(pedido).map((x) => (
+      {problemasDelPedido(pedido).map((x) => (
         <p key={x.tipo} className="mt-0.5 flex items-center gap-1 text-xs font-semibold text-warn">
           <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
           {x.texto}

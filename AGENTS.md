@@ -20,8 +20,8 @@ Es lo más importante del proyecto: todo cambio en la app del conductor se mide 
 
 1. **Cargar la guía.** El conductor saca 3 o 4 fotos de su guía de despacho, según cuántos
    paquetes traiga. Con eso la app sabe la OF y la dirección de cada pedido, y los ubica.
-2. **Intentar resolver los ⚠ de la guía.** Una OF que no se puede identificar o una dirección en
-   duda (sin ubicar, o una calle que existe en dos o más lugares) se intenta resolver **antes** de
+2. **Intentar resolver los ⚠ de la guía.** Una dirección en duda (sin ubicar, una calle que existe
+   en dos o más lugares, o sin el número) se intenta resolver **antes** de
    armar la ruta: el conductor elige el lugar o llama al receptor (el teléfono se consulta en
    Infologistic). Si no se resuelve, por ejemplo porque no contesta, la ruta se arma igual y el
    pedido sigue con ⚠ (ver "Pedidos con problemas").
@@ -29,8 +29,9 @@ Es lo más importante del proyecto: todo cambio en la app del conductor se mide 
    ganancia).
 4. **Cargar el auto.** Para ordenar los paquetes en el auto según la ruta, el conductor pasa por
    todas las etiquetas, así que ahí se escanea cada paquete. El código de barras dice en qué parada
-   va («PARADA n de N»), y la etiqueta completa el nombre, el teléfono y el POR PAGAR. Los ⚠ del
-   escaneo se resuelven ahí mismo. La ruta es la misma con la que se carga el auto.
+   va («PARADA n de N»), y la etiqueta completa el nombre, el teléfono y el POR PAGAR. Lo que pide
+   decidir el escaneo (otra dirección en la etiqueta, un paquete fuera de la guía) se decide ahí
+   mismo, sin ⚠. La ruta es la misma con la que se carga el auto.
 5. **Recorrer.** Con el auto cargado, cada pedido tiene todos sus datos para subir el éxito por
    parada. Guía ARES con su mapa (Google Maps queda de respaldo, con la burbuja de ARES encima); al
    acercarse a un pendiente, se llama con un toque, y cada parada se cierra como entregada o no
@@ -117,7 +118,7 @@ npm test                 # sin red ni base de datos (~40 s)
 npm run test:base        # esquema de encomiendas y cuenta del pago contra la base real (solo lectura)
 npm run test:esquema     # cada campo de src/types/db.ts existe en la base
 npm run mcp              # servidor MCP geo (stdio)
-npm run calles           # regenera el catálogo de calles de Arica desde OSM
+npm run calles           # regenera los catálogos de calles, lugares y esquinas de Arica desde OSM
 npm run red              # regenera la red de calles de Arica desde OSM (una consulta a Overpass, gratis)
 npm run medir            # mide el armado con la red propia sobre el día de prueba (sin red ni cupo)
 npm run sondear          # mide los buscadores de direcciones (gasta 27 consultas de Google y 27 de ORS)
@@ -262,21 +263,27 @@ y un agente no debe "corregir".
   valen si están en el paquete o en la orden de flete, así que no llevan ⚠ (dueño, 2026-11-06). Se
   quitan los ceros a la izquierda, para que la del código de barras (9 posiciones, con ceros) calce
   con la de la guía. En el paquete no se escribe nada; la parada muestra la OF y su descripción.
-- **Pedidos con problemas (⚠).** Se marcan con ⚠ desde el momento en que aparecen, y se resuelven
-  en ese mismo paso del flujo:
-  - **Al leer la guía, antes de armar la ruta:** una dirección sin ubicar o con una calle que existe en dos o más
-    lugares (ver "Direcciones en Arica"). Un pedido sin OF no es ⚠ (dueño, 2026-11-16): la OF es solo el id;
-    en pantalla se muestra «OF» sola, sin «Sin OF». Si no se resuelve, el pedido entra igual a la ruta, con
-    la primera dirección que encontró la búsqueda y con ⚠. La app avisa **dos paradas antes** de
-    llegar a él, para confirmar antes de gastar combustible y tiempo en ir.
-  - **Al armar la ruta:** una parada muy lejos de las demás, o que no alcanza su horario.
-  - **Al escanear:** una dirección de la etiqueta distinta de la de la guía; un paquete que no
-    está en la guía (se agrega como pedido); y bultos o paquetes de la guía sin escanear (si no
-    vienen en el auto, quedan en «No entregados» al cerrar el día y vuelven a Starken).
+- **Pedidos con problemas (⚠).** Un ⚠ es solo algo que el conductor tiene que decidir (dueño,
+  2026-11-27, spec 049). Son cinco, y no se agregan otros sin preguntar:
+  - **Al leer la guía, antes de armar la ruta:** **sin ubicar** (sin punto: el estado de todo pedido
+    que no se pudo ubicar), **calle repetida** (el nombre está en dos o más lugares de Arica) y
+    **solo la calle** (sin el número). Ver "Direcciones en Arica". Si no se resuelve, el pedido entra
+    igual a la ruta, con la primera opción y con ⚠. La app avisa **dos paradas antes** de llegar a
+    él, para confirmar antes de gastar combustible y tiempo en ir.
+  - **Al armar la ruta:** **parada lejana** (muy lejos de las demás) y **horario** (no lo alcanza).
+  - **No son ⚠** (no suman en «Por resolver» ni avisan antes):
+    - la dirección de la etiqueta distinta de la de la guía: se ofrece al escanear («Usar dirección
+      de la etiqueta» / «Mantener la de la guía») y la decisión queda en el pedido
+      (`Pedido.direccionEtiqueta`). Pendiente del dueño: cuándo sale y su mensaje;
+    - el paquete que no está en la guía: «Agregar como pedido» lo deja como cualquier otro;
+    - el pedido sin OF (dueño, 2026-11-16: la OF es solo el id; en pantalla, «OF» sola);
+    - «Aproximada»: ya no existe (ver "Direcciones en Arica");
+    - los bultos sin escanear: van en «Faltan» y, si no vienen en el auto, en «No entregados».
   - Los ⚠ quedan en el pedido (`Pedido.problemas`, spec 022) y se resuelven arriba de su
-    formulario: elegir el lugar entre las opciones guardadas (sin volver a buscar), «Mantener en
-    ruta» (lejana, horario), «Confirmar» (fuera de la guía) o qué dirección vale. El aviso dos paradas antes
-    va en la cabecera de ARES y en la línea de aviso de la burbuja (solo se ve abierta).
+    formulario: elegir el lugar entre las opciones guardadas (sin volver a buscar) o «Mantener en
+    ruta» (lejana, horario). En las listas se leen «Sin ubicar», «Calle repetida», «Solo la calle» o
+    el texto de la lejana y el horario. El aviso dos paradas antes va en la cabecera de ARES y en la
+    línea de aviso de la burbuja (solo se ve abierta).
   - Una dirección sin ninguna opción de lugar sigue fuera de la ruta: no hay punto adonde ir.
 - **Escaneo de la etiqueta de Starken (spec 005).** Tiene dos partes que no se mezclan: el código
   de barras dice *qué paquete es* y la foto de la etiqueta dice *a quién va*. Se escanea al cargar
@@ -290,7 +297,8 @@ y un agente no debe "corregir".
     debajo de la pantalla y lee el código y el texto de cada etiqueta con ML Kit, sin toques ni red.
     Un dato vale cuando sale igual en ≥ 2 cuadros (`votos.ts`) y al pedido va solo lo firme. Suena
     un tic que sube por cada dato firme, el de pedido leído al quedar completa y dos notas que bajan
-    con un ⚠, que pausa la lectura ahí mismo (sonidos «Marimba», elegidos por el dueño). Desde la
+    cuando hay algo que decidir (otra dirección, fuera de la guía), que pausa la lectura ahí mismo
+    (sonidos «Marimba», elegidos por el dueño). Desde la
     parada sigue la foto.
     - **Contra la traba** (fotos del dueño, 2026-11-25: «la cámara se congelaba a ratos» desde la
       segunda etiqueta): la pantalla del día se quita del todo (`camara-sola`), se redibuja solo lo
@@ -333,8 +341,8 @@ y un agente no debe "corregir".
     *Pendiente:* ~50 etiquetas reales en terreno (spec 005, T030).
   - Si la foto trae una OF distinta de la del código, no se usa: es la etiqueta de otro paquete. Lo
     ya cargado no se pisa, salvo con una foto cuya OF coincide con la del código.
-  - Si la dirección de la etiqueta no coincide con la de la guía, no se cambia sola: se avisa y el
-    conductor elige cuál vale.
+  - Si la dirección de la etiqueta no coincide con la de la guía, no se cambia sola: se ofrece y el
+    conductor elige cuál vale; la elección queda en el pedido (`direccionEtiqueta`, spec 049). No es ⚠.
   - No se extrae RUT, remitente, correo ni cuenta corriente. La foto queda como foto del paquete,
     solo en el teléfono.
 - **Pago.** Se calcula en Postgres (`private.encomienda_congelar_dia()`), y `lib/encomiendas/pago.ts`
@@ -433,9 +441,9 @@ y un agente no debe "corregir".
   - Mapbox sale entero y no se vuelve a proponer.
   - Todo servicio de pago lleva una cuota que lo deje en US$0. Google Geocoding tiene tope diario,
     y Cloud Vision está apagada en la clave (se usa ML Kit).
-  - La IA de direcciones cuesta ~US$0,02 por dirección. Revisa los pedidos sin ubicar y los dudosos de
-    cada carga (la cuadra y no la puerta, o solo la calle), hasta 100 por carga (dueño, 2026-11-16): un
-    día con 30 dudosas son ~US$0,60. Una calle repetida no va a la IA. Cada propuesta se confirma.
+  - La IA de direcciones cuesta ~US$0,02 por dirección. Revisa los pedidos sin ubicar y los ⚠ de lugar
+    de cada carga (solo la calle, calle repetida), hasta 100 por carga (dueño, 2026-11-16): un día con
+    30 dudosas son ~US$0,60. La calle con su número no va (spec 049). Cada propuesta se confirma.
   - ORS es gratis: 500 consultas de matriz al día. Sin cupo contesta 429, o un 403 que el navegador
     ve como un corte: si ARES contesta, la app lo toma como cupo y no como «Sin conexión» (spec 024).
     La ruta sigue en línea recta con aviso. Diagnóstico cuenta las consultas del día.
@@ -448,6 +456,14 @@ y un agente no debe "corregir".
   - **Plus Code primero.** Es la "dirección" que Google Maps saca de las coordenadas
     (`XXXX+XX Arica`, un cuadrado de ~14 m). Se resuelve sin red ni proveedor
     (`lib/geo/plus-code.ts`), y se guarda el código completo, que no depende de la ciudad.
+  - **Una dirección exacta** (dueño, 2026-11-27, spec 049: «una dirección sirve si la calle tiene
+    numeración y esta calle existe, me da lo mismo si es larga o estrecha»):
+    - la calle existe y tiene el número (la puerta, o el número dentro de su cuadra que interpola
+      Google) → **Ubicada**;
+    - sin número → **⚠ solo la calle**, aunque la calle sea corta. No hay «Aproximada» ni regla de
+      largo de calle, y no se vuelven a proponer.
+    - La única ubicación sin número que vale es la esquina de «X con Y» (abajo). El Plus Code es
+      Ubicada, también el corto (con su aviso de tamaño).
   - Una dirección que calza en más de un lugar se marca con ⚠ y se intenta resolver antes de armar
     la ruta. Si no se resuelve, entra con la primera dirección encontrada, sin perder el ⚠ (ver
     "Pedidos con problemas").
@@ -459,19 +475,31 @@ y un agente no debe "corregir".
   - **Dos calles** («LINDEROS CON NEGHME 2480»; spec 048, dueño 2026-11-27: «la gente pone de
     distintas formas la dirección»): el número puede ser de cualquiera de las dos. Se le pregunta
     a Google también por la otra con el mismo número (1 consulta más): vale la que lo tiene; si lo
-    tienen las dos a más de una cuadra, ⚠ y elige el conductor; ninguna, como antes y la IA (que
-    ya no supone que es la del número) (`geocoding/dos-calles.ts`).
-  - **Calles repetidas** («Pasaje 1», «Calle 2»; spec 035): la app lleva cada lugar de esos nombres
+    tienen las dos a más de una cuadra, ⚠ y elige el conductor; ninguna, la esquina (abajo)
+    (`geocoding/dos-calles.ts`).
+  - **Esquina** («LINDEROS CON NEGHME» sin número, o con un número que no tiene ninguna de las dos;
+    spec 049, dueño 2026-11-27: «ponen esto para hacer referencia de una esquina»): si las dos calles
+    se cruzan, la parada es el cruce, Ubicada y sin ⚠; si se cruzan en dos lugares lejanos, ⚠ y elige
+    el conductor; si no se cruzan, ⚠ solo la calle. Las esquinas salen de OpenStreetMap
+    (`esquinas-arica.ts`, `npm run calles`; `geocoding/esquinas.ts`), sin red ni consultas. Con
+    número, la esquina vale solo si Google contestó por las dos calles: sin conexión queda Sin
+    ubicar (se reintenta) y sin Google, ⚠ solo la calle, sin la esquina (dueño, 2026-11-29).
+  - **Calles repetidas** («Pasaje 1», «Calle 2», también «Los Pinos»; specs 035 y 049): el nombre
+    está en dos o más lugares de Arica, sin mirar el número ni si Google dio una puerta (dueño,
+    2026-11-27: «Google me tira a ubicaciones erróneas»). La app lleva cada lugar de esos nombres
     (`lugares-calles.ts`, OSM) y las poblaciones del Plano de Poblaciones municipal
     (`poblaciones-arica.ts`). La población o la calle que cruza, escritas en la guía, eligen el lugar
     sin preguntar; si no, el ⚠ ofrece solo los de la zona de la ruta (mismo sector o ≤ 1 km de otro
-    pedido del día), cada uno con «Pob. X · Sector». Sin consultas de más a Google.
+    pedido del día), cada uno con «Pob. X · Sector». El lugar elegido sin la puerta del número queda
+    con ⚠ solo la calle. Sin consultas de más a Google.
 - **Proveedores de direcciones.** Cambian sin avisar, y un fixture viejo pasa en verde igual. Si las
   direcciones fallan, primero se mide con `npm run sondear` (avisando lo que gasta) y después se
   toca código.
 - **APK.** Solo hace falta reinstalarla si cambia `android/`; en ese caso se sube
   `APK_VERSION_MINIMA` en Vercel. La clave de firma (`*.keystore`) no va al repo: una APK firmada
   con otra clave no se instala encima.
+  - Siempre vertical (dueño, 2026-11-29; APK 1.16.0): `screenOrientation="portrait"` en
+    `AndroidManifest.xml` y `orientation: "portrait"` en `src/app/manifest.ts`.
   - El `server.url` de producción en `capacitor.config.ts` y el service worker son a propósito: la
     app es Next.js con servidor y no se puede empaquetar. Las skills de Capacitor los marcan como
     error; no se quitan.

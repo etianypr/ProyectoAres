@@ -1,7 +1,7 @@
 // Ubicar los pedidos recién creados desde la guía (spec 005), con salida (spec 033,
 // «ubicando-trabado»): sin señal cada dirección esperaba ~20 s y la ventana no se
 // podía cerrar (6 pedidos = 3 min 20 s). Ahora:
-//   · «Dejar de ubicar» corta al tiro (la consulta en curso se abandona);
+//   · «Detener ubicación» corta al tiro (la consulta en curso se abandona);
 //   · sin red (navigator.onLine) o con 2 seguidas sin respuesta, para solo y lo dice.
 // Los pedidos ya están creados: lo que no se ubica queda «Sin ubicar», como siempre.
 //
@@ -30,11 +30,11 @@ type ResumenUbicarCarga = {
   sinUbicar: string[];
   /** Se paró por falta de señal. */
   sinSenal: boolean;
-  /** El conductor tocó «Dejar de ubicar». */
+  /** El conductor tocó «Detener ubicación». */
   cortado: boolean;
-  /** Ubicados sin la puerta: la cuadra, solo la calle o una calle repetida, elegida o no. Van a la
-   *  IA junto con los sin ubicar (2026-11-16; spec 040: todo lo que no es exacto, también la calle
-   *  repetida, porque en el lote la IA ve la zona del día). */
+  /** Ubicados con un ⚠ de lugar: solo la calle o una calle repetida. Van a la IA junto con los sin
+   *  ubicar (spec 040: también la calle repetida, porque en el lote la IA ve la zona del día). La
+   *  calle con su número es Ubicada y no va (spec 049). */
   dudosos: string[];
 };
 
@@ -129,12 +129,8 @@ export async function ubicarCarga(
 async function guardarUbicacion(id: string, r: ResultadoUbicacion, resumen: ResumenUbicarCarga): Promise<void> {
   const provisorio = lugarProvisorio(r);
   if (r.elegida) {
-    // Spec 040: lo que no es la puerta queda «Aproximada» en pantalla.
-    const aproximada = r.tipo !== "exacta";
-    await fijarCoordenadas([{ id, lat: r.elegida.lat, lng: r.elegida.lng, aproximada }]);
+    await fijarCoordenadas([{ id, lat: r.elegida.lat, lng: r.elegida.lng }]);
     resumen.ubicados++;
-    // Un Plus Code impreciso no lo mejora la IA: es lo que dictó el receptor.
-    if (aproximada && r.elegida.fuente !== "plus_code") resumen.dudosos.push(id);
   } else if (provisorio) {
     // En duda pero con opciones: entra con la primera y ⚠ (spec 022). Va a la IA (spec 040), que en
     // el lote ve la zona del día; lo que no resuelva se elige en «Por resolver».

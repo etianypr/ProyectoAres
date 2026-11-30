@@ -1,5 +1,7 @@
 # Spec 016 · Ubicar las direcciones de la guía sin corregirlas a mano
 
+> **Superado por la 049** (dueño, 2026-11-27, `specs/049-ubicacion-exacta`): la «calle corta» (≤ 300 m entraba sin número, «Aproximada») salió: sin número es ⚠ solo la calle.
+
 **Creada**: 2026-10-24 · **Estado**: en curso (US1, US2 y US3 hechas; falta medir un día real)
 
 ## Contexto

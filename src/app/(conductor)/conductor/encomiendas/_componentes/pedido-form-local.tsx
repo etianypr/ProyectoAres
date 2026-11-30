@@ -189,8 +189,9 @@ export function PedidoFormLocal({
       },
       fecha,
       pedido?.id,
-      // Nuevo desde una etiqueta que no estaba en la guía (spec 022, US4).
-      !pedido && deEtiqueta ? { origen: "etiqueta", problemas: [{ tipo: "fuera_de_guia" }] } : undefined,
+      // Nuevo desde una etiqueta que no estaba en la guía: un pedido como cualquier otro, sin ⚠
+      // (dueño, 2026-11-27, spec 049).
+      !pedido && deEtiqueta ? { origen: "etiqueta" } : undefined,
     );
     // Su bulto queda escaneado y la foto de la etiqueta, guardada (el resto ya va arriba).
     if (!editando && deEtiqueta) {
@@ -284,9 +285,8 @@ export function PedidoFormLocal({
       const ubicacion = await ubicarDireccion(direccion);
 
       if (ubicacion.elegida) {
-        // La advertencia viaja CON el guardado y va primero. Una ubicación
-        // aproximada (la puerta interpolada) se guarda igual, pero callarlo
-        // sería guardar una coordenada que nadie sabe que es aproximada.
+        // La advertencia viaja CON el guardado y va primero: cómo se ubicó (la esquina, el lugar
+        // que eligió la guía, el tamaño del Plus Code).
         await guardar(
           { lat: ubicacion.elegida.lat, lng: ubicacion.elegida.lng },
           [ubicacion.advertencia, avisoTelefono].filter(Boolean).join(" ") || null,

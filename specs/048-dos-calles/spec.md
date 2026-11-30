@@ -1,5 +1,7 @@
 # 048 — Dos calles en la dirección: vale la que tiene el número
 
+> **Superado por la 049** (dueño, 2026-11-27, `specs/049-ubicacion-exacta`): si ninguna de las dos calles tiene el número, la parada es su esquina (si se cruzan); la otra calle con el número en su cuadra es Ubicada.
+
 **Estado:** borrador (dueño, 2026-11-27). Rama `048-dos-calles`.
 
 ## Qué pidió el dueño

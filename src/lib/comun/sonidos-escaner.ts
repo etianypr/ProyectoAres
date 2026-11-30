@@ -2,7 +2,8 @@
 // (2026-11-08, https://claude.ai/artifact/UUubHvpkZGVhv1PmJKkPAb): un tic por
 // cada dato que queda firme, cada uno más agudo (do6 · mi6 · sol6), el de pedido
 // leído que llega a la octava (do7), y dos notas que bajan cuando la cámara se
-// pausa por un ⚠. Sin racha: la descartó el dueño.
+// pausa porque hay algo que decidir (otra dirección, fuera de la guía; no son ⚠,
+// spec 049). Sin racha: la descartó el dueño.
 //
 // Se arman con Web Audio en el teléfono: sin archivos, sin licencias, sin red, y
 // suenan al instante. Van por el volumen multimedia. Si el navegador no tiene
@@ -76,7 +77,7 @@ export function sonarLeida(): void {
   nota(c, t + 0.17, NOTAS.sol6, 0.45, 0.16);
 }
 
-/** La cámara se pausó por un ⚠: dos notas que bajan. */
+/** La cámara se pausó porque hay algo que decidir: dos notas que bajan. */
 export function sonarPausa(): void {
   const c = audio();
   if (!c) return;

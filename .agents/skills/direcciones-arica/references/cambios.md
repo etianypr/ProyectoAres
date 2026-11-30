@@ -10,7 +10,8 @@ skill `recorrer-conductor`.
      se reusa; `notas` existe; un campo nuevo cambia el formato y sube a idb v6 (skill
      `base-local-idb`);
    - qué formas se reconocen;
-   - qué pasa con «calle X con calle Y» **sin número** y con «X con Y 50» (¿el 50 es de X o de Y?).
+   - ~~qué pasa con «calle X con calle Y» sin número y con «X con Y 50»~~: decidido (048: vale la
+     que tiene el número; 049: sin número, o sin él en ninguna, la esquina si se cruzan).
 2. Limpieza en `geocoding/consulta.ts`: hoy quedan «con …» y «al lado de…» después del número, y
    todo lo que va antes (tabla en `cadena.md`). Agrega el patrón con `\b` antes del punto opcional
    y sin comerse nombres reales. Al 2026-11-05 ninguna calle del catálogo lleva « con » en el
@@ -44,11 +45,15 @@ queda es del dueño: el tope diario de Google (T012), borrar el token en Vercel 
 ## Regenerar el catálogo de calles
 1. Preguntar antes: consulta Overpass (gratis, solo el recuadro). Sin red se puede usar una
    descarga ya hecha: `node scripts/generar-calles.mjs calles-osm.json`.
-2. Revisar el diff de `calles-arica.ts` (cuántas calles entran, salen o cambian de largo); no se
-   edita a mano.
-3. Correr `ubicar-direcciones`: fija nombres reales del catálogo («Braulio Muñoz», «Santiago Arata
-   Gandolfo», «Avenida Diputado Humberto Arellano Figueroa», «Alejandro Azolas», «Carlos Witting»
-   ≤ 300 m). Si OSM cambió un nombre, la prueba lo dice.
+2. Revisar el diff de los tres generados; ninguno se edita a mano:
+   - `calles-arica.ts`: cuántas calles entran, salen o cambian de nombre;
+   - `lugares-calles.ts`: los lugares de cada calle repetida (spec 035);
+   - `esquinas-arica.ts`: nombra cada calle por su fila en `calles-arica.ts` (spec 049), así que
+     los dos se regeneran juntos, nunca uno solo.
+3. Correr `ubicar-direcciones`, `calles-repetidas` y `049-ubicacion-exacta`: fijan nombres reales
+   del catálogo («Braulio Muñoz», «Santiago Arata Gandolfo», «Avenida Diputado Humberto Arellano
+   Figueroa», «Alejandro Azolas»), los lugares de «Pasaje 1» y el cruce de Linderos con Neghme a
+   menos de 5 m. Si OSM cambió un nombre o un cruce, la prueba lo dice.
 
 ## Tocar la IA de direcciones (spec 018)
 - `SISTEMA` y `HERRAMIENTAS` en `servidor.ts`; contrato y topes en `contrato.ts`; el bucle y
@@ -94,13 +99,13 @@ test.after(() => { globalThis.fetch = fetchOriginal; delete globalThis.window; }
 // Lo ya preguntado a Google se recuerda: sin esto, una prueba contesta con la anterior.
 test.beforeEach(() => olvidarConsultasGoogle());
 
-test("calle corta sin el número: entra aproximada con aviso", async () => {
+test("calle sin el número, aunque sea corta: ⚠ solo la calle (spec 049)", async () => {
   globalThis.window = {}; // desde el teléfono: habilita Google
   osm = () => [{ osm_type: "way", osm_id: 1, lat: "-18.47", lon: "-70.30", category: "highway",
     name: "Lebu", address: { road: "Lebu", city: "Arica" } }];
-  const r = await ubicarDireccion("LEBU 0950"); // Lebu mide 191 m en el catálogo
-  assert.equal(r.tipo, "aproximada");
-  assert.match(r.advertencia, /corta/);
+  const r = await ubicarDireccion("LEBU 0950");
+  assert.equal(r.tipo, "solo_calle");
+  assert.equal(r.elegida, null);
 });
 ```
 Los ayudantes `tramoOsm` y `resultadoGoogle` de

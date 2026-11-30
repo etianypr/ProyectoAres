@@ -41,7 +41,9 @@ export function OpcionesDeLugar({
         <span>
           {x.tipo === "calle_repetida"
             ? `${calle} está en ${x.opciones.length} lugares · Elige el correcto:`
-            : "Sin número: va a mitad de cuadra · Elige el punto:"}
+            : // El nombre del ⚠ (spec 049), no «Sin número»: una calle repetida que la zona del día
+              // eligió sin hallar la puerta también llega aquí, con su número escrito en la guía.
+              "Solo la calle: va a mitad de cuadra · Elige el punto:"}
         </span>
       </p>
       <ul className="grid gap-2">
