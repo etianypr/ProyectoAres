@@ -10,7 +10,7 @@
 // direcciones para seguir» (pie-guia.tsx) y la ✕ solo pregunta si deshacer la carga (dueño,
 // 2026-12-02: el botón «Deshacer carga» ocupaba espacio; cargar-guia.tsx).
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { ChevronRight } from "lucide-react";
 import { cn } from "@/lib/comun/utils";
 import type { ResumenCarga } from "@/lib/encomiendas/local/cargar-lineas";
@@ -25,6 +25,7 @@ import { FICHA_SOLIDA } from "./fichas";
 import { FILA, LISTA, SECCION, TEXTO_2, TITULO_HOJA } from "./superficies";
 import { UbicandoGuia } from "./ubicando-guia";
 import { marcarPreguntados, useReubicarAlVolver } from "../_hooks/use-reubicar-al-volver";
+import { useEscribiendoEn } from "../_hooks/use-escribiendo";
 import { CASCADA, retrasoCascada } from "./movimiento";
 
 export type FinGuia =
@@ -59,6 +60,9 @@ export function VistaFinGuia({
   const [guardadas, setGuardadas] = useState<PropuestaCorreccion[]>([]);
   const [lectura, setLectura] = useState(0);
   const [activoId, setActivoId] = useState<string | null>(null);
+  // Escribiendo en la tarjeta, «Siguientes» se esconde: con el teclado abierto tapaba el campo.
+  const tarjetaRef = useRef<HTMLDivElement>(null);
+  const escribiendo = useEscribiendoEn(tarjetaRef, `${activoId}-${lectura}`);
   const listo = paso.tipo === "listo";
   useEffect(() => {
     if (!listo) return;
@@ -129,18 +133,20 @@ export function VistaFinGuia({
         ) : null}
       </div>
 
-      {activo?.propuesta ? (
-        <ConfirmarCorrecciones key={activo.pedido.id} destacada propuestas={[activo.propuesta]} onAplicada={resuelto} />
-      ) : activo ? (
-        <PorConfirmar key={activo.pedido.id} pedidos={[activo.pedido]} onResuelto={resuelto} />
-      ) : null}
+      <div ref={tarjetaRef} className="contents">
+        {activo?.propuesta ? (
+          <ConfirmarCorrecciones key={activo.pedido.id} destacada propuestas={[activo.propuesta]} onAplicada={resuelto} />
+        ) : activo ? (
+          <PorConfirmar key={activo.pedido.id} pedidos={[activo.pedido]} onResuelto={resuelto} />
+        ) : null}
+      </div>
 
       {/* «Siguientes» queda anclado abajo mientras haya más de uno (nota del dueño, V2G10), con
           fila y media a la vista: el resto, con scroll en la lista. Llega hasta el borde
           (-bottom-4 = el relleno de la ventana): antes quedaba 16 px más arriba, la tarjeta se
           asomaba por debajo y, con tres o más, la lista tapaba sus opciones (dueño, 2026-12-02:
           «siguientes se ve arriba de lo que sale abajo»). */}
-      {siguientes.length > 0 ? (
+      {siguientes.length > 0 && !escribiendo ? (
         <div
           className={cn(
             "-mx-4 mt-auto flex flex-col gap-2 bg-background px-4 pt-2",

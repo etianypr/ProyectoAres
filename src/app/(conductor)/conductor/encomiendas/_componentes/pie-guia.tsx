@@ -6,7 +6,7 @@
 // elegir la ruta → escanear (dueño, 2026-11-26; antes, con ruta, saltaba a «Escanear paquete»
 // o «Sumar N a la ruta»). Cuando hay que confirmar algo, la pregunta va en su lugar.
 
-import { ClipboardPaste, Loader2 } from "lucide-react";
+import { ArrowLeft, ClipboardPaste, Loader2 } from "lucide-react";
 import type { FinGuia } from "./fin-guia";
 import { FranjaConfirmar } from "./franja-confirmar";
 import { BOTON_PRINCIPAL, BOTON_SECUNDARIO } from "./botones";
@@ -30,6 +30,7 @@ export function PieGuia({
   aMedias,
   pieFotos,
   onLeer,
+  onVolver,
   onLeerFotos,
   onCrear,
   armar,
@@ -58,6 +59,9 @@ export function PieGuia({
   /** El pie del paso 1 (PieFotos). */
   pieFotos: React.ReactNode;
   onLeer: () => void;
+  /** «Volver» del texto pegado a las fotos (dueño, 2026-12-03: «no se puede volver, agrega un
+   *  botón»). Solo donde hay fotos (la APK, o con IA). */
+  onVolver?: () => void;
   /** Hay fotos sin leer: «Leer n fotos» antes de crear. */
   onLeerFotos: () => void;
   onCrear: () => void;
@@ -142,10 +146,18 @@ export function PieGuia({
   if (paso === "fotos") return <>{pieFotos}</>;
   if (paso === "pegar") {
     return (
-      <button type="button" disabled={!hayTexto || leyendo} onClick={onLeer} className={BOTON_PRINCIPAL}>
-        <ClipboardPaste className="h-5 w-5" />
-        {enTexto > 0 ? `Leer ${plural(enTexto, "pedido", "pedidos")}` : "Leer guía"}
-      </button>
+      <div className="flex flex-col gap-2">
+        <button type="button" disabled={!hayTexto || leyendo} onClick={onLeer} className={BOTON_PRINCIPAL}>
+          <ClipboardPaste className="h-5 w-5" />
+          {enTexto > 0 ? `Leer ${plural(enTexto, "pedido", "pedidos")}` : "Leer guía"}
+        </button>
+        {onVolver ? (
+          <button type="button" disabled={leyendo} onClick={onVolver} className={BOTON_SECUNDARIO}>
+            <ArrowLeft className="h-5 w-5" />
+            Volver
+          </button>
+        ) : null}
+      </div>
     );
   }
   if (fotos > 0) {

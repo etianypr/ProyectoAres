@@ -1,47 +1,40 @@
 "use client";
 
-// El escáner en vivo al cargar el auto (spec 028): la cámara queda abierta y cada
-// etiqueta se lee sola. Aquí viven el estado, el guardado y los sonidos; qué hacer con
-// cada cuadro lo decide sesion-viva.ts (puro y probado) y la pantalla es escaner-vivo.tsx.
-//
-//   · Al ver el código de una etiqueta nueva (su OF y su bulto): la parada de inmediato,
-//     y el bulto queda contado (como el escáner de siempre).
-//   · Los cuadros se juntan (votos.ts). Cuando todo queda firme se saca la foto del
-//     paquete, se guarda SOLO lo firme y se avisa con vibración y pitido. No hay apuro: el
-//     dueño quiere los datos bien antes que rápido (2026-11-08). Si la etiqueta sale de la
-//     cámara o aparece otra, se cierra con lo firme que tenga; si su código vuelve, se
-//     sigue leyendo hasta quedar completa.
-//   · La traba (fotos del dueño, 2026-11-25: «la cámara se congelaba a ratos», desde la
-//     segunda etiqueta): con la cámara encendida cada redibujo de ARES espera a la GPU 1 a
-//     5 s en el teléfono del conductor. Por eso la pantalla del día se quita del todo
-//     (`camara-sola`, como el barrido de la nómina: medido el 2026-11-11), se redibuja solo
-//     lo que cambió a la vista, el día se recarga a lo más cada AVISAR_CAMBIO_MS y la foto
-//     sale del cuadro que se está leyendo (APK 1.13.0; con una anterior, la foto en alta).
+// El escáner en vivo al cargar el auto (spec 028): la cámara queda abierta y cada etiqueta se lee
+// sola. Aquí viven el estado, el guardado y los sonidos; cada cuadro lo decide sesion-viva.ts.
+//   · El código de una etiqueta nueva igual en 2 cuadros (3 si se parece a otro: una mala lectura)
+//     abre su caja: la parada y el bulto contado.
+//   · Los cuadros se juntan (votos.ts). Cuando todo queda firme se saca la foto del paquete, se
+//     guarda SOLO lo firme y se avisa con vibración y pitido: los datos bien antes que rápido
+//     (dueño, 2026-11-08). Si la etiqueta sale de la cámara o aparece otra, se cierra con lo
+//     firme; si su código vuelve, se sigue leyendo hasta quedar completa.
+//   · La traba (dueño, 2026-11-25: «la cámara se congelaba a ratos»): con la cámara encendida cada
+//     redibujo espera a la GPU 1 a 5 s. Por eso la pantalla del día se quita (`camara-sola`), se
+//     redibuja solo lo que cambió a la vista, el día se recarga a lo más cada AVISAR_CAMBIO_MS y
+//     la foto sale del cuadro que se está leyendo (APK 1.13.0; con una anterior, en alta).
 //   · Lo que hay que decidir (no está en el día, otra dirección; no son ⚠, spec 049) pausa la
 //     lectura hasta elegir. La que no está en el día se sigue leyendo, sin pasar a otra caja, y
 //     «Agregar como pedido» se lleva lo leído y la foto (dueño, 2026-11-25: «debería escanear
 //     todo»). La otra dirección la resuelve use-oferta-etiqueta.ts.
-//   · Suena (sonidos-escaner.ts, «Marimba», elegida por el dueño): un tic que sube
-//     por cada dato que queda firme, el de pedido leído cuando la etiqueta queda
-//     completa, y dos notas que bajan con algo que decidir. Cerrada a medias, no suena.
+//   · Suena («Marimba», sonidos-escaner.ts): un tic que sube por cada dato firme, el de pedido leído
+//     al quedar completa y dos notas que bajan con algo que decidir. Cerrada a medias, no suena.
 //   · Ni los cuadros ni la foto salen del teléfono. Diagnóstico «Tiempos» anota solo cifras.
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { anotarTiempo, desde } from "@/lib/comun/cronometro";
 import { leerCodigoEtiqueta } from "@/lib/encomiendas/lectura/codigo-barras";
-import { GIRO_INICIAL, RELOJ_INICIAL, avanzarReloj, claveEtiqueta as clave, ofEscritaVigente, pasoDelCuadro, siguienteGiro, textoParaGirar, type EstadoGiro, type RelojCamara } from "@/lib/encomiendas/lectura/etiqueta/sesion-viva";
+import { GIRO_INICIAL, RELOJ_INICIAL, VISTOS_INICIAL, avanzarReloj, claveEtiqueta as clave, ofEscritaVigente, pasoDelCuadro, siguienteGiro, textoParaGirar, type EstadoGiro, type RelojCamara, type VistosCodigos } from "@/lib/encomiendas/lectura/etiqueta/sesion-viva";
 import { datosFirmes, resultadoVotos } from "@/lib/encomiendas/lectura/etiqueta/votos";
 import { cajasEnElTexto, codigosConCaja, sinDigitosDudosos, textoDeLaEtiqueta } from "@/lib/encomiendas/lectura/etiqueta/posicion";
 import { prepararSonidos, sonarLeida, sonarPausa, sonarTic } from "@/lib/comun/sonidos-escaner";
-import { aplicarLecturaEtiqueta, fijarTelefono, quitarBulto, sePuedeQuitarBulto, type ResultadoEscaneo } from "@/lib/encomiendas/local/almacen";
+import { aplicarLecturaEtiqueta, fijarNombre, fijarTelefono, quitarBulto, sePuedeQuitarBulto, type ResultadoEscaneo } from "@/lib/encomiendas/local/almacen";
 import { avisarLectura, girarTextoVivo, type CamaraViva, type CuadroVivo } from "@/lib/nativo/escaner-vivo";
 import { etiquetaParaPedido, fotoConTope, guardarEtiquetaLeida, type EtiquetaParaPedido } from "./guardar-etiqueta-viva";
 import { useCamaraViva } from "./use-camara-viva";
 import { useOfertaEtiqueta } from "./use-oferta-etiqueta";
-import { anotarHueco, type EnCurso, type EstadoVivo } from "./estado-escaner-vivo";
+import { anotarHueco, type DatoAMano, type EnCurso, type EstadoVivo } from "./estado-escaner-vivo";
 
-/** Recargar el día redibuja toda la pantalla de atrás: a lo más una vez cada esto mientras
- *  se lee, y al cerrar el escáner. */
+/** Recargar el día redibuja la pantalla de atrás: a lo más una vez cada esto, y al cerrar. */
 const AVISAR_CAMBIO_MS = 1500;
 
 export function useEscanerVivo({
@@ -68,8 +61,10 @@ export function useEscanerVivo({
   const fotoDelCuadro = useRef(false);
   const puedeGirar = useRef(false);
   const giro = useRef<EstadoGiro>(GIRO_INICIAL);
-  /** El reloj de la cámara (sesion-viva.ts): el tiempo con cuadros llegando, sin las trabas. */
+  /** El reloj de la cámara (sesion-viva.ts): el tiempo con cuadros llegando, sin las trabas. Y los
+   *  códigos vistos que esperan confirmarse antes de abrir su caja (VISTAS_CODIGO_NUEVO). */
   const reloj = useRef<RelojCamara>(RELOJ_INICIAL);
+  const vistos = useRef<VistosCodigos>(VISTOS_INICIAL);
   /** Lo último que se mostró de la etiqueta: si un cuadro no cambia nada a la vista, no
    *  se redibuja (cada redibujo con la cámara encendida puede trabar 1 a 5 s). */
   const ultimoVisto = useRef<{ de: object; clave: string } | null>(null);
@@ -92,9 +87,8 @@ export function useEscanerVivo({
     }, AVISAR_CAMBIO_MS);
   }, []);
 
-  // Al cerrar el escáner, lo pendiente se recarga al tiro y se anota la última pausa. La
-  // etiqueta que se estaba leyendo se cierra con lo firme, como al pasar a otra caja: antes, ✕
-  // o atrás antes de 1,5 s perdían el nombre y el teléfono ya firmes (revisión 2026-12-01).
+  // Al cerrar el escáner, lo pendiente se recarga al tiro y la etiqueta en curso se cierra con lo
+  // firme: ✕ o atrás antes de 1,5 s perdían el nombre y el teléfono ya firmes (revisión 2026-12-01).
   useEffect(
     () => () => {
       montado.current = false;
@@ -132,12 +126,13 @@ export function useEscanerVivo({
     // Cerrada a medias se ve cerrada («Solo el código» o lo firme), como antes.
     const cerrada = e.leida || Boolean(e.aMedias);
     const l = votos?.lectura;
-    const visto = JSON.stringify([cerrada, e.conDato, e.escrita, e.telefonoAMano, l?.destinatario, l?.telefono, l?.direccion, l?.porPagar, l?.montoPorPagar, l?.dudosos]);
+    const visto = JSON.stringify([cerrada, e.conDato, e.escrita, e.telefonoAMano, e.nombreAMano, l?.destinatario, l?.telefono, l?.direccion, l?.porPagar, l?.montoPorPagar, l?.dudosos]);
     const de = e.r ?? e;
     if (ultimoVisto.current?.de === de && ultimoVisto.current.clave === visto) return;
     ultimoVisto.current = { de, clave: visto };
     if (!e.r) setEstado({ tipo: "noEsta", of: e.codigo.of, votos, leida: e.leida });
-    else setEstado({ tipo: "etiqueta", r: e.r, votos, leida: cerrada, conDato: Boolean(e.conDato), escrita: Boolean(e.escrita), telefonoAMano: Boolean(e.telefonoAMano) });
+    // Lo corregido a mano también se ve cuando el pedido vuelve en otra lectura (el bulto 2, desde la parada).
+    else setEstado({ tipo: "etiqueta", r: e.r, votos, leida: cerrada, conDato: Boolean(e.conDato), escrita: Boolean(e.escrita), telefonoAMano: Boolean(e.telefonoAMano || e.r.pedido.telefonoAMano), nombreAMano: Boolean(e.nombreAMano || e.r.pedido.nombreAMano) });
   }, []);
 
   /** La etiqueta se cierra: guarda lo firme. Completa (todo firme), además la foto, la
@@ -169,7 +164,7 @@ export function useEscanerVivo({
       const r0 = e.r;
       const guardado = (async () => {
         await anterior;
-        return guardarEtiquetaLeida(fecha, { codigo: e.codigo, votos, r: e.r ?? r0 }, foto, fotoDelCuadro.current, e.telefonoAMano);
+        return guardarEtiquetaLeida(fecha, { codigo: e.codigo, votos, r: e.r ?? r0 }, foto, fotoDelCuadro.current, e.telefonoAMano, e.nombreAMano);
       })();
       e.guardado = guardado;
       const { r, resultado, conDato } = await guardado;
@@ -261,9 +256,10 @@ export function useEscanerVivo({
             return textoDeLaEtiqueta(renglones, { codigo: propio.caja, otros: conCajas.filter((x) => x !== propio).map((x) => x.caja) });
           }
         : undefined;
-      const { paso, conCodigo } = pasoDelCuadro(actual, { codigos: c.codigos, texto, textoDe }, ahora, ofEscritaVigente(actual, ofAMano.current), leidas.current);
+      const { paso, conCodigo, vistos: v, pendiente } = pasoDelCuadro(actual, { codigos: c.codigos, texto, textoDe }, ahora, ofEscritaVigente(actual, ofAMano.current), leidas.current, vistos.current);
+      vistos.current = v;
       if (puedeGirar.current) {
-        const siguiente = siguienteGiro(giro.current, conCodigo, textoParaGirar(paso, actual, texto, textoDe));
+        const siguiente = siguienteGiro(giro.current, conCodigo, textoParaGirar(paso, actual, texto, textoDe, pendiente));
         if (siguiente.giro !== giro.current.giro) girarTextoVivo(siguiente.giro);
         giro.current = siguiente;
       }
@@ -297,8 +293,10 @@ export function useEscanerVivo({
     alEmpezar: useCallback(() => {
       prepararSonidos();
       reloj.current = { ...reloj.current, real: 0 };
-      // Una cámara nueva lee el texto derecho: el giro empieza de nuevo.
+      // Una cámara nueva lee el texto derecho y cuenta los códigos de cero (sin las vistas de antes
+      // de la pausa: con el reloj detenido se sumaban a las de después; revisión 2026-12-03).
       giro.current = GIRO_INICIAL;
+      vistos.current = VISTOS_INICIAL;
     }, []),
     alPrender: useCallback((c: CamaraViva) => {
       captura.current = c.captura;
@@ -343,19 +341,22 @@ export function useEscanerVivo({
   // La etiqueta con otra dirección: «Usar…» o «Mantener…», un toque a la vez (spec 049).
   const oferta = useOfertaEtiqueta({ avisarCambio, seguir, alAvisar: setAvisoDireccion });
 
-  /** ✎ del teléfono (dueño, 2026-11-26: ML Kit confunde el 0 con el 9 o el 9 con el 3, como
-   *  al escanear la nómina): el número escrito va al pedido y lo que esta etiqueta lea después
-   *  ya no lo pisa. `telefono`: ya normalizado (+569…). `pedidoId`: el de la tarjeta en que se
-   *  tocó ✎; la etiqueta en curso puede ser ya la caja siguiente (revisión 2026-12-01). */
-  const corregirTelefono = useCallback(
-    async (telefono: string, pedidoId: string) => {
-      const pedido = await fijarTelefono(pedidoId, telefono).catch(() => null);
+  /** ✎ del teléfono (dueño, 2026-11-26: ML Kit confunde 0/9 y 9/3) y del nombre (2026-12-03): lo
+   *  escrito (el teléfono, ya +569…) va al pedido y ninguna lectura lo pisa. `pedidoId`: el de la
+   *  tarjeta en que se tocó ✎, no siempre la etiqueta en curso (revisión 2026-12-01). */
+  const corregirDato = useCallback(
+    async (campo: DatoAMano, valor: string, pedidoId: string) => {
+      const pedido = await (campo === "telefono" ? fijarTelefono : fijarNombre)(pedidoId, valor).catch(() => null);
       if (!pedido) return false;
       const e = enCurso.current;
+      const marca = campo === "telefono" ? "telefonoAMano" : "nombreAMano";
       if (e?.r?.pedido.id === pedidoId) {
-        e.telefonoAMano = true;
-        e.r = { ...e.r, pedido };
+        // Con un dato escrito ya no es «Solo el código».
+        Object.assign(e, { [marca]: true, conDato: true, r: { ...e.r, pedido } });
         mostrar(e);
+      } else {
+        // La tarjeta a la vista puede ser de otra lectura (otra caja entró sin mostrarse): igual se ve.
+        setEstado((s) => (s.tipo === "etiqueta" && s.r.pedido.id === pedidoId ? { ...s, r: { ...s.r, pedido }, [marca]: true, conDato: true } : s));
       }
       avisarCambio();
       return true;
@@ -386,8 +387,7 @@ export function useEscanerVivo({
       const anterior = enCurso.current;
       if (anterior && !anterior.leida) void cerrar(anterior, false);
       anotarHueco(anterior);
-      // Su «código» se vio ahora (reloj de la cámara): antes valía 0 y el primer cuadro sin
-      // la OF impresa la daba por salida.
+      // Su «código» se vio ahora (reloj de la cámara): con 0, el primer cuadro la daba por salida.
       const nueva: EnCurso = { codigo, votos: null, r: null, inicio: Date.now(), ultimoCodigo: reloj.current.camara, leida: false, tics: 0, escrita: true, mayorHueco: 0 };
       enCurso.current = nueva;
       void abrir(nueva);
@@ -396,5 +396,5 @@ export function useEscanerVivo({
     [abrir, cerrar],
   );
 
-  return { estado, camara, enVivo, sinCamara, linterna, alternarLinterna, seguir, oferta, avisoDireccion, quitarUno, escribir, paraPedido, corregirTelefono };
+  return { estado, camara, enVivo, sinCamara, linterna, alternarLinterna, seguir, oferta, avisoDireccion, quitarUno, escribir, paraPedido, corregirDato };
 }

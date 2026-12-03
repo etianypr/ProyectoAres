@@ -429,3 +429,124 @@ test("el giro se decide con el texto de la caja que se lee, no con el de la veci
   // Sin posiciones (APK anterior), el del cuadro entero.
   assert.equal(textoParaGirar({ tipo: "sumar" }, actual, todo), todo);
 });
+
+// ------------------------------------------------- el código mal leído (dueño, 2026-12-03)
+// «Se encontró la OF pero luego de haber cargado todos los datos me decía que no existía una OF
+// inventada, con ciertos parecidos a la que se leyó»: un cuadro con el código mal leído abría otra
+// caja. Ahora un código nuevo abre su caja visto igual en VISTAS_CODIGO_NUEVO cuadros, y el que se
+// parece a otro visto hace poco, en VISTAS_PARECIDO.
+
+/** Como el hook: lleva la caja en curso, las leídas y la cuenta de los códigos (`vistos`). */
+function sesionConfirmada() {
+  const s = { actual: null, completas: new Set(), vistos: sesionViva.VISTOS_INICIAL, abiertas: [] };
+  s.cuadro = (codigos, texto, ahora, textoDe) => {
+    const r = pasoDelCuadro(s.actual, { codigos, texto: conSuOf(codigos, texto, s.actual), textoDe }, ahora, null, s.completas, s.vistos);
+    s.vistos = r.vistos;
+    const paso = r.paso;
+    if (paso.tipo === "nueva") {
+      s.abiertas.push(claveEtiqueta(paso.codigo));
+      s.actual = { codigo: paso.codigo, votos: paso.votos, ultimoCodigo: ahora, leida: s.completas.has(claveEtiqueta(paso.codigo)) };
+    } else if (paso.tipo === "sumar") {
+      s.actual.votos = paso.votos;
+      if (paso.conCodigo) s.actual.ultimoCodigo = ahora;
+      if (paso.listo) {
+        s.actual.leida = true;
+        s.completas.add(claveEtiqueta(s.actual.codigo));
+      }
+    }
+    return paso;
+  };
+  return s;
+}
+
+/** El código de A con un dígito de la OF cambiado: la mala lectura. */
+const MAL_A = codigo(A).replace(/101(\d{3})$/, "191$1");
+
+test("con la caja leída, un cuadro con su código mal leído no abre una OF inventada (dueño, 2026-12-03)", () => {
+  const { VISTAS_PARECIDO } = sesionViva;
+  const s = sesionConfirmada();
+  let t = 0;
+  for (let i = 0; i < 4; i++) s.cuadro([codigo(A)], TEXTO_A, (t += 160));
+  assert.equal(s.actual.leida, true);
+  assert.deepEqual(s.abiertas, [claveEtiqueta({ of: A, bulto: 1 })]);
+  // La mala lectura sola, junto a la buena, y otra vez sola: menos de VISTAS_PARECIDO veces.
+  for (const codigos of [[MAL_A], [codigo(A), MAL_A], [codigo(A)]].slice(0, VISTAS_PARECIDO)) {
+    assert.notEqual(s.cuadro(codigos, TEXTO_A, (t += 160)).tipo, "nueva");
+  }
+  assert.equal(s.abiertas.length, 1, "no se abrió la OF inventada");
+  assert.equal(s.actual.codigo.of, A);
+});
+
+test("la caja vecina de verdad (OF a un dígito) se abre: se lee igual cuadro tras cuadro", () => {
+  const { VISTAS_PARECIDO } = sesionViva;
+  const s = sesionConfirmada();
+  let t = 0;
+  for (let i = 0; i < 4; i++) s.cuadro([codigo(A)], TEXTO_A, (t += 160));
+  const pasos = [];
+  for (let i = 0; i < VISTAS_PARECIDO; i++) pasos.push(s.cuadro([codigo(B)], TEXTO_B, (t += 160)).tipo);
+  assert.deepEqual(pasos.slice(0, -1).filter((p) => p === "nueva"), [], "espera a confirmarse");
+  assert.equal(pasos.at(-1), "nueva");
+  assert.equal(s.actual.codigo.of, B);
+  // Lo que su texto votó mientras se confirmaba no se pierde.
+  assert.equal(votos.resultadoVotos(s.actual.votos).lectura.destinatario, "JUAN SOTO");
+});
+
+test("un código nuevo abre su caja visto en dos cuadros; la mala lectura que llega antes que el bueno, no", () => {
+  const s = sesionConfirmada();
+  assert.equal(s.cuadro([MAL_A], TEXTO_A, 160).tipo, "nada", "un cuadro solo no abre");
+  assert.equal(s.cuadro([codigo(A)], TEXTO_A, 320).tipo, "nada", "el bueno se parece a la mala lectura: espera");
+  s.cuadro([codigo(A)], TEXTO_A, 480);
+  assert.equal(s.cuadro([codigo(A)], TEXTO_A, 640).tipo, "nueva");
+  assert.deepEqual(s.abiertas, [claveEtiqueta({ of: A, bulto: 1 })]);
+  // Un código bien distinto, con dos cuadros.
+  const otro = codigo("200555999");
+  assert.equal(s.cuadro([otro], "", 800).tipo !== "nueva", true);
+  assert.equal(s.cuadro([otro], "", 960).tipo, "nueva");
+});
+
+test("la cuenta de un código se olvida si no se ve en SALIDA_MS", () => {
+  const s = sesionConfirmada();
+  let t = 0;
+  for (let i = 0; i < 4; i++) s.cuadro([codigo(A)], TEXTO_A, (t += 160));
+  s.cuadro([codigo(A), MAL_A], TEXTO_A, (t += 160));
+  s.cuadro([codigo(A), MAL_A], TEXTO_A, (t += 160));
+  t += SALIDA_MS + 100;
+  s.cuadro([codigo(A), MAL_A], TEXTO_A, t);
+  assert.equal(s.abiertas.length, 1, "dos vistas, un rato sin verla y otra: no suman tres");
+});
+
+test("una mala lectura repetida con la OF de otra caja del día no se lleva el nombre de la caja de debajo (revisión 2026-12-03)", () => {
+  const s = sesionConfirmada();
+  const deA = `O.F. ${A}\n${TEXTO_A}`;
+  let t = 0;
+  s.cuadro([codigo(A)], "O.F. " + A + "\nCONTADO", (t += 160));
+  s.cuadro([codigo(A)], "O.F. " + A + "\nCONTADO", (t += 160));
+  // La cámara lee el código de A como el de C (otra caja del día), siempre igual, alternando con A.
+  // Con la caja de cada código (APK 1.17.0) el texto es el de debajo del código: el de A.
+  for (const codigos of [[codigo(C)], [codigo(A)], [codigo(C)], [codigo(A)], [codigo(C)]]) s.cuadro(codigos, deA, (t += 160), () => deA);
+  // Confirmada (tres vistas, se vio sin A), C se abre, pero sin nada del texto de A.
+  assert.ok(s.abiertas.includes(claveEtiqueta({ of: C, bulto: 1 })));
+  assert.equal(s.actual.codigo.of, C);
+  assert.equal(votos.resultadoVotos(s.actual.votos)?.lectura.destinatario ?? null, null, "el texto de A no vota por C");
+});
+
+test("la caja que entra sin confirmar no vota por la que sale con su OF todavía a la vista (revisión 2026-12-03)", () => {
+  const s = sesionConfirmada();
+  let t = 0;
+  s.cuadro([codigo(A)], `O.F. ${A}\nCONTADO`, (t += 160));
+  s.cuadro([codigo(A)], `O.F. ${A}\nCONTADO`, (t += 160));
+  assert.equal(s.actual.codigo.of, A);
+  // A sale por arriba con su «O.F.» a la vista; B (a un dígito) entra con su nombre y su teléfono.
+  const mezcla = `O.F. ${A}\nDESTINATARIO: JUAN SOTO\nTel. 987654321`;
+  s.cuadro([codigo(B)], mezcla, (t += 160));
+  s.cuadro([codigo(B)], mezcla, (t += 160));
+  const enA = s.actual.codigo.of === A ? votos.resultadoVotos(s.actual.votos).lectura : null;
+  assert.notEqual(enA?.destinatario, "JUAN SOTO");
+});
+
+test("la OF escrita a mano: una mala lectura a dos dígitos de su OF se parece (solo la OF, sin el bulto)", () => {
+  const { codigoParecido } = sesionViva;
+  assert.equal(codigoParecido({ of: "200000199", bulto: 1 }, { of: "200000101", bulto: null }), true);
+  assert.equal(codigoParecido({ of: "200000101", bulto: 2 }, { of: "200000101", bulto: 1 }), true);
+  assert.equal(codigoParecido({ of: "200555999", bulto: 1 }, { of: "200000101", bulto: 1 }), false);
+});

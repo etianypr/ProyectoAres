@@ -1,21 +1,17 @@
 "use client";
 
-// Cargar el día desde la guía de despacho (spec 005, US1): fotos de la guía →
-// revisar las líneas → crear los pedidos → ubicar sus direcciones. Después sigue
-// el flujo de siempre: armar la ruta y escanear cada etiqueta.
+// Cargar el día desde la guía de despacho (spec 005, US1): fotos de la guía → revisar las líneas →
+// crear los pedidos → ubicar sus direcciones. Con foto, en la APK el texto se lee en el teléfono
+// (gratis) y, si no alcanza, con la IA (lectura-cliente); sin foto, se pega el texto de Google Lens.
 //
-// Con una foto de la guía: en la APK el texto se lee en el teléfono (gratis) y,
-// si no alcanza, con la IA (ver lectura-cliente). Sin foto, el texto se copia de
-// la guía con Google Lens ("Copiar texto") y se pega acá.
-//
-// Spec 033: cerrar (✕ o atrás) con líneas leídas pregunta antes; el barrido se
-// descarta con la ✕ y se suma con «Terminar»; quitar una línea se deshace; pegar
-// otro texto suma líneas en vez de reemplazarlas; y la carga se puede cortar y
-// deshacer (use-cargar-lineas.ts). Diseño de los tres pasos (dueño, 2026-11-13):
-// pasos-guia.tsx, visor-guia.tsx (1), revision-guia.tsx (2) y fin-guia.tsx (3).
+// Spec 033: cerrar (✕ o atrás) con algo leído pregunta antes; el barrido se descarta con la ✕ y se
+// suma con «Terminar»; pegar otro texto suma líneas; la carga se puede cortar y deshacer
+// (use-cargar-lineas.ts). Los tres pasos (dueño, 2026-11-13): pasos-guia.tsx, visor-guia.tsx (1),
+// revision-guia.tsx (2) y fin-guia.tsx (3).
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { cn } from "@/lib/comun/utils";
 import { leerGuia } from "@/lib/encomiendas/lectura/guia";
 import { lineasParaCrear } from "@/lib/encomiendas/lectura/telefono-linea";
 import type { FuenteLectura } from "@/lib/encomiendas/local/lectura-cliente";
@@ -38,6 +34,7 @@ import { useVisorVivo } from "../_hooks/use-visor-vivo";
 import { useZonaLibre } from "../_hooks/use-zona-libre";
 import { useCargarLineas } from "../_hooks/use-cargar-lineas";
 import { useAtrasPropio } from "../_hooks/use-atras-propio";
+import { trasElTeclado } from "../_hooks/use-camara-viva";
 import { useBorradorGuia } from "../_hooks/use-borrador-guia";
 import { useLeerFotos } from "../_hooks/use-leer-fotos";
 
@@ -159,7 +156,9 @@ export function CargarGuia({
 
   /** Lo leído que se perdería al cerrar: líneas sin crear, fotos sin leer o texto pegado. */
   const sinGuardar = fin ? 0 : lineas.length;
-  const hayAlgo = sinGuardar > 0 || fotos.length > 0 || (paso === "pegar" && texto.trim() !== "" && !fin);
+  // El texto pegado cuenta en cualquier paso: con «Volver» queda guardado detrás de las fotos (leer
+  // lo vacía), y cerrar sin preguntar lo perdía (revisión 2026-12-03).
+  const hayAlgo = sinGuardar > 0 || fotos.length > 0 || (texto.trim() !== "" && !fin);
   const leidoEnBarrido = (barrer.vista?.firmes ?? 0) + (barrer.vista?.porConfirmar ?? 0) + (barrer.vista?.aMedias ?? 0);
 
   function pedirCerrar() {
@@ -183,8 +182,12 @@ export function CargarGuia({
   useAtrasPropio(true, () => {
     if (barrer.activo) return pregunta ? setPregunta(null) : cerrarBarrido();
     if (pregunta) return setPregunta(null);
+    // Del texto pegado, atrás vuelve a las fotos, como «Volver».
+    if (paso === "pegar" && conFoto && !fin) return volverAFotos();
     pedirCerrar();
   });
+  // De «Pega el texto» a las fotos: el visor prende recién con el teclado abajo (los dos a la vez traban).
+  const volverAFotos = () => trasElTeclado(() => setPaso((p) => (p === "pegar" ? "fotos" : p)));
 
   /** Suma lo leído y pasa a revisar las líneas. */
   function sumar(...args: Parameters<typeof guia.sumar>) {
@@ -295,6 +298,7 @@ export function CargarGuia({
             />
           }
           onLeer={leer}
+          onVolver={conFoto ? volverAFotos : undefined}
           onLeerFotos={() => void leerFotos()}
           onCancelarLectura={lectura.cancelar}
           onCrear={() => void crear()}
@@ -328,13 +332,13 @@ export function CargarGuia({
         />
         {errorVisible && !fin ? <p className="relative z-[1] rounded-xl bg-danger-bg px-3 py-2 text-sm font-medium text-danger">{errorVisible}</p> : null}
 
-        {/* El título grande del paso (spec 050): qué se está haciendo. */}
+        {/* El título del paso (spec 050), el selector y el error, en una capa por encima: la sombra
+            alrededor del hueco de la cámara (visor-guia.tsx) los tapaba (V2430, 2026-12-03). */}
         {!fin && paso !== "revisar" ? (
-          <h2 className={TITULO_HOJA}>{tituloPaso(paso, { leyendo, nomina: barrer.activo || modo === "nomina" })}</h2>
+          <h2 className={cn(TITULO_HOJA, "relative z-[1]")}>{tituloPaso(paso, { leyendo, nomina: barrer.activo || modo === "nomina" })}</h2>
         ) : null}
-        {!fin && paso === "fotos" ? (
-          <SelectorModo modo={modo} onModo={setModo} apagado={leyendo || barrer.activo} />
-        ) : null}
+        {/* Escaneando la nómina no se cambia de modo: sin el selector, más cámara (dueño, 2026-12-03). */}
+        {!fin && paso === "fotos" && !barrer.activo ? <SelectorModo modo={modo} onModo={setModo} apagado={leyendo} /> : null}
         {!fin && paso === "fotos" ? (
           <VisorGuia
             fotos={fotos}

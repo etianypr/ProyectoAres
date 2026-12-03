@@ -38,6 +38,7 @@ export {
   borrarPedido,
   cambiarDireccion,
   fijarCoordenadas,
+  fijarNombre,
   fijarTelefono,
   anotarPostergado,
   guardarPedido,

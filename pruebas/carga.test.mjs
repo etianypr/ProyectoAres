@@ -277,3 +277,17 @@ test("el teléfono escrito a mano (✎) no lo pisa una lectura después, ni con 
   const leido = await almacen.aplicarLecturaEtiqueta(HOY, { of: p.of, bulto: null, ofConfirmada: true, telefono: "+56955556666" });
   assert.equal(leido.pedido.telefono, "+56955556666");
 });
+
+test("el nombre corregido a mano (✎) no lo pisa una lectura después, ni con la OF confirmada (dueño, 2026-12-03)", async () => {
+  const [p] = await diaDesdeGuia();
+  await almacen.fijarNombre(p.id, "ANA SOTO");
+  const r = await almacen.aplicarLecturaEtiqueta(HOY, { of: p.of, bulto: null, ofConfirmada: true, destinatario: "ANA S0TO" });
+  assert.deepEqual([r.pedido.nombre, r.pedido.nombreAMano], ["ANA SOTO", true]);
+  // El formulario con el mismo nombre conserva la marca; con otro sin marcar, la quita.
+  const datos = { telefono: r.pedido.telefono, direccion: r.pedido.direccion, lat: r.pedido.lat, lng: r.pedido.lng, notas: null };
+  assert.equal((await almacen.guardarPedido({ ...datos, nombre: "ANA SOTO" }, HOY, p.id)).nombreAMano, true);
+  assert.equal((await almacen.guardarPedido({ ...datos, nombre: "ANA SOTO R" }, HOY, p.id)).nombreAMano, undefined);
+  // Sin la marca, la lectura con la OF confirmada sigue corrigiendo el nombre, como antes.
+  const leido = await almacen.aplicarLecturaEtiqueta(HOY, { of: p.of, bulto: null, ofConfirmada: true, destinatario: "ANA ROJAS" });
+  assert.equal(leido.pedido.nombre, "ANA ROJAS");
+});

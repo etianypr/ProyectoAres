@@ -99,7 +99,8 @@ romper lo que ya se aprendió en terreno. Las reglas vienen de `AGENTS.md` y de 
 | OF y paquete: `ofValida`, `ofDistinta`, `formatoOf`, `nombreVisible`, `textoReferencia` · buscar por OF o dirección: `buscarPedidos` | `lib/encomiendas/paquete.ts`, `lib/encomiendas/buscar-pedidos.ts` |
 | Texto de la guía: `leerGuia`, `armarGuia`, `limpiarDestino`, `guiaDesdeIA`, `faltanEnLaPrimera` | `lectura/guia.ts` |
 | Texto de la etiqueta: `leerEtiqueta`, `pagoDe` (carpeta: `campos`, `zonas`, `formatos`, `votos`, `sesion-viva`) | `lectura/etiqueta/` |
-| Orden y recorte por posición (dos columnas, la etiqueta de cada código): `textoDeLaEtiqueta`, `codigosConCaja` | `lectura/etiqueta/posicion.ts` |
+| Orden y recorte por posición (dos columnas, la etiqueta de cada código; la etiqueta mide al menos lo que sus renglones aceptados: código chico en etiqueta ancha) y las claves mal leídas (`conClaveBienEscrita`): `textoDeLaEtiqueta`, `codigosConCaja` | `lectura/etiqueta/posicion.ts`, `claves-mal-leidas.ts` |
+| Caja nueva solo con su código confirmado (2 cuadros iguales; 3 si se parece a otro visto: la mala lectura, dueño 2026-12-03) | `lectura/etiqueta/sesion-viva.ts` (`VistosCodigos`, `VISTAS_CODIGO_NUEVO`, `VISTAS_PARECIDO`); medido con `npm run medir:lectura` («códigos mal leídos») |
 | Contrato y salida de la IA: `LADO_MAXIMO`, `MAX_FOTOS_GUIA`, `BYTES_MAXIMOS_FOTO` · `GuiaIA`, `EtiquetaIA` (zod) | `lectura/contrato.ts`, `lectura/esquemas.ts` |
 | Claude (`server-only`): modelos, instrucciones, `leerFotos` | `lectura/servidor.ts` → `app/api/lectura/route.ts` |
 | Cloud Vision (`server-only`) | `lectura/vision.ts` → `app/api/texto/route.ts` |

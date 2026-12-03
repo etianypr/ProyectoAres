@@ -190,3 +190,75 @@ test("el teléfono de 8 dígitos («Tel. 1234 5678», el lector le agrega el 9) 
   const of = [{ ...r("O.F. 200000456", 40, 340), numeros: [{ texto: "200000456", confianzas: Array(9).fill(0.3) }] }];
   assert.equal(sinDigitosDudosos(of)[0].texto, "O.F. 200000456");
 });
+
+// ------------------------------------------- etiquetas F04 y F05 de las fotos del dueño (2026-12-03)
+// «La etiqueta 04 y 05 no se leen bien»: en vivo quedaban sin nombre ni teléfono. Datos inventados con
+// la forma que leyó ML Kit de esas fotos.
+
+test("código chico en una etiqueta ancha (formato Dagoway): el recorte no deja fuera DESTINATARIO ni el nombre", () => {
+  // El código mide 240 de ancho y la etiqueta ~700: «DESTINATARIO» y el nombre quedan a 1,2 códigos
+  // del centro, fuera de LADO_ETIQUETA, pero dentro del ancho de la dirección, que sí entra.
+  const codigo = { x: 480, y: 770, ancho: 240, alto: 60 };
+  const renglones = [
+    r("STARKEN", 234, 518, 147, 31),
+    r("O.F. 200.000.456", 506, 627, 153, 22),
+    r("92000022561467200000456001", 481, 830, 239, 21),
+    r("DIRECCION: PASAJE LOS PINOS 1250 BLOCK 2 DEPTO 31, ARICA", 272, 843, 400, 23),
+    r("DESTINATARIO", 271, 930, 84, 15),
+    r("ANA ROJAS VERA", 279, 942, 150, 19),
+    r("(+56) 912345678", 480, 949, 105, 16),
+    r("REMITENTE", 271, 973, 70, 13),
+    r("TIENDA DE PRUEBA SPA", 275, 992, 209, 20),
+    r("(56) 56988887777", 277, 1003, 124, 21),
+    r("CTA.CTE.: 951333", 798, 617, 111, 15),
+  ];
+  const l = leerEtiqueta(textoDeLaEtiqueta(renglones, { codigo }));
+  assert.equal(l.destinatario, "ANA ROJAS VERA");
+  assert.equal(l.telefono, "+56912345678");
+  // Lo que queda a la derecha de todo renglón aceptado (la columna de CTA.CTE.) sigue fuera.
+  assert.doesNotMatch(textoDeLaEtiqueta(renglones, { codigo }), /CTA\.CTE/);
+});
+
+test("el ancho de la etiqueta no se pasa a la caja vecina: lo que entra por el ancho no ensancha más", () => {
+  const codigo = { x: 400, y: 100, ancho: 240, alto: 60 };
+  const renglones = [
+    r("DESTINATARIO: ANA ROJAS", 420, 200, 200, 30),
+    r("Tel 912345678", 420, 240, 200, 30),
+    r("CONTADO", 420, 280, 200, 30),
+    // De la caja de al lado, a la izquierda: fuera del ancho de los renglones de esta.
+    r("DESTINATARIO: PEDRO DIAZ", 0, 200, 300, 30),
+    r("Tel 988887777", 0, 240, 300, 30),
+  ];
+  const texto = textoDeLaEtiqueta(renglones, { codigo });
+  assert.doesNotMatch(texto, /PEDRO|988887777/);
+});
+
+test("palabras clave largas mal leídas por ML Kit (JESTINATARIO, DIRECCKÓN): la clave sale bien y el valor no se toca", async () => {
+  const { conClaveBienEscrita } = await import("@/lib/encomiendas/lectura/etiqueta/claves-mal-leidas");
+  assert.equal(conClaveBienEscrita("JESTINATARIO: ANA ROJAS"), "DESTINATARIO: ANA ROJAS");
+  assert.equal(conClaveBienEscrita("DIRECCKÓN: POBLACION LOS PINOS 2 CALLE 1840"), "DIRECCION: POBLACION LOS PINOS 2 CALLE 1840");
+  assert.equal(conClaveBienEscrita("DBSEAVACIÓN: POR PAGAR"), "OBSERVACION: POR PAGAR");
+  // Lo que no es una clave mal leída queda igual: el valor, una palabra corta, una clave bien escrita.
+  for (const igual of ["ANA ROJAS: JESTINATARIO", "TEL: 912345678", "DESTINATARIO: JESTINATARIO", "MARIANA: 912345678", "REFONO: 912345678"]) {
+    assert.equal(conClaveBienEscrita(igual), igual);
+  }
+  // En la etiqueta temporal (F05) el nombre ahora se lee.
+  const temporal = [
+    r("DIRECCKÓN: POBLACION LOS PINOS 2 CALLE 1840, ARICA", 253, 893, 506, 51),
+    r("JESTINATARIO: ANA ROJAS", 256, 955, 246, 32),
+    r("TELEFONO: 912345678", 445, 969, 181, 29),
+    r("POR PAGAR", 643, 1098, 169, 34),
+    r("Total Monto 0.F.", 643, 1131, 134, 23),
+  ];
+  const l = leerEtiqueta(textoDeLaEtiqueta(temporal));
+  assert.equal(l.destinatario, "ANA ROJAS");
+  assert.equal(l.telefono, "+56912345678");
+  assert.equal(l.porPagar, true);
+});
+
+test("dos columnas con «JESTINATARIO»: la clave se corrige antes de ordenar y no sale el remitente (revisión 2026-12-03)", () => {
+  const cruzado = DOS_COLUMNAS.map((x) => (x.texto === "DESTINATARIO:" ? { ...x, texto: "JESTINATARIO:" } : x));
+  const l = leerEtiqueta(textoDeLaEtiqueta(cruzado));
+  assert.equal(l.destinatario, "ANA ROJAS");
+  assert.equal(l.telefono, "+56912345678");
+});

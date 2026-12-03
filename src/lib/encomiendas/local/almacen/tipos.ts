@@ -22,6 +22,10 @@ export type Pedido = {
   /** Día de trabajo, "YYYY-MM-DD" en hora de Chile. */
   fecha: string;
   nombre: string;
+  /** El conductor corrigió el nombre a mano (✎ en el escáner, el formulario): lo que se lea
+   *  después en la etiqueta no lo pisa (dueño, 2026-12-03: «el nombre igual debería poder
+   *  editarse»). Opcional, como `telefonoAMano`. */
+  nombreAMano?: true;
   telefono: string;
   /** El conductor escribió el teléfono a mano (✎ en el escáner, el formulario, «Cargar guía»): lo
    *  que se lea después en la etiqueta no lo pisa (dueño, 2026-12-01). Opcional: los de antes no

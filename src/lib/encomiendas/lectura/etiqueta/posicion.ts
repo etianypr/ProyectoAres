@@ -15,6 +15,7 @@ import type { CodigoEtiqueta } from "../codigo-barras";
 import { codigosEnLaFoto } from "../codigo-barras";
 import { comparable } from "./normalizar";
 import { CLAVES } from "./formatos";
+import { conClaveBienEscrita } from "./claves-mal-leidas";
 
 export type Caja = { x: number; y: number; ancho: number; alto: number };
 /** `numeros`: las palabras de ≥ 7 dígitos con la confianza de ML Kit en cada carácter (la APK las
@@ -166,11 +167,52 @@ function porColumnas(renglones: RenglonConCaja[]): RenglonConCaja[] {
   return [...antes, ...izquierda, ...derecha, ...despues];
 }
 
+/** La etiqueta mide al menos lo que sus renglones ya aceptados: un código chico en una etiqueta
+ *  ancha (formato Dagoway, F04 de las fotos del dueño, 2026-12-03: la etiqueta mide ~3 códigos de
+ *  ancho) dejaba fuera «DESTINATARIO» y el nombre, a 1,2 códigos del centro, con la dirección del
+ *  renglón de al lado llegando hasta ahí. Entra lo que está en ese ancho y en el largo de la
+ *  etiqueta. Una sola vuelta: lo que entra así no ensancha más (no se pasa a la caja vecina). Un
+ *  renglón con una cabecera que el recorte ya tiene (otro «DESTINATARIO», otro «POR PAGAR») es de
+ *  otra etiqueta y no entra: un renglón corto de la vecina dentro del recorte la ensanchaba hasta
+ *  ella (revisión 2026-12-03). */
+function ensanchar(recorte: RenglonConCaja[], candidatos: RenglonConCaja[], codigo: Caja): RenglonConCaja[] {
+  if (recorte.length === 0) return recorte;
+  const acostado = codigo.alto > codigo.ancho;
+  const largo = acostado ? codigo.alto : codigo.ancho;
+  const c = centro(codigo);
+  const desde = Math.min(...recorte.map((r) => (acostado ? r.y : r.x)));
+  const hasta = Math.max(...recorte.map((r) => (acostado ? r.y + r.alto : r.x + r.ancho)));
+  const cabeceras = (r: RenglonConCaja) => comparable(r.texto).match(CABECERAS) ?? [];
+  const yaTiene = new Set(recorte.flatMap(cabeceras));
+  return candidatos.filter((r) => {
+    if (recorte.includes(r)) return true;
+    const p = centro(r);
+    const alLado = acostado ? p.y : p.x;
+    const haciaLargo = acostado ? p.x - c.x : p.y - c.y;
+    if (!(alLado >= desde && alLado <= hasta && Math.abs(haciaLargo) <= LARGO_ETIQUETA * largo)) return false;
+    return !cabeceras(r).some((k) => yaTiene.has(k));
+  });
+}
+
+/** Las cabeceras que una etiqueta trae una sola vez (ensanchar). */
+const CABECERAS = /DESTINATARIO|REMITENTE|POR PAGAR|CONTADO/g;
+
 /** El texto para `leerEtiqueta`. `codigo`: la caja del código de Starken de esta etiqueta;
- *  `otros`: los demás códigos de Starken del cuadro. */
-export function textoDeLaEtiqueta(renglones: RenglonConCaja[], { codigo, otros = [] }: { codigo?: Caja | null; otros?: Caja[] } = {}): string {
-  if (renglones.length === 0) return "";
-  if (!renglones.every(conCaja)) return renglones.map((r) => r.texto).join("\n");
+ *  `otros`: los demás códigos de Starken del cuadro. Las palabras clave largas leídas con una o dos
+ *  letras mal salen bien escritas (claves-mal-leidas.ts), antes de ordenar: el orden en dos
+ *  columnas busca las cabeceras, y con «JESTINATARIO» dejaba el orden cruzado de ML Kit y salía el
+ *  nombre del remitente (revisión 2026-12-03). */
+export function textoDeLaEtiqueta(renglones: RenglonConCaja[], opciones: { codigo?: Caja | null; otros?: Caja[] } = {}): string {
+  const corregidos = renglones.map((r) => {
+    const texto = conClaveBienEscrita(r.texto);
+    return texto === r.texto ? r : { ...r, texto };
+  });
+  return renglonesDeLaEtiqueta(corregidos, opciones).join("\n");
+}
+
+function renglonesDeLaEtiqueta(renglones: RenglonConCaja[], { codigo, otros = [] }: { codigo?: Caja | null; otros?: Caja[] }): string[] {
+  if (renglones.length === 0) return [];
+  if (!renglones.every(conCaja)) return renglones.map((r) => r.texto);
   let suyos = renglones;
   if (codigo && conCaja(codigo)) {
     // Con otro código en el cuadro, el renglón es de la etiqueta más cercana.
@@ -182,9 +224,7 @@ export function textoDeLaEtiqueta(renglones: RenglonConCaja[], { codigo, otros =
     // es de otra caja y no se usa (2026-12-02: el nombre de la caja de al lado quedaba firme).
     const conAncla = recorte.some((r) => ANCLA.test(comparable(r.texto)));
     const letras = recorte.reduce((n, r) => n + (r.texto.match(/\p{L}/gu)?.length ?? 0), 0);
-    suyos = conAncla || letras >= LETRAS_REVUELTAS ? recorte : delCodigo;
+    suyos = conAncla || letras >= LETRAS_REVUELTAS ? ensanchar(recorte, delCodigo, codigo) : delCodigo;
   }
-  return porColumnas(suyos)
-    .map((r) => r.texto)
-    .join("\n");
+  return porColumnas(suyos).map((r) => r.texto);
 }

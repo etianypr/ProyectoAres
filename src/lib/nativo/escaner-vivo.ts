@@ -94,12 +94,18 @@ export type FlechaViva = { sentido: "arriba" | "abajo"; tipo: "falta" | "hueco";
  *  de 1/30 s por cuadro; `cortaOscura`: además un punto menos de exposición. */
 export type ExposicionViva = "auto" | "corta" | "cortaOscura";
 
+/** Cómo enfoca la cámara al barrer la nómina (ensayo en el V2430, 2026-12-03): «continuo» (el de
+ *  siempre), «video» (continuo más suave), «fijo» (al leerse nítida el lente se queda donde está) y
+ *  «tocar» (enfoca al centro al leerse nítida y se queda). Una APK anterior a la 1.18.0 lo ignora. */
+export type EnfoqueVivo = "continuo" | "video" | "fijo" | "tocar";
+
 /** `codigos: false`: no se buscan códigos de barras en cada cuadro (la nómina no trae).
  *  Una APK anterior a la de la 034 ignora `codigos` y `exposicion`. */
 type OpcionesEscanerVivo = {
   captura?: boolean;
   codigos?: boolean;
   exposicion?: ExposicionViva;
+  enfoque?: EnfoqueVivo;
   /** El visor de «Cargar la guía» (spec 034): la vista previa y la foto en alta, sin leer
    *  cada cuadro (no llega ningún `cuadro`). */
   visor?: boolean;
@@ -156,6 +162,31 @@ export function elegirExposicionDelBarrido(exposicion: ExposicionViva): void {
     globalThis.localStorage?.setItem(CLAVE_EXPOSICION, exposicion);
   } catch {
     // Sin localStorage queda la exposición por defecto.
+  }
+}
+
+const CLAVE_ENFOQUE = "ares.barrido-enfoque";
+const ENFOQUES: EnfoqueVivo[] = ["continuo", "video", "fijo", "tocar"];
+
+/** El enfoque del barrido de la nómina, elegido en Diagnóstico para medirlo. Por defecto «video»
+ *  (2026-12-03, frente al monitor, renglones leídos idénticos por cuadro: video 3,0–5,1, promedio
+ *  4,0; fijo 2,2–7,9 según cuándo congele; continuo 3,2). Con pantallas y el teléfono en la mano
+ *  la distancia cambia todo el tiempo: el continuo de video se ajusta sin saltos (dueño: «por lo
+ *  general se leerán pantallas y habrá mucho movimiento»). */
+export function enfoqueDelBarrido(): EnfoqueVivo {
+  try {
+    const guardado = globalThis.localStorage?.getItem(CLAVE_ENFOQUE) as EnfoqueVivo | null;
+    return guardado && ENFOQUES.includes(guardado) ? guardado : "video";
+  } catch {
+    return "video";
+  }
+}
+
+export function elegirEnfoqueDelBarrido(enfoque: EnfoqueVivo): void {
+  try {
+    globalThis.localStorage?.setItem(CLAVE_ENFOQUE, enfoque);
+  } catch {
+    // Sin localStorage queda el enfoque por defecto.
   }
 }
 

@@ -13,7 +13,7 @@ const SECCIONES: { titulo: string; pasos: string[] }[] = [
   {
     titulo: "Cargar guía",
     pasos: [
-      "«Foto»: el recuadro es la cámara y el botón redondo toma una foto de cada parte de la guía, con un leve traslape entre ellas → «Leer direcciones» (a la derecha del botón) las lee juntas. A la izquierda, «Galería» permite elegir fotos ya tomadas; con fotos, muestra la última y el total, y al tocarla se abren: ✕ quita una. A la derecha, sin fotos, «Pegar» recibe el texto copiado con Google Lens (otro texto pegado se agrega).",
+      "«Foto»: el recuadro es la cámara y el botón redondo toma una foto de cada parte de la guía, con un leve traslape entre ellas → «Leer direcciones» (a la derecha del botón) las lee juntas. A la izquierda, «Galería» permite elegir fotos ya tomadas; con fotos, muestra la última y el total, y al tocarla se abren: ✕ quita una. A la derecha, sin fotos, «Pegar» recibe el texto copiado con Google Lens (otro texto pegado se agrega); «Volver» regresa a la cámara.",
       "«Nóminas físicas» (deslizando sobre el botón redondo, o tocándola): el botón redondo inicia el escaneo de la hoja en el mismo recuadro. Verde con ✓ es una OF leída y arriba aparece lo que falta confirmar; el botón redondo (un cuadrado) es «Terminar» y agrega lo leído, y «Descartar», a su derecha, descarta ese escaneo. Al escanear otra vez, lo ya leído sigue en verde y lo que faltaba confirmar se lee de nuevo.",
       "Abajo, el número grande son los bultos leídos contra el TOTAL BULTOS del pie de la boleta («47 de 52 bultos»; con ✓, se leyó todo). Una flecha ▲ o ▼ sobre la cámara apunta a la OF por confirmar más cercana, más arriba o más abajo en la nómina, con cuántos encargos hay hasta ella. Lo que falta confirmar y no se vuelve a ver en 5 minutos de escaneo deja de estar.",
       "Revisar: las líneas con ⚠ (sin OF, OF mal leída, sin destino o por confirmar) aparecen de a una; el botón del teléfono registra el número y «Llamar»; «Quitar» / «Confirmar»; «Siguiente» pasa a la otra. «Ver las n líneas» muestra todas: tocar una la abre para corregirla → «Crear n pedidos».",
@@ -44,7 +44,7 @@ const SECCIONES: { titulo: string; pasos: string[] }[] = [
       "La misma ruta en sentido inverso (la última parada primero): ⇅ junto a «Ruta propuesta». Otro toque la deja como la propuso ARES.",
       "Cargar vehículo: «Escanear paquete» (el ícono de escanear de arriba aparece con la ruta optimizada) y pasa las etiquetas frente a la cámara: un tono por dato leído y otro cuando la etiqueta queda leída. «Iniciar ruta» muestra la primera parada (con paquetes sin escanear, toca de nuevo «Iniciar de todos modos»); repartiendo, el ícono de escanear de arriba sigue escaneando.",
       "Sin cámara (sin permiso o fuera de la app): «Ingresar OF» con la OF de cada etiqueta.",
-      "Teléfono mal leído: ✎ junto al número lo corrige; la cámara se apaga mientras escribes y vuelve al tocar «Guardar teléfono».",
+      "Teléfono o nombre mal leído: ✎ en su fila lo corrige ahí mismo; la cámara queda en pausa mientras escribes y vuelve al guardar con ✓ (en la fila o en el teclado). Atrás deja el dato como estaba.",
       "Código dañado: ingresa la OF (✕ vuelve a la cámara); cada ingreso agrega un bulto, y «−1 bulto» quita el último. La misma etiqueta escaneada dos veces no se duplica.",
       "Etiqueta con otra dirección: se toca la que vale, la de la etiqueta o la de la guía. La elección queda guardada en el pedido.",
       "Pedido que llega tarde: «Agregar a la ruta».",

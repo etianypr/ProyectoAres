@@ -16,7 +16,7 @@
 import { azar } from "./barrido-sintetico.mjs";
 
 const { textoDeLaEtiqueta, codigosConCaja, sinDigitosDudosos, cajasEnElTexto } = await import("@/lib/encomiendas/lectura/etiqueta/posicion");
-const { pasoDelCuadro, siguienteGiro, soloLoFirme, claveEtiqueta, textoParaGirar, GIRO_INICIAL } = await import("@/lib/encomiendas/lectura/etiqueta/sesion-viva");
+const { pasoDelCuadro, siguienteGiro, soloLoFirme, claveEtiqueta, textoParaGirar, GIRO_INICIAL, VISTOS_INICIAL } = await import("@/lib/encomiendas/lectura/etiqueta/sesion-viva");
 const { resultadoVotos } = await import("@/lib/encomiendas/lectura/etiqueta/votos");
 
 const NOMBRES = ["ANA SOTO", "PEDRO ROJAS", "MARIA GONZALEZ", "LUIS MUNOZ", "CARLA DIAZ", "JUAN TAPIA", "ROSA VERA", "DIEGO CASTRO", "SOFIA PIZARRO", "TOMAS ARAYA"];
@@ -172,11 +172,27 @@ const revuelto = (t) =>
     .map((c) => (/[A-Z]/i.test(c) ? String.fromCharCode(((c.toUpperCase().charCodeAt(0) - 65 + 13) % 26) + 65) : c))
     .join("");
 
+/** El código mal leído (dueño, 2026-12-03: «me decía que no existía una OF inventada, con ciertos
+ *  parecidos a la que se leyó»): 1 o 2 dígitos cambiados en la OF o el bulto. `variante` 0 es la
+ *  mala lectura de siempre de esa caja (un reflejo o el moiré de una pantalla la repiten). */
+function codigoMalLeido(codigo, variante) {
+  const r = azar(Number(codigo.slice(14, 23)) * 31 + variante);
+  const d = codigo.split("");
+  const cambios = r() < 0.6 ? 1 : 2;
+  for (let k = 0; k < cambios; k++) {
+    const pos = 14 + Math.floor(r() * 12);
+    d[pos] = String((Number(d[pos]) + 1 + Math.floor(r() * 9)) % 10);
+  }
+  return d.join("");
+}
+
 /** El paso de la pila por la cámara: por caja, entre 6 y 20 cuadros a la vista; entre una y otra,
  *  a veces cuadros movidos sin nada y a veces las dos cajas en el cuadro. `ruido`: probabilidades
- *  por cuadro. Devuelve funciones que arman cada cuadro según el giro con que se lee el texto. */
+ *  por cuadro (`codigoMal`: el código sale mal leído, solo o junto al bueno; `codigoMalRepite`: es
+ *  la misma mala lectura de esa caja). Devuelve funciones que arman cada cuadro según el giro con
+ *  que se lee el texto. */
 export function pasarPorCamara(cajas, { semilla = 5, msPorCuadro = 160, ruido: r0 = {}, sinCajas = false, alLado = 0 } = {}) {
-  const ruido = { digito: 0.025, letra: 0.01, renglon: 0.08, sinCodigo: 0.15, dosCajas: 0.5, brillo: 0.4, grupos: !sinCajas, ...r0 };
+  const ruido = { digito: 0.025, letra: 0.01, renglon: 0.08, sinCodigo: 0.15, dosCajas: 0.5, brillo: 0.4, grupos: !sinCajas, codigoMal: 0, codigoMalRepite: 0.5, ...r0 };
   const r = azar(semilla);
   const cuadros = [];
   let ms = 0;
@@ -220,8 +236,17 @@ export function pasarPorCamara(cajas, { semilla = 5, msPorCuadro = 160, ruido: r
         if (p.codigo) {
           const cc = { valor: caja.codigo, x: p.dx + CODIGO.x, y: p.dy + CODIGO.y, ancho: CODIGO.ancho, alto: CODIGO.alto };
           if (cc.y >= 0 && cc.y + cc.alto <= 1920) {
-            codigos.push(caja.codigo);
-            cajasCodigos.push(cc);
+            // Sin `codigoMal` no se pide ningún número más: las pilas de siempre no cambian.
+            const mal = ruido.codigoMal > 0 && rr() < ruido.codigoMal ? codigoMalLeido(caja.codigo, rr() < ruido.codigoMalRepite ? 0 : 1 + Math.floor(rr() * 1000)) : null;
+            const tambienElBueno = mal == null || rr() < 0.5;
+            if (tambienElBueno) {
+              codigos.push(caja.codigo);
+              cajasCodigos.push(cc);
+            }
+            if (mal) {
+              codigos.push(mal);
+              cajasCodigos.push({ ...cc, valor: mal });
+            }
           }
         }
         const derecha = (caja.giroCaja ?? (caja.alReves ? 180 : 0)) === giro;
@@ -257,9 +282,20 @@ export function pasarPila(cajas, cuadros, { prepararCuadro = (c) => c, girar = s
   const pedidos = new Map(cajas.map((c) => [c.of, { nombre: "", telefono: "", porPagar: null, montoPorPagar: null }]));
   const leidas = new Set();
   const visto = new Map(); // clave → { primerCuadro, leidaEn }
+  // El primer cuadro en que se vio el código de cada caja: «cuadros a Leída» se cuenta desde ahí y
+  // no desde que se abrió (con la confirmación se abre 1 a 3 cuadros después; revisión 2026-12-03).
+  const primeraVista = new Map();
+  cuadros.forEach((c, n) => {
+    for (const p of c.piezas) {
+      const clave = claveEtiqueta({ of: cajas[p.i].of, bulto: cajas[p.i].bulto });
+      if (p.codigo && !primeraVista.has(clave)) primeraVista.set(clave, n);
+    }
+  });
   let actual = null;
   let giro = GIRO_INICIAL;
   let pendientes = [];
+  let vistos = VISTOS_INICIAL;
+  const malAbiertas = { inventada: 0, otraCaja: 0 };
 
   const guardar = (e, votos = e.votos) => {
     const resultado = votos ? resultadoVotos(votos) : null;
@@ -303,13 +339,23 @@ export function pasarPila(cajas, cuadros, { prepararCuadro = (c) => c, girar = s
           return textoDeLaEtiqueta(c.renglones, { codigo: propio.caja, otros: conCajas.filter((x) => x !== propio).map((x) => x.caja) });
         }
       : undefined;
-    const { paso, conCodigo } = pasoDelCuadro(actual, { codigos: c.codigos, texto, textoDe }, ahora, null, leidas);
-    giro = girar(giro, conCodigo, textoParaGirar(paso, actual, texto, textoDe));
+    const r = pasoDelCuadro(actual, { codigos: c.codigos, texto, textoDe }, ahora, null, leidas, vistos);
+    const { paso, conCodigo } = r;
+    vistos = r.vistos;
+    giro = girar(giro, conCodigo, textoParaGirar(paso, actual, texto, textoDe, r.pendiente));
     if (paso.tipo === "salio" && actual) cerrar(actual, false, n);
     else if (paso.tipo === "nueva") {
+      // Abierta por un código mal leído: ninguna caja a la vista tiene ese código. En la app, si su
+      // OF no está en el día, pausa con «No está en los pedidos de hoy»; si es la de otra caja, le
+      // cuenta un bulto que no se escaneó.
+      const enVista = new Set(cuadro.piezas.map((p) => claveEtiqueta({ of: cajas[p.i].of, bulto: cajas[p.i].bulto })));
+      if (!enVista.has(claveEtiqueta(paso.codigo))) {
+        if (cajas.some((x) => claveEtiqueta({ of: x.of, bulto: x.bulto }) === claveEtiqueta(paso.codigo))) malAbiertas.otraCaja++;
+        else malAbiertas.inventada++;
+      }
       if (actual && !actual.leida) cerrar(actual, false, n);
       const clave = claveEtiqueta(paso.codigo);
-      if (!visto.has(clave)) visto.set(clave, { primerCuadro: n, leidaEn: null });
+      if (!visto.has(clave)) visto.set(clave, { primerCuadro: primeraVista.get(clave) ?? n, leidaEn: null });
       actual = { codigo: paso.codigo, votos: paso.votos, ultimoCodigo: ahora, leida: leidas.has(clave) };
     } else if (paso.tipo === "sumar" && actual) {
       actual.votos = paso.votos;
@@ -328,7 +374,7 @@ export function pasarPila(cajas, cuadros, { prepararCuadro = (c) => c, girar = s
   if (actual && !actual.leida && !actual.aMedias) guardar(actual);
 
   // Cifras.
-  const cifras = { cajas: cajas.length, completas: 0, nunca: 0, cuadrosALeida: [], equivocados: { destinatario: 0, telefono: 0, porPagar: 0, montoPorPagar: 0 }, faltan: { destinatario: 0, telefono: 0, porPagar: 0, montoPorPagar: 0 } };
+  const cifras = { cajas: cajas.length, completas: 0, nunca: 0, malAbiertas, cuadrosALeida: [], equivocados: { destinatario: 0, telefono: 0, porPagar: 0, montoPorPagar: 0 }, faltan: { destinatario: 0, telefono: 0, porPagar: 0, montoPorPagar: 0 } };
   for (const caja of cajas) {
     const v = visto.get(claveEtiqueta({ of: caja.of, bulto: caja.bulto }));
     if (!v) cifras.nunca++;

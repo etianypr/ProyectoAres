@@ -256,7 +256,50 @@ bueno del dueño antes de la siguiente.
   sin copia, `sw.js` responde «Sin conexión» con «Reintentar»; APK 1.18.0); el worker del mapa
   desde la copia (`lib/geo/worker-mapa.ts`: sin conexión no dibujaba ni la línea); `sw.js` no guarda
   redirecciones de Next y un 5xx no tapa la copia; GPS negado en la APK manda a los ajustes de la
-  app. Lo que queda, en `specs/README.md` («Ensayo de robustez»).
+  app. Lo que queda, en `specs/README.md` («Ensayo de robustez»). En la APK, con la cámara en vivo,
+  la sombra que pinta el fondo alrededor del hueco tapaba el título del paso y el selector «Foto de
+  la guía · Nómina física» (en Chrome no hay hueco y se veían): van en una capa por encima.
+  Escribiendo en la tarjeta de «Casi listo», «Siguientes» se esconde (con el teclado abierto tapaba
+  el campo; `_hooks/use-escribiendo.ts`). Enfoque (APK 1.18.0): la nómina tiene cuatro modos en
+  Diagnóstico (continuo, video, fijo, al centro). Por defecto «video» (CONTINUOUS_VIDEO): medido
+  frente al monitor con el texto conocido, 3,0–5,1 renglones idénticos por cuadro (promedio 4,0);
+  «fijo» llega a 7,9 pero cae a 2,2 si congela en mal momento, y con pantallas y el teléfono en la
+  mano la distancia cambia todo el tiempo (dueño, 03-12). «Fijo» quedó: continuo de video, congela
+  a la distancia medida del lente (no en AUTO: el V2430 lo movía a reposo) cuando el cuadro lee casi
+  tanto como el mejor reciente, y suelta si la lectura cae. Cada cuadro trae `focoFijo`. «Al centro» (enfocar con disparo y quedarse) dejaba todo borroso. En la etiqueta el
+  reenfoque se espacia 2,5 → 5 → 10 s mientras no lee nada. Con la cámara en «Cargar guía» arriba
+  de la hoja se ve el mapa (`camara-mapa`), y escaneando la nómina sale el selector de modo.
+  «Pega el texto de la guía» lleva «Volver» (y atrás de Android) a la cámara (dueño, 03-12: el borrador
+  guarda el paso y la ventana se abría ahí sin salida; tocar «Fotos», el paso actual, no hacía nada).
+  El nombre se corrige con ✎ en el escáner, como el teléfono (dueño, 03-12: «el nombre igual debería
+  poder editarse»): `Pedido.nombreAMano` (opcional, sin versión de base), ninguna lectura lo pisa;
+  también al cambiarlo en el formulario. La lista de C10 pasó a ser la tarjeta del escáner, leyendo
+  y leída (dueño, 03-12: «que la pantalla de edición sea la principal, no se carga otra página y
+  ganamos en diseño»; maqueta elegida): cabecera con el cuadrado, «PARADA · DE N», OF y ficha; filas
+  Destinatario, Teléfono, Pago y Bultos; ✎ en la fila del nombre o del teléfono la edita ahí mismo
+  y se vuelve ✓ (guardar; también el ✓ del teclado; atrás la suelta). Nada se esconde ni se mueve
+  (dueño, 03-12: «la edición debería hacerse en la misma»): el recuadro queda con «Cámara en pausa»
+  (con el teclado y la cámara viva ARES se traba) y, si no cabe, la tarjeta se desplaza. Reemplaza
+  C2 (blanco) y C3.
+  Escáner (dueño, 03-12, con las fotos de prueba): «se encontró la OF pero luego me decía que no
+  existía una OF inventada»: un solo cuadro con el código mal leído abría otra caja. Ahora una caja
+  nueva se abre con su código igual en 2 cuadros, 3 si se parece a otro visto hace poco (su texto
+  vota mientras tanto); simulado con 1 de cada 20 cuadros mal leídos: 349 OF inventadas → 0, el
+  resto igual. F04 (Dagoway, código chico en etiqueta ancha) y F05 (ML Kit lee «JESTINATARIO») no
+  sacaban nombre ni teléfono: el recorte mide al menos el ancho de los renglones aceptados y las
+  claves largas con 1–2 letras mal se reconocen (`claves-mal-leidas.ts`). Falta probarlo con la
+  cámara frente a las fotos.
+  Robustez (dueño, 03-12: «itera para que todos los cambios queden lo más robustos posible», tres
+  revisores): la clave mal leída se corrige antes de ordenar las dos columnas (salía el remitente);
+  la mala lectura que se confirma no junta votos del texto de otra caja vista; el cuadro con un
+  código sin confirmar no vota por la caja en curso; la caja nueva se abre al confirmarse si se vio
+  sin la en curso; el giro se decide con la caja que espera; `ensanchar` no mete otra cabecera; la
+  cuenta se reinicia al prender la cámara. Simulador: igual o mejor en todo frente a `30e595f`.
+  En Android, el enfoque de la nómina ya no queda pegado a la cámara para las etiquetas
+  (`clearCaptureRequestOptions`). Tarjeta: un toque al ✎ que cae en el ✓ no guarda; lo corregido se
+  ve también cuando el pedido vuelve en otra lectura; la hoja se achica con el teclado; el nombre sin
+  autocorrector. Cargar guía: el texto pegado cuenta al cerrar en cualquier paso, «Volver» prende el
+  visor con el teclado ya abajo y «Siguientes» vuelve al bajar el teclado con atrás.
 
 ## Falta
 - P10: el tramo abandonado en gris punteado (pide partir `pantalla.tsx`, que está en 400 líneas).

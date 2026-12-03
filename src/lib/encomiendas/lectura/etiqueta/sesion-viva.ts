@@ -72,6 +72,44 @@ export type Paso =
  *  hace falta la OF exacta (ver `pasoDelCuadro`). */
 export const DIGITOS_OTRA_CAJA = 2;
 
+/** Cuadros con el mismo código antes de abrir una caja que se parece a otra vista hace poco (la en
+ *  curso u otra a la vista: OF y bulto a ≤ DIGITOS_PARECIDO dígitos). Con uno bastaba, y un cuadro
+ *  con el código mal leído abría una OF inventada: «No está en los pedidos de hoy» con la etiqueta
+ *  ya leída a la vista (dueño, 2026-12-03: «esto no debería pasar porque de primera se leyó una
+ *  OF»). La caja vecina de verdad se lee igual en todos sus cuadros; una mala lectura, no. Un
+ *  código bien distinto abre al tiro. Mientras se confirma, su texto ya vota. */
+export const VISTAS_PARECIDO = 3;
+/** Cuadros con el mismo código antes de abrir cualquier caja nueva: la mala lectura que llega antes
+ *  que el código bueno de su caja no se parece a nada visto todavía. */
+export const VISTAS_CODIGO_NUEVO = 2;
+/** Hasta cuántos dígitos distintos (OF y bulto juntos) un código se parece a otro. */
+export const DIGITOS_PARECIDO = 2;
+
+/** Cada código que no es el de la caja en curso (por claveEtiqueta): cuántas veces se vio, cuándo
+ *  la última (reloj de la cámara) y lo que su texto lleva votado. Lo lleva quien llama, cuadro a
+ *  cuadro; sin verlo SALIDA_MS, se olvida. */
+export type VistosCodigos = ReadonlyMap<string, VistoCodigo>;
+type VistoCodigo = {
+  codigo: CodigoEtiqueta;
+  vistas: number;
+  ultimo: number;
+  votos: Votos | null;
+  /** Se vio en un cuadro sin el código de la caja en curso (ver `pasoDelCuadro`). */
+  sola: boolean;
+  /** Ya tomó el turno una vez al confirmarse. */
+  turno?: boolean;
+};
+export const VISTOS_INICIAL: VistosCodigos = new Map();
+
+const comoTexto = (c: CodigoEtiqueta) => `${c.of.padStart(9, "0")}${String(c.bulto ?? 0).padStart(3, "0")}`;
+
+/** ¿Un código que puede ser la mala lectura del otro? Sin bulto (la OF escrita a mano), solo la
+ *  OF: un bulto «000» contra «001» sumaba un dígito de diferencia (revisión 2026-12-03). */
+export function codigoParecido(c: CodigoEtiqueta, de: CodigoEtiqueta): boolean {
+  if (c.bulto == null || de.bulto == null) return distancia(c.of.padStart(9, "0"), de.of.padStart(9, "0")) <= DIGITOS_PARECIDO;
+  return distancia(comoTexto(c), comoTexto(de)) <= DIGITOS_PARECIDO;
+}
+
 /** ¿El texto del cuadro es de otra caja que la del código? Así el nombre y el teléfono de la
  *  etiqueta vecina no quedan en este pedido (dueño, 2026-12-01). Sin OF impresa, cuenta. */
 export function textoDeOtraCaja(lectura: LecturaEtiqueta | null, of: string): boolean {
@@ -99,35 +137,28 @@ export function ofEscritaVigente(actual: { codigo: CodigoEtiqueta; escrita?: boo
 /** Qué hacer con un cuadro. `ofAMano`: la OF escrita (código dañado); un cuadro cuyo texto
  *  la trae impresa cuenta como su código. `yaLeidas`: las cajas ya completas (claveEtiqueta),
  *  que no le quitan el turno a una nueva. `cuadro.textoDe`: el texto de la etiqueta de un código
- *  según dónde está cada renglón (posicion.ts, APK 1.17.0); sin él, el texto del cuadro entero. */
+ *  según dónde está cada renglón (posicion.ts, APK 1.17.0); sin él, el texto del cuadro entero.
+ *  `vistos`: lo que devolvió el cuadro anterior (VISTOS_INICIAL al prender la cámara), para abrir
+ *  una caja solo con su código confirmado (VISTAS_CODIGO_NUEVO, VISTAS_PARECIDO). Sin él, el código
+ *  abre su caja al primer cuadro: las pruebas de un cuadro suelto. El escáner siempre lo lleva. */
 export function pasoDelCuadro(
   actual: EtiquetaEnCurso | null,
   cuadro: { codigos: string[]; texto: string; textoDe?: (codigo: CodigoEtiqueta) => string | null },
   ahora: number,
   ofAMano: string | null = null,
   yaLeidas: ReadonlySet<string> = new Set(),
-): { paso: Paso; lectura: LecturaEtiqueta | null; conCodigo: boolean } {
-  const enCuadro = codigosEnLaFoto(cuadro.codigos);
-  const ofs = new Set(enCuadro.map((c) => c.of));
-  // Con dos códigos distintos y sin saber dónde está cada renglón, el texto no se sabe de cuál es.
-  const lectura = cuadro.texto.trim() && ofs.size <= 1 && deEtiqueta(cuadro.texto) ? leerEtiqueta(cuadro.texto) : null;
-  const manual = ofAMano && lectura?.ofImpresa === ofAMano ? { of: ofAMano, bulto: null } : null;
+  vistos?: VistosCodigos,
+): { paso: Paso; lectura: LecturaEtiqueta | null; conCodigo: boolean; vistos: VistosCodigos; pendiente: CodigoEtiqueta | null } {
+  const todos = codigosEnLaFoto(cuadro.codigos);
   // La OF escrita a mano (sin bulto) vale por su caja, pero un código de esa OF con su bulto es
   // una caja que se cuenta (dueño, 2026-12-01: «debería contarse si es que se lee esa OF en un
   // bulto»; antes la caja hermana se tomaba por la escrita y nunca sumaba).
   const esLaActual = (c: CodigoEtiqueta) => actual != null && mismaEtiqueta(c, actual.codigo) && !(actual.codigo.bulto == null && c.bulto != null);
-  const deLaActual = enCuadro.find(esLaActual);
-  // La en curso ya completa no tapa a otra caja del cuadro que todavía no se lee.
-  const otra = actual?.leida ? enCuadro.find((c) => !esLaActual(c) && !yaLeidas.has(claveEtiqueta(c))) : undefined;
-  // Con una caja a medio leer, un cuadro con solo cajas ya leídas no le quita el turno: su código
-  // falló un cuadro y la ya leída seguía a la vista, y la que se leía se cerraba a medias y volvía
-  // a empezar sin votos (medido con pruebas/etiqueta-sintetica.mjs, 2026-12-01). Ese texto puede
-  // ser de la ya leída: no vota.
-  const soloYaLeidas = actual != null && !actual.leida && !actual.aMedias && !deLaActual && enCuadro.length > 0 && enCuadro.every((c) => yaLeidas.has(claveEtiqueta(c)));
-  const codigo = soloYaLeidas ? null : (otra ?? deLaActual ?? enCuadro[0] ?? manual);
-  const conCodigo = enCuadro.length > 0;
-  const nada = { paso: { tipo: "nada" } as Paso, lectura, conCodigo };
-  if (soloYaLeidas) return ahora - actual.ultimoCodigo > SALIDA_MS ? { paso: { tipo: "salio" }, lectura, conCodigo } : nada;
+  // Con dos códigos distintos (también uno mal leído) y sin saber dónde está cada renglón, el texto
+  // no se sabe de cuál es.
+  const ofs = new Set(todos.map((c) => c.of));
+  const lectura = cuadro.texto.trim() && ofs.size <= 1 && deEtiqueta(cuadro.texto) ? leerEtiqueta(cuadro.texto) : null;
+  const manual = ofAMano && lectura?.ofImpresa === ofAMano ? { of: ofAMano, bulto: null } : null;
   /** Lo que el texto aporta a la caja de ese código: el de su etiqueta si se sabe dónde está, y
    *  nada si es de otra caja. */
   const textoPara = (c: CodigoEtiqueta) => {
@@ -141,22 +172,82 @@ export function pasoDelCuadro(
     if (suyo == null && l && l.ofImpresa !== c.of) return null;
     return textoDeOtraCaja(l, c.of) ? null : l;
   };
+  // Cada código que no es el de la caja en curso se cuenta, con lo que vota su texto. El texto que
+  // trae impresa la OF exacta de otro código visto (la caja en curso, otro del cuadro) es de esa
+  // caja: una mala lectura repetida con la OF de otra caja del día juntaba votos del texto de la caja
+  // de debajo y, al confirmarse, le dejaba su nombre y teléfono (revisión 2026-12-03).
+  const anteriores = vistos ?? VISTOS_INICIAL;
+  const ofsVistas = new Set([...(actual ? [actual.codigo.of] : []), ...[...anteriores.values()].map((v) => v.codigo.of), ...todos.map((c) => c.of)]);
+  const conLaActual = todos.some(esLaActual);
+  const cuenta = new Map([...anteriores].filter(([, v]) => ahora - v.ultimo <= SALIDA_MS));
+  for (const c of todos) {
+    if (esLaActual(c)) continue;
+    const clave = claveEtiqueta(c);
+    const antes = cuenta.get(clave);
+    const l = textoPara(c);
+    const deOtra = l?.ofImpresa != null && l.ofImpresa !== c.of && ofsVistas.has(l.ofImpresa);
+    const votos = yaLeidas.has(clave) ? null : sumarCuadro(antes?.votos ?? null, c, deOtra ? null : l);
+    cuenta.set(clave, { codigo: c, vistas: (antes?.vistas ?? 0) + 1, ultimo: ahora, votos, sola: Boolean(antes?.sola) || !conLaActual, turno: antes?.turno });
+  }
+  // El que se parece a otro visto hace poco (el de la caja en curso u otro a la vista), hasta verse
+  // igual VISTAS_PARECIDO veces, puede ser una mala lectura: el cuadro sigue como si no estuviera.
+  const recientes = [...(actual ? [actual.codigo] : []), ...[...cuenta.values()].map((v) => v.codigo)];
+  const necesarias = (c: CodigoEtiqueta) =>
+    recientes.some((r) => claveEtiqueta(r) !== claveEtiqueta(c) && codigoParecido(c, r)) ? VISTAS_PARECIDO : VISTAS_CODIGO_NUEVO;
+  const confirmado = (c: CodigoEtiqueta) => {
+    const clave = claveEtiqueta(c);
+    if (!vistos || esLaActual(c) || yaLeidas.has(clave)) return true;
+    return (cuenta.get(clave)?.vistas ?? 0) >= necesarias(c);
+  };
+  const enCuadro = todos.filter(confirmado);
+  const deLaActual = enCuadro.find(esLaActual);
+  // La en curso ya completa no tapa a otra caja del cuadro que todavía no se lee.
+  const otra = actual?.leida ? enCuadro.find((c) => !esLaActual(c) && !yaLeidas.has(claveEtiqueta(c))) : undefined;
+  // Antes, la caja nueva se abría en el cuadro en que salía sin la en curso; ahora ese cuadro llega
+  // antes de confirmarse, y con las dos a la vista la en curso se quedaba con el turno y la nueva no
+  // se abría nunca (revisión 2026-12-03). Se abre una vez, al confirmarse, si se vio sin la en curso.
+  const recien =
+    vistos && actual && !actual.leida
+      ? enCuadro.find((c) => {
+          const v = cuenta.get(claveEtiqueta(c));
+          return !esLaActual(c) && !yaLeidas.has(claveEtiqueta(c)) && v?.sola && !v.turno;
+        })
+      : undefined;
+  const vistoRecien = recien ? cuenta.get(claveEtiqueta(recien)) : undefined;
+  if (recien && vistoRecien) cuenta.set(claveEtiqueta(recien), { ...vistoRecien, turno: true });
+  // La caja que espera confirmarse: con la en curso ya leída, el giro del texto se decide con la suya.
+  const pendiente = todos.find((c) => !esLaActual(c) && !yaLeidas.has(claveEtiqueta(c)) && !enCuadro.includes(c)) ?? null;
+  // Con una caja a medio leer, un cuadro con solo cajas ya leídas no le quita el turno: su código
+  // falló un cuadro y la ya leída seguía a la vista, y la que se leía se cerraba a medias y volvía
+  // a empezar sin votos (medido con pruebas/etiqueta-sintetica.mjs, 2026-12-01). Ese texto puede
+  // ser de la ya leída: no vota.
+  const soloYaLeidas = actual != null && !actual.leida && !actual.aMedias && !deLaActual && enCuadro.length > 0 && enCuadro.every((c) => yaLeidas.has(claveEtiqueta(c)));
+  const codigo = soloYaLeidas ? null : (otra ?? recien ?? deLaActual ?? enCuadro[0] ?? manual);
+  // Con un código mal leído también hay una etiqueta a la vista (el giro del texto se decide igual).
+  const conCodigo = todos.length > 0;
+  const salida = (paso: Paso) => ({ paso, lectura, conCodigo, vistos: cuenta as VistosCodigos, pendiente });
+  const nada = salida({ tipo: "nada" });
+  if (soloYaLeidas) return ahora - actual.ultimoCodigo > SALIDA_MS ? salida({ tipo: "salio" }) : nada;
 
   if (!codigo) {
     if (!actual || actual.leida || actual.aMedias) return nada;
     if (ahora - actual.ultimoCodigo < CONTINUIDAD_MS) {
       // Sin código en el cuadro, el texto puede ser de la caja siguiente que ya entró: vota solo con
-      // la OF exacta impresa (dueño, 2026-12-02).
-      return { paso: { tipo: "sumar", votos: sumarCuadro(actual.votos, actual.codigo, lectura?.ofImpresa === actual.codigo.of ? lectura : null), conCodigo: false, listo: false }, lectura, conCodigo };
+      // la OF exacta impresa (dueño, 2026-12-02), y no si hay un código sin confirmar: es la caja que
+      // entra, con la OF de la que sale todavía a la vista (revisión 2026-12-03).
+      const suyo = lectura?.ofImpresa === actual.codigo.of && todos.length === 0 ? lectura : null;
+      return salida({ tipo: "sumar", votos: sumarCuadro(actual.votos, actual.codigo, suyo), conCodigo: false, listo: false });
     }
-    return ahora - actual.ultimoCodigo > SALIDA_MS ? { paso: { tipo: "salio" }, lectura, conCodigo } : nada;
+    return ahora - actual.ultimoCodigo > SALIDA_MS ? salida({ tipo: "salio" }) : nada;
   }
   if (!actual || !esLaActual(codigo)) {
-    return { paso: { tipo: "nueva", codigo, votos: sumarCuadro(null, codigo, textoPara(codigo)) }, lectura, conCodigo };
+    // Con lo que su texto votó mientras se confirmaba.
+    const votos = cuenta.get(claveEtiqueta(codigo))?.votos ?? sumarCuadro(null, codigo, textoPara(codigo));
+    return salida({ tipo: "nueva", codigo, votos });
   }
   const votos = sumarCuadro(actual.votos, codigo, textoPara(codigo));
   const listo = !actual.leida && votos !== null && resultadoVotos(votos).listo;
-  return { paso: { tipo: "sumar", votos, conCodigo: true, listo }, lectura, conCodigo };
+  return salida({ tipo: "sumar", votos, conCodigo: true, listo });
 }
 
 /** Solo lo firme va al pedido: lo visto una vez o empatado queda sin leer. */
@@ -228,8 +319,11 @@ export function textoParaGirar(
   actual: EtiquetaEnCurso | null,
   texto: string,
   textoDe?: (codigo: CodigoEtiqueta) => string | null,
+  /** La caja que espera confirmarse (`pasoDelCuadro`): con la en curso ya leída, manda la suya. Si
+   *  no, una caja nueva al revés perdía sus primeros cuadros con el giro de la anterior. */
+  pendiente: CodigoEtiqueta | null = null,
 ): string {
-  const codigo = paso.tipo === "nueva" ? paso.codigo : actual?.codigo;
+  const codigo = paso.tipo === "nueva" ? paso.codigo : actual?.leida && pendiente ? pendiente : actual?.codigo;
   const suyo = codigo && textoDe ? textoDe(codigo) : null;
   return suyo ?? texto;
 }

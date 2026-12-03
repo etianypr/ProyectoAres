@@ -31,7 +31,7 @@ const p90 = (xs) => (xs.length ? [...xs].sort((a, b) => a - b)[Math.floor(xs.len
 const pct = (a, b) => `${((100 * a) / Math.max(1, b)).toFixed(1)} %`;
 
 export function medirEtiquetas(n = corridas, opciones = {}) {
-  const total = { cajas: 0, completas: 0, nunca: 0, cuadros: [], equivocados: {}, faltan: {} };
+  const total = { cajas: 0, completas: 0, nunca: 0, cuadros: [], equivocados: {}, faltan: {}, malAbiertas: { inventada: 0, otraCaja: 0 } };
   const guardado = [];
   for (let k = 0; k < n; k++) {
     const pila = pilaInventada(40, 100 + k, opciones.pila);
@@ -40,6 +40,8 @@ export function medirEtiquetas(n = corridas, opciones = {}) {
     total.cajas += cifras.cajas;
     total.completas += cifras.completas;
     total.nunca += cifras.nunca;
+    total.malAbiertas.inventada += cifras.malAbiertas.inventada;
+    total.malAbiertas.otraCaja += cifras.malAbiertas.otraCaja;
     total.cuadros.push(...cifras.cuadrosALeida);
     for (const [c, v] of Object.entries(cifras.equivocados)) total.equivocados[c] = (total.equivocados[c] ?? 0) + v;
     for (const [c, v] of Object.entries(cifras.faltan)) total.faltan[c] = (total.faltan[c] ?? 0) + v;
@@ -57,6 +59,10 @@ export const ESCENARIOS = {
   // Cajas de costado y la anterior todavía a la vista al lado.
   "pila revuelta": { pila: { costado: 0.12 }, camara: { alLado: 0.4 } },
   "pila revuelta, APK 1.16": { pila: { costado: 0.12 }, camara: { alLado: 0.4, sinCajas: true } },
+  // El código mal leído en 1 de cada 20 cuadros (o 1 de cada 7), la mitad de las veces la misma
+  // mala lectura de esa caja (dueño, 2026-12-03: una OF inventada parecida a la leída).
+  "códigos mal leídos": { camara: { ruido: { codigoMal: 0.05 } } },
+  "códigos muy mal leídos": { camara: { ruido: { codigoMal: 0.15 } } },
 };
 
 function informeEtiquetas(nombre, opciones) {
@@ -67,6 +73,7 @@ function informeEtiquetas(nombre, opciones) {
   console.log(`\nEtiquetas, ${nombre} · ${corridas} pilas de 40 cajas (${m.cajas} cajas) · ${ms.toFixed(0)} ms · hash ${m.hash}`);
   console.log(`  equivocados   ${eq}  (${Object.entries(m.equivocados).map(([c, v]) => `${c} ${v}`).join(", ")})`);
   console.log(`  completas     ${m.completas} de ${m.cajas} (${pct(m.completas, m.cajas)}) · nunca abiertas ${m.nunca}`);
+  console.log(`  abiertas por un código mal leído  ${m.malAbiertas.inventada} con una OF inventada · ${m.malAbiertas.otraCaja} con la de otra caja`);
   console.log(`  cuadros a «Leída»  mediana ${mediana(m.cuadros)} · p90 ${p90(m.cuadros)}`);
   console.log(`  sin guardar   ${Object.entries(m.faltan).map(([c, v]) => `${c} ${v}`).join(", ")}`);
 }

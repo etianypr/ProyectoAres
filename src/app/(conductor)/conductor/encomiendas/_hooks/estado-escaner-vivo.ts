@@ -13,10 +13,13 @@ export type EstadoVivo =
   | { tipo: "buscando" }
   // conDato: quedó algún dato firme; escrita: la OF se escribió a mano (spec 033:
   // sin dato firme no dice «Leída»).
-  // telefonoAMano: corregido con ✎; se ve el del pedido, no lo que se va leyendo.
-  | { tipo: "etiqueta"; r: ResultadoEscaneo; votos: ResultadoVotos | null; leida: boolean; conDato: boolean; escrita: boolean; telefonoAMano: boolean }
+  // telefonoAMano, nombreAMano: corregidos con ✎; se ve el del pedido, no lo que se va leyendo.
+  | { tipo: "etiqueta"; r: ResultadoEscaneo; votos: ResultadoVotos | null; leida: boolean; conDato: boolean; escrita: boolean; telefonoAMano: boolean; nombreAMano: boolean }
   | { tipo: "noEsta"; of: string; votos: ResultadoVotos | null; leida: boolean }
   | { tipo: "otraDireccion"; r: ResultadoEscaneo; direccion: string; votos: ResultadoVotos | null };
+
+/** Lo que se corrige a mano con ✎ en el escáner (el teléfono, dueño 2026-11-26; el nombre, 2026-12-03). */
+export type DatoAMano = "telefono" | "nombre";
 
 export type EnCurso = EtiquetaEnCurso & {
   r: ResultadoEscaneo | null;
@@ -32,8 +35,9 @@ export type EnCurso = EtiquetaEnCurso & {
   /** Su OF no está en el día: se lee igual y lo leído espera a «Agregar como pedido». */
   fuera?: boolean;
   foto?: Foto;
-  /** El teléfono se corrigió con ✎: lo que se lea después no lo pisa. */
+  /** El teléfono o el nombre se corrigieron con ✎: lo que se lea después no los pisa. */
   telefonoAMano?: boolean;
+  nombreAMano?: boolean;
 };
 
 /** La pausa más larga entre cuadros mientras la etiqueta estuvo en cámara, una vez. */

@@ -15,12 +15,13 @@
 
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { CameraOff, Flashlight, FlashlightOff, Loader2, PackageCheck, PackagePlus, Pencil, X } from "lucide-react";
+import { CameraOff, Flashlight, FlashlightOff, Loader2, PackageCheck, PackagePlus, X } from "lucide-react";
 import { Campo } from "@/components/ui/campo";
 import { cn } from "@/lib/comun/utils";
 import { normalizarTelefono } from "@/lib/comun/telefono";
 import { leerCodigoEtiqueta } from "@/lib/encomiendas/lectura/codigo-barras";
 import { formatoOf } from "@/lib/encomiendas/paquete";
+import type { DatoAMano } from "../_hooks/estado-escaner-vivo";
 import { soloLaOf, type EtiquetaParaPedido } from "../_hooks/guardar-etiqueta-viva";
 import { textoOtraParada } from "../_hooks/otra-parada";
 import { useAtrasPropio } from "../_hooks/use-atras-propio";
@@ -28,7 +29,7 @@ import { useEscanerVivo } from "../_hooks/use-escaner-vivo";
 import { fichaEsperado, type PaqueteEsperado } from "./aviso-otra-parada";
 import { BOTON_ICONO, BOTON_MARCA, BOTON_PRINCIPAL, BOTON_TEXTO, CHICO } from "./botones";
 import { ElegirDireccion } from "./elegir-direccion";
-import { EtiquetaViva, NoEstaViva, TelefonoVivo } from "./panel-vivo";
+import { EtiquetaViva, NoEstaViva } from "./panel-vivo";
 
 /** Lo mínimo que se ve el aviso de «Agregar como pedido» al volver al escáner. */
 const MS_AVISO_FIJO = 4000;
@@ -55,14 +56,13 @@ export function EscanerVivo({
 }) {
   const [escribiendo, setEscribiendo] = useState(false);
   const [agregando, setAgregando] = useState(false);
-  /** ✎ del teléfono: lo que se va escribiendo (null: sin corregir). */
-  const [telefonoEscrito, setTelefonoEscrito] = useState<string | null>(null);
-  const [errorTelefono, setErrorTelefono] = useState<string | null>(null);
-  const campoTelefono = useRef<HTMLInputElement>(null);
-  /** El pedido de la tarjeta en que se tocó ✎ (la etiqueta en curso puede cambiar mientras). */
-  const [telefonoDe, setTelefonoDe] = useState<string | null>(null);
-  const corrigiendo = telefonoEscrito !== null;
-  const { estado, camara, enVivo, sinCamara, linterna, alternarLinterna, seguir, oferta, avisoDireccion, quitarUno, escribir, paraPedido, corregirTelefono } =
+  /** ✎ del teléfono o del nombre: qué dato, de qué pedido (el de la tarjeta en que se tocó; la
+   *  etiqueta en curso puede cambiar mientras) y lo que se va escribiendo. null: sin corregir. */
+  const [correccion, setCorreccion] = useState<{ dato: DatoAMano; de: string; valor: string } | null>(null);
+  const [errorCorreccion, setErrorCorreccion] = useState<string | null>(null);
+  const campoCorreccion = useRef<HTMLInputElement>(null);
+  const corrigiendo = correccion !== null;
+  const { estado, camara, enVivo, sinCamara, linterna, alternarLinterna, seguir, oferta, avisoDireccion, quitarUno, escribir, paraPedido, corregirDato } =
     useEscanerVivo({
       fecha,
       onCambio,
@@ -115,34 +115,44 @@ export function EscanerVivo({
   }
   useAtrasPropio(escribiendo, dejarDeEscribir);
 
-  // ✎ del teléfono (dueño, 2026-11-26: «la lectura de teléfono es dudosa»). El teclado sube
-  // recién con la cámara apagada, como al ingresar la OF.
+  // ✎ del teléfono (dueño, 2026-11-26: «la lectura de teléfono es dudosa») y del nombre (dueño,
+  // 2026-12-03). El teclado sube recién con la cámara apagada, como al ingresar la OF.
   useEffect(() => {
-    if (corrigiendo && !enVivo) campoTelefono.current?.focus();
+    if (corrigiendo && !enVivo) campoCorreccion.current?.focus();
   }, [corrigiendo, enVivo]);
   function dejarDeCorregir() {
-    campoTelefono.current?.blur();
-    setErrorTelefono(null);
-    setTelefonoEscrito(null);
+    campoCorreccion.current?.blur();
+    setErrorCorreccion(null);
+    setCorreccion(null);
   }
   useAtrasPropio(corrigiendo, dejarDeCorregir);
-  function corregir(actual: string | null, pedidoId: string) {
-    setTelefonoDe(pedidoId);
+  function corregir(dato: DatoAMano, actual: string | null, pedidoId: string) {
+    // Un error de una corrección anterior soltada a medio guardar no se arrastra a esta.
+    setErrorCorreccion(null);
+    if (dato === "nombre") return setCorreccion({ dato, de: pedidoId, valor: actual ?? "" });
     const t = normalizarTelefono(actual);
     // El +56 9 va fijo al lado del campo (C10): se escribe solo el resto, como en Nuevo pedido.
-    setTelefonoEscrito(t.ok ? t.telefono.legible.replace(/^\+56\s*9\s*/, "") : (actual ?? ""));
+    setCorreccion({ dato, de: pedidoId, valor: t.ok ? t.telefono.legible.replace(/^\+56\s*9\s*/, "") : (actual ?? "") });
   }
-  async function guardarTelefono() {
-    const t = normalizarTelefono(telefonoEscrito);
-    if (!t.ok) return setErrorTelefono(t.motivo);
-    if (!telefonoDe || !(await corregirTelefono(t.telefono.e164, telefonoDe))) return setErrorTelefono("No se pudo guardar. Vuelve a intentarlo.");
+  async function guardarCorreccion() {
+    if (!correccion) return;
+    let valor = correccion.valor.trim();
+    if (correccion.dato === "telefono") {
+      const t = normalizarTelefono(valor);
+      if (!t.ok) return setErrorCorreccion(t.motivo);
+      valor = t.telefono.e164;
+    }
+    if (!valor) return;
+    if (!(await corregirDato(correccion.dato, valor, correccion.de))) return setErrorCorreccion("No se pudo guardar. Vuelve a intentarlo.");
     dejarDeCorregir();
   }
-  const botonCorregir = (actual: string | null, pedidoId: string) => (
-    <button type="button" onClick={() => corregir(actual, pedidoId)} aria-label="Corregir teléfono" className={cn("-mr-2 h-10 w-10", BOTON_ICONO)}>
-      <Pencil className="h-4 w-4 text-brand" />
-    </button>
-  );
+  // Se edita en la tarjeta de la etiqueta (panel-vivo.tsx): si a la vista queda otra cosa (otra
+  // caja, la oferta de otra dirección), la edición se suelta. Ajuste al dibujar, sin efecto.
+  const editandoEsta = estado.tipo === "etiqueta" && estado.r.pedido.id === correccion?.de;
+  if (correccion && !editandoEsta) {
+    setCorreccion(null);
+    setErrorCorreccion(null);
+  }
 
   function buscar() {
     if (!escribir(codigoEscrito)) {
@@ -169,13 +179,12 @@ export function EscanerVivo({
   if (typeof document === "undefined") return null;
 
   const tecleando = escribiendo || corrigiendo;
-  // Lo leído, lo que no está en el día y el teléfono a mano van sobre crema con su cabecera
-  // blanca (C3, C4, C10); lo que se está leyendo, la otra parada y los avisos, en blanco.
+  // La etiqueta (leyéndose, leída o editándose) y lo que no está en el día van sobre crema con su cabecera
+  // blanca (C3, C4, C10); la otra parada y los avisos, en blanco.
   const crema =
     corrigiendo ||
     (!escribiendo &&
-      (estado.tipo === "noEsta" || (estado.tipo === "etiqueta" && (estado.leida || sinCamara) && !textoOtraParada(esperado, estado.r))));
-  const etiquetaDelTelefono = estado.tipo === "etiqueta" && estado.r.pedido.id === telefonoDe ? estado : null;
+      (estado.tipo === "noEsta" || (estado.tipo === "etiqueta" && !textoOtraParada(esperado, estado.r))));
 
   return createPortal(
     // Sin cámara la página de atrás vuelve a verse (camara-viva sale): fondo oscuro, como C9,
@@ -211,21 +220,35 @@ export function EscanerVivo({
         </button>
       </div>
 
-      <div className="flex flex-1 items-center justify-center p-6">
-        {tecleando ? null : sinCamara ? (
+      {/* min-h-0: con el teclado arriba el recuadro se achica y la tarjeta queda entera. */}
+      <div className="flex min-h-0 flex-1 items-center justify-center p-6">
+        {escribiendo ? null : sinCamara ? (
           // C9: sin cámara, el recuadro punteado.
           <div className="flex aspect-[4/3] w-full max-w-sm flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-white/35 text-white/75">
             <CameraOff className="h-8 w-8" />
             <span className="text-sm font-semibold">Cámara no disponible</span>
           </div>
         ) : (
-          <div className={cn("aspect-[4/3] w-full max-w-sm rounded-2xl border-2 border-white/70", estado.tipo === "otraDireccion" && "bg-black/25")} />
+          // Corrigiendo el nombre o el teléfono el recuadro sigue ahí, con la cámara en pausa (el
+          // teclado con la cámara viva traba ARES, use-camara-viva.ts): es la misma pantalla.
+          <div
+            className={cn(
+              "flex aspect-[4/3] max-h-full w-full max-w-sm items-center justify-center rounded-2xl border-2 border-white/70",
+              estado.tipo === "otraDireccion" && "bg-black/25",
+              // Con el teclado el recuadro queda casi sin alto y su borde tachaba el texto: solo el texto.
+              corrigiendo && "border-transparent",
+            )}
+          >
+            {corrigiendo ? <span className="text-sm font-semibold text-white/75">Cámara en pausa</span> : null}
+          </div>
         )}
       </div>
 
       <div
         className={cn(
-          "flex flex-col gap-2.5 rounded-t-hoja px-4 pb-[max(1.5rem,env(safe-area-inset-bottom))]",
+          // Si con el teclado no cabe, la tarjeta se achica dentro de la columna y se desplaza: el
+          // campo queda a la vista (con un tope fijo, a 360 × 640 quedaba bajo el borde).
+          "flex min-h-0 flex-col gap-2.5 overflow-y-auto rounded-t-hoja px-4 pb-[max(1.5rem,env(safe-area-inset-bottom))]",
           crema ? "bg-background" : "bg-card pt-[18px]",
         )}
       >
@@ -255,23 +278,24 @@ export function EscanerVivo({
 
         {estado.tipo === "buscando" && !sinCamara && !tecleando ? <p className="py-3 text-muted">No se detecta etiqueta.</p> : null}
 
-        {corrigiendo ? (
-          <TelefonoVivo
-            e={etiquetaDelTelefono}
-            valor={telefonoEscrito ?? ""}
-            error={errorTelefono}
-            campo={campoTelefono}
-            onCambiar={setTelefonoEscrito}
-            onGuardar={() => void guardarTelefono()}
-          />
-        ) : null}
-
-        {estado.tipo === "etiqueta" && !tecleando ? (
+        {estado.tipo === "etiqueta" && !escribiendo ? (
           <EtiquetaViva
             e={estado}
             esperado={esperado}
             avisoDireccion={avisoDireccion}
-            botonCorregir={botonCorregir}
+            edicion={
+              correccion && editandoEsta
+                ? {
+                    dato: correccion.dato,
+                    valor: correccion.valor,
+                    error: errorCorreccion,
+                    onCambiar: (valor) => setCorreccion((c) => (c ? { ...c, valor } : c)),
+                    onGuardar: () => void guardarCorreccion(),
+                  }
+                : null
+            }
+            campo={campoCorreccion}
+            onCorregir={(dato, actual) => corregir(dato, actual, estado.r.pedido.id)}
             onQuitarUno={() => void quitarUno(estado.r)}
             sinCamara={sinCamara != null}
           />

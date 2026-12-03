@@ -136,6 +136,9 @@ export function usePedidoForm({
     const telefonoAGuardar = telefono.ok ? telefono.telefono.e164 : campos.telefono.trim();
     // Escrito o cambiado a mano (no el que trajo la etiqueta): lo que se lea después no lo pisa.
     const aMano = telefonoAGuardar !== "" && (editando ? pedido.telefono !== telefonoAGuardar : telefonoAGuardar !== (deEtiqueta?.telefono ?? ""));
+    // Lo mismo el nombre (dueño, 2026-12-03).
+    const nombreAGuardar = campos.nombre.trim();
+    const nombreAMano = nombreAGuardar !== "" && (editando ? pedido.nombre !== nombreAGuardar : nombreAGuardar !== (deEtiqueta?.nombre ?? ""));
     // Cambió el número: lo que contestó el anterior era de otra persona (antes de guardar).
     if (editando && pedido.telefono !== telefonoAGuardar) await reiniciarDisponibilidad(pedido.id);
     // «Cobro» manda también con una etiqueta: el conductor puede corregir lo leído (revisión
@@ -145,7 +148,7 @@ export function usePedidoForm({
       : cobroAGuardar(cobro, null);
     const guardado = await guardarPedido(
       {
-        nombre: campos.nombre.trim(),
+        nombre: nombreAGuardar,
         telefono: telefonoAGuardar,
         direccion: direccion.trim(),
         lat: coord.lat,
@@ -153,6 +156,7 @@ export function usePedidoForm({
         notas: campos.notas.trim() || null,
         of,
         ...(aMano ? { telefonoAMano: true as const } : {}),
+        ...(nombreAMano ? { nombreAMano: true as const } : {}),
         ...(editando ? paquete.datos() : cobroNuevo),
       },
       fecha,

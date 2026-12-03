@@ -350,7 +350,8 @@ y un agente no debe "corregir".
     impresa bajo «Total Monto O.F.» no es el monto, dueño 2026-11-26). En el escáner en vivo, ✎
     junto al teléfono lo corrige a mano y lo leído después no lo pisa nunca, tampoco al volver a leer
     la etiqueta (ML Kit confunde 0/9, 9/3; `Pedido.telefonoAMano`, dueño 2026-12-01; igual el
-    teléfono escrito en el formulario o en «Cargar guía»). La lee ML Kit en el teléfono, sin IA ni
+    teléfono escrito en el formulario o en «Cargar guía»). El nombre, igual: ✎ junto a él en el
+    escáner o cambiado en el formulario (`Pedido.nombreAMano`, dueño 2026-12-03). La lee ML Kit en el teléfono, sin IA ni
     red (spec 021), de los cuadros de la cámara en vivo. **Manda la precisión sobre la rapidez**
     (dueño, 2026-11-08): lo que no coincide queda por revisar, y la dirección se compara con la
     guía solo si se lee clara («DIRECCIÓN: …» en su renglón). La foto suelta, leída dos veces a

@@ -18,7 +18,8 @@ const MODOS: { modo: ModoGuia; nombre: string }[] = [
  *  Android la nómina se ve, apagada. Mientras se lee o se barre no se cambia, pero no se atenúa. */
 export function SelectorModo({ modo, onModo, apagado = false }: { modo: ModoGuia; onModo: (modo: ModoGuia) => void; apagado?: boolean }) {
   return (
-    <div role="radiogroup" aria-label="Tipo de carga" className="grid shrink-0 grid-cols-2 rounded-full bg-surface p-1">
+    // relative z-[1]: por encima de la sombra que rodea el hueco de la cámara en vivo (visor-guia.tsx).
+    <div role="radiogroup" aria-label="Tipo de carga" className="relative z-[1] grid shrink-0 grid-cols-2 rounded-full bg-surface p-1">
       {MODOS.map((m) => {
         const elegido = m.modo === modo;
         return (

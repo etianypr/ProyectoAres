@@ -14,9 +14,10 @@
 import { useEffect, useRef, useState } from "react";
 import { capturarViva, iniciarEscanerVivo, linternaViva, usarVisorVivo, type ZonaViva } from "@/lib/nativo/escaner-vivo";
 
-/** Las mismas clases del barrido (tema-dashund.css): la página transparente sobre la
- *  cámara y, detrás, nada más que la ventana que lleva `capa-camara`. */
-const CLASES_CAMARA = ["camara-viva", "camara-sola"];
+/** La página transparente sobre la cámara (tema-dashund.css) y, arriba de la hoja, la franja del
+ *  mapa, como sin cámara (dueño, 2026-12-03: «arriba de la pestaña se ve la cámara y debería verse
+ *  el mapa»). El barrido de la nómina, que lee cada cuadro, sigue quitando todo (`camara-sola`). */
+const CLASES_CAMARA = ["camara-viva", "camara-mapa"];
 
 /** El recuadro en fracciones de la pantalla: lo que la foto tiene que traer. */
 function zonaDe(recuadro: Element): ZonaViva {

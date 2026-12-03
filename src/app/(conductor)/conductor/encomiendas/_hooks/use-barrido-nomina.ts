@@ -32,6 +32,7 @@ import {
   avisarLectura,
   barridoDisponible,
   cuadrosALaVez,
+  enfoqueDelBarrido,
   exposicionDelBarrido,
   iniciarEscanerVivo,
   marcarEscanerVivo,
@@ -223,6 +224,7 @@ export function useBarridoNomina(alTerminar: (b: Barrido) => void, opciones: Opc
       captura: false,
       codigos: false,
       exposicion: exposicionDelBarrido(),
+      enfoque: enfoqueDelBarrido(),
       enVuelo: cuadrosALaVez(),
     });
     if (sesion.current !== vigente) {

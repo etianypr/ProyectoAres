@@ -78,6 +78,13 @@ html.camara-viva body > :not(.capa-camara) {
 html.camara-sola body > :not(.capa-camara) {
   display: none;
 }
+/* «Cargar guía» con la cámara (el visor, que no lee cada cuadro): arriba de la hoja se ve el mapa,
+   como sin cámara (dueño, 2026-12-03). La pantalla del día queda recortada a esa franja (el borde
+   de la hoja más su curva): bajo el hueco del recuadro tiene que verse la cámara. */
+html.camara-viva.camara-mapa body > :not(.capa-camara) {
+  visibility: visible;
+  clip-path: inset(0 0 calc(100% - 96px) 0);
+}
 /* Con la cámara encendida, nada se anima: cada redibujo de la WebView cuesta y traba la cámara
    (spec 028). Las animaciones de la spec 050 se apagan ahí. */
 html.camara-viva .capa-camara,

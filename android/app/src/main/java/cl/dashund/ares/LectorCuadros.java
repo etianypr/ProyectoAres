@@ -113,6 +113,15 @@ final class LectorCuadros {
     /** Cuándo se leyó por última vez un cuadro con texto de etiqueta (varios renglones): la cámara
      *  está enfocada aunque el código no se lea (dañado, la OF escrita a mano). */
     private volatile long ultimoTexto;
+    /** Cuándo se leyó por última vez un número de 9 dígitos (una OF): la letra chica de la nómina
+     *  está nítida. El foco fijo de la nómina se decide con esto y no con los renglones: con 5
+     *  renglones de letra grande quedaba fijo con la chica borrosa (ensayo 2026-12-03). */
+    private volatile long ultimoNumero;
+    private static final java.util.regex.Pattern NUEVE_DIGITOS = java.util.regex.Pattern.compile("[0-9]{9}");
+    /** El foco de la nómina está fijo (lo pone el plugin): va en cada cuadro para verlo. */
+    volatile boolean focoFijo;
+    /** Cuántos renglones leyó el último cuadro: la medida de nitidez del foco fijo de la nómina. */
+    volatile int ultimosRenglones;
     /** Con tantos renglones leídos, el cuadro está nítido. */
     private static final int RENGLONES_NITIDO = 5;
     /** La foto del paquete pedida: la entrega el próximo cuadro leído. */
@@ -176,6 +185,11 @@ final class LectorCuadros {
     long msSinNitidez() {
         long ultimo = Math.max(ultimoCodigo, ultimoTexto);
         return ultimo == 0 ? Long.MAX_VALUE : SystemClock.elapsedRealtime() - ultimo;
+    }
+
+    /** Cuánto hace que no se lee una OF (muy largo si nunca). */
+    long msSinNumeros() {
+        return ultimoNumero == 0 ? Long.MAX_VALUE : SystemClock.elapsedRealtime() - ultimoNumero;
     }
 
     void girarTexto(int grados) {
@@ -411,6 +425,7 @@ final class LectorCuadros {
                     renglon.put("ancho", caja != null ? caja.width() : 0);
                     renglon.put("alto", caja != null ? caja.height() : 0);
                     JSArray numeros = numerosLargos(linea);
+                    if (numeros.length() > 0 && NUEVE_DIGITOS.matcher(linea.getText()).find()) ultimoNumero = SystemClock.elapsedRealtime();
                     if (numeros.length() > 0) renglon.put("numeros", numeros);
                     JSArray iconos = ColorIconos.delRenglon(linea, imagen, giro);
                     if (iconos != null) renglon.put("iconos", iconos);
@@ -419,11 +434,13 @@ final class LectorCuadros {
             }
         }
         if (renglones.length() >= RENGLONES_NITIDO) ultimoTexto = SystemClock.elapsedRealtime();
+        ultimosRenglones = renglones.length();
         JSObject evento = new JSObject();
         evento.put("codigos", valores);
         evento.put("cajasCodigos", cajas);
         evento.put("giroTexto", extraTexto);
         evento.put("renglones", renglones);
+        evento.put("focoFijo", focoFijo);
         evento.put("ancho", anchoDerecho);
         evento.put("alto", altoDerecho);
         evento.put("n", n);

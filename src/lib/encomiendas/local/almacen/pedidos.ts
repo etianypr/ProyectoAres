@@ -14,7 +14,7 @@ export type DatosPedido = Pick<Pedido, "nombre" | "telefono" | "direccion" | "la
   Partial<Pick<Pedido, "porPagar" | "montoPorPagar" | "bultos">> &
   /** El teléfono se escribió a mano en el formulario. Sin esto, se conserva la marca mientras el
    *  número siga siendo el mismo. */
-  Partial<Pick<Pedido, "telefonoAMano">>;
+  Partial<Pick<Pedido, "telefonoAMano" | "nombreAMano">>;
 
 /** Crea (sin id) o actualiza (con id) un pedido del día `fecha`. Devuelve el
  *  guardado. Editar no cambia la fecha de un pedido existente. */
@@ -65,6 +65,8 @@ export function guardarPedido(
         : (nuevo?.problemas ?? []),
       // El teléfono escrito a mano sigue marcado mientras sea el mismo número.
       ...(datos.telefonoAMano || (anterior?.telefonoAMano && anterior.telefono === datos.telefono) ? { telefonoAMano: true as const } : {}),
+      // Lo mismo el nombre corregido a mano.
+      ...(datos.nombreAMano || (anterior?.nombreAMano && anterior.nombre === datos.nombre) ? { nombreAMano: true as const } : {}),
       // Editar no le quita «Dejar como pendiente» (el ↻ del carril).
       ...(anterior?.postergado ? { postergado: true as const } : {}),
       // La dirección de la etiqueta se sigue ofreciendo mientras la del pedido sea la misma (spec 049).
@@ -177,6 +179,17 @@ export function fijarTelefono(id: string, telefono: string): Promise<Pedido | nu
     if (!pedido) return null;
     // Siempre a mano (✎ en el escáner, «Cargar guía», el formulario): lo leído después no lo pisa.
     const cambiado: Pedido = { ...pedido, telefono, telefonoAMano: true };
+    await escribir([STORES.pedidos], ({ guardar }) => guardar(STORES.pedidos, cambiado));
+    return cambiado;
+  });
+}
+
+/** El nombre corregido con ✎ en el escáner (dueño, 2026-12-03): lo leído después no lo pisa. */
+export function fijarNombre(id: string, nombre: string): Promise<Pedido | null> {
+  return enFila(async () => {
+    const pedido = await leerPedido(id);
+    if (!pedido) return null;
+    const cambiado: Pedido = { ...pedido, nombre, nombreAMano: true };
     await escribir([STORES.pedidos], ({ guardar }) => guardar(STORES.pedidos, cambiado));
     return cambiado;
   });
