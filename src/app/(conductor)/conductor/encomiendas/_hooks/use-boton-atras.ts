@@ -39,7 +39,7 @@ export function useBotonAtras({
       const abiertos: Abierto[] = [
         [v.ayudaAbierta, () => v.setAyudaAbierta(false)],
         [v.accesibilidadAbierta, () => v.setAccesibilidadAbierta(false)],
-        [v.buscandoOf, () => v.setBuscandoOf(false)],
+        [v.buscando, () => v.setBuscando(false)],
         [v.escaneando, () => v.setEscaneando(false)],
         // Mientras se ubican las direcciones la X está deshabilitada; el botón
         // atrás tampoco la cierra (spec 017, E12).

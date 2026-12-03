@@ -1,13 +1,13 @@
 "use client";
 
 // «Paquete» en el formulario del pedido (spec 033, por-pagar y no-editables): el
-// POR PAGAR (No · Sí · Por revisar, con el monto), los bultos y cómo es el paquete
+// cobro (No se cobra · Por pagar, con el monto), los bultos y cómo es el paquete
 // en tres toques. Plegada: la mayoría de las veces llega todo con la etiqueta.
 // Guarda en los campos que ya tiene el pedido; nada de esto toca el pago del
 // conductor.
 
 import { useState } from "react";
-import { ChevronDown, Minus, Package, Plus } from "lucide-react";
+import { ChevronRight, Minus, Package, Plus } from "lucide-react";
 import { cn } from "@/lib/comun/utils";
 import { formatCLP } from "@/lib/comun/format";
 import { Campo } from "@/components/ui/campo";
@@ -56,7 +56,34 @@ export function usePaqueteForm(pedido?: Pedido) {
 
 type PaqueteForm = ReturnType<typeof usePaqueteForm>;
 
-const OPCION = "flex h-10 items-center justify-center rounded-full text-sm font-semibold";
+/** El cobro (spec 050, M11): «No se cobra · Por pagar» en una pista gris; el elegido, lleno de
+ *  marca. Sin «Por revisar» (dueño, 2026-12-02): se elige uno de los dos. Un pedido de la guía con el
+ *  cobro sin leer (null) no muestra ninguno elegido hasta que se toque: guardar otra cosa no lo
+ *  vuelve «No se cobra» sin que el conductor lo diga. Lo usan Nuevo pedido y la fila «Paquete». */
+export function SelectorCobro({ valor, onCambiar }: { valor: boolean | null; onCambiar: (porPagar: boolean) => void }) {
+  return (
+    <div className="grid grid-cols-2 rounded-full bg-surface p-1" role="radiogroup" aria-label="Cobro">
+      {([
+        [false, "No se cobra"],
+        [true, "Por pagar"],
+      ] as const).map(([v, texto]) => (
+        <button
+          key={texto}
+          type="button"
+          role="radio"
+          aria-checked={valor === v}
+          onClick={() => onCambiar(v)}
+          className={cn(
+            "h-10 rounded-full text-sm",
+            valor === v ? "bg-brand font-bold text-brand-foreground shadow-[0_4px_12px_var(--sombra-marca)]" : "font-semibold text-muted",
+          )}
+        >
+          {texto}
+        </button>
+      ))}
+    </div>
+  );
+}
 
 export function SeccionPaquete({ form, fotoGuardadaId, deshabilitado }: { form: PaqueteForm; fotoGuardadaId: string | null; deshabilitado: boolean }) {
   const [abierta, setAbierta] = useState(false);
@@ -71,42 +98,30 @@ export function SeccionPaquete({ form, fotoGuardadaId, deshabilitado }: { form: 
     .join(" · ");
 
   return (
-    <div className="rounded-[14px] border border-separator">
+    // Spec 050 (M3): una fila con su ícono en cuadrado, el resumen y el chevron; se abre ahí mismo.
+    <div className="border-t border-divider first:border-t-0">
       <button
         type="button"
         onClick={() => setAbierta(!abierta)}
         aria-expanded={abierta}
-        className="flex min-h-11 w-full items-center gap-2 px-3.5 text-left text-sm font-medium"
+        className="flex min-h-[60px] w-full items-center gap-3 px-3.5 py-2 text-left active:bg-surface"
       >
-        <Package className="h-4 w-4 shrink-0 text-brand" />
-        <span className="shrink-0">Paquete</span>
-        <span className={cn("min-w-0 flex-1 truncate text-xs", cobro.porPagar === null ? "font-semibold text-warn" : "text-muted")}>
-          {resumen}
-          {cobro.porPagar === null ? " ⚠" : ""}
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] bg-brand-soft text-brand">
+          <Package className="h-4 w-4" />
         </span>
-        <ChevronDown className={cn("h-4 w-4 shrink-0 text-muted transition-transform", abierta && "rotate-180")} />
+        <span className="min-w-0 flex-1">
+          <span className="block text-[15px] font-semibold">Paquete</span>
+          <span className={cn("block truncate text-xs", cobro.porPagar === null ? "font-semibold text-warn" : "text-muted")}>
+            {resumen}
+            {cobro.porPagar === null ? " ⚠" : ""}
+          </span>
+        </span>
+        <ChevronRight className={cn("h-4 w-4 shrink-0 text-muted transition-transform", abierta && "rotate-90")} />
       </button>
       {abierta ? (
         <div className="grid gap-2.5 border-t border-divider p-3">
-          <p className="text-sm font-medium">POR PAGAR</p>
-          <div className="grid grid-cols-3 gap-1.5" role="radiogroup" aria-label="POR PAGAR">
-            {([
-              [false, "No"],
-              [true, "Sí"],
-              [null, "Por revisar"],
-            ] as const).map(([valor, texto]) => (
-              <button
-                key={texto}
-                type="button"
-                role="radio"
-                aria-checked={cobro.porPagar === valor}
-                onClick={() => setCobro({ ...cobro, porPagar: valor })}
-                className={cn(OPCION, cobro.porPagar === valor ? "bg-brand text-brand-foreground" : "border border-separator bg-card")}
-              >
-                {texto}
-              </button>
-            ))}
-          </div>
+          <p className="text-sm font-medium">Cobro</p>
+          <SelectorCobro valor={cobro.porPagar} onCambiar={(porPagar) => setCobro({ ...cobro, porPagar })} />
           {cobro.porPagar ? (
             <Campo
               etiqueta="Monto"

@@ -17,9 +17,7 @@ import { alBotonAtras } from "@/lib/nativo/entorno";
 import {
   camaraDelTelefonoElegida,
   elegirCamaraDelTelefono,
-  elegirEscanerClasico,
   escanerVivoDisponible,
-  escanerClasicoElegido,
   iniciarEscanerVivo,
   type CuadroVivo,
 } from "@/lib/nativo/escaner-vivo";
@@ -48,7 +46,6 @@ export function ProbarEscanerVivo({ enApp }: { enApp: boolean }) {
   const disponible = enApp && escanerVivoDisponible();
   // En el servidor da false (sin localStorage), pero la casilla recién se ve con
   // la APK detectada, después de hidratar: no hay diferencia que corregir.
-  const [elegido, setElegido] = useState(escanerClasicoElegido);
   const [delTelefono, setDelTelefono] = useState(camaraDelTelefonoElegida);
   const [activo, setActivo] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -92,7 +89,9 @@ export function ProbarEscanerVivo({ enApp }: { enApp: boolean }) {
     document.documentElement.classList.add("camara-viva");
     setActivo(true);
     try {
-      apagar.current = (await iniciarEscanerVivo(alCuadro)).apagar;
+      // Como al cargar el vehículo: la foto del cuadro, sin la foto en alta (con ella el V2430 baja
+      // los cuadros a 720×960 y la prueba medía otra cámara; revisión 2026-12-01).
+      apagar.current = (await iniciarEscanerVivo(alCuadro, { foto: "cuadro" })).apagar;
     } catch (e) {
       document.documentElement.classList.remove("camara-viva");
       setActivo(false);
@@ -139,20 +138,6 @@ export function ProbarEscanerVivo({ enApp }: { enApp: boolean }) {
       </button>
       {!disponible ? (
         <p className="text-xs text-muted">{enApp ? "Esta versión no incluye el escáner en vivo (APK 1.6.0)." : "Solo en la app."}</p>
-      ) : null}
-      {disponible ? (
-        <label className="flex items-center gap-2 px-1 text-sm font-medium">
-          <input
-            type="checkbox"
-            checked={elegido}
-            onChange={(e) => {
-              elegirEscanerClasico(e.target.checked);
-              setElegido(e.target.checked);
-            }}
-            className="h-4 w-4 accent-[var(--brand)]"
-          />
-          Cargar vehículo con el escáner de Google
-        </label>
       ) : null}
       {/* La salida si la cámara en vivo de «Cargar la guía» se traba ese día (spec 034). */}
       {disponible ? (

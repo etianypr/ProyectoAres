@@ -22,7 +22,8 @@ const config: CapacitorConfig = {
   server: {
     url,
     cleartext: url.startsWith("http://"),
-    errorPath: "sin-senal.html",
+    // Con la dirección de vuelta: sin-senal.html reintenta sola una vez (ensayo 2026-12-03).
+    errorPath: `sin-senal.html?volver=${encodeURIComponent(url)}`,
   },
   android: {
     allowMixedContent: false,

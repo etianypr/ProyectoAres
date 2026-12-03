@@ -122,3 +122,13 @@ export function plusCodeDe(punto: Coordenada, digitos: number = DIGITOS): string
     return null;
   }
 }
+
+/** El punto del Plus Code escrito al comienzo de un texto («GMCP+MX ARICA, …»), como la
+ *  dirección de la central en la configuración (desde 2026-11-10 la trae). null sin código. Para
+ *  dibujar la «C» antes de tener ruta (spec 050). */
+export function puntoDePlusCodeEn(texto: string | null | undefined): Coordenada | null {
+  const codigo = texto?.match(/[23456789CFGHJMPQRVWX]{2,8}\+[23456789CFGHJMPQRVWX]{0,3}(?:\s+ARICA)?/i)?.[0];
+  if (!codigo) return null;
+  const r = resolverPlusCode(codigo);
+  return r ? { lat: r.lat, lng: r.lng } : null;
+}

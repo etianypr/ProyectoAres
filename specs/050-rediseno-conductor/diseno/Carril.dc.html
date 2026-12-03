@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Carril superior</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./ares.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div class="app" style="position: relative; width: 390px; height: 120px">
+  <sc-if value="{{ prueba }}" hint-placeholder-val="{{ true }}">
+    <div style="position: absolute; top: 4px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 6px; padding: 4px 4px 4px 12px; border-radius: 999px; border: 1px solid #7a5200; background: #fdf3d9; color: #7a5200; font: 700 12px Manrope, sans-serif; letter-spacing: 0.08em">MODO PRUEBA<span style="padding: 3px 10px; border-radius: 999px; background: #fdfbf9; letter-spacing: 0; font-weight: 600">Desvío</span></div>
+  </sc-if>
+  <div style="position: absolute; top: 12px; left: 12px; right: 12px; display: flex; align-items: flex-start; gap: 8px">
+    <button class="btn-redondo" type="button" aria-label="Abrir menú"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"></path></svg></button>
+    <sc-if value="{{ escanear }}" hint-placeholder-val="{{ true }}">
+      <button class="btn-redondo" type="button" aria-label="Escanear etiqueta" style="color: #c4491a"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M7 12h10"></path></svg></button>
+    </sc-if>
+    <sc-if value="{{ resumen }}" hint-placeholder-val="{{ false }}">
+      <div style="margin-left: auto; display: flex; flex-direction: column; align-items: flex-end; gap: 2px; padding: 8px 14px; border-radius: 16px; background: #fdfbf9; box-shadow: 0 2px 6px rgba(34,26,21,.14), 0 6px 18px rgba(34,26,21,.1); font: 600 12px Manrope, sans-serif">
+        <span style="color: #0f6b45">✓ 12/30</span>
+        <span style="color: #b3261e">✕ 2</span>
+      </div>
+    </sc-if>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"escanear":{"editor":"boolean","default":true},"resumen":{"editor":"boolean","default":false},"prueba":{"editor":"boolean","default":true},"$preview":{"width":390,"height":120}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {
+      escanear: this.props.escanear ?? true,
+      resumen: this.props.resumen ?? false,
+      prueba: this.props.prueba ?? true,
+    };
+  }
+}
+</script>
+</body>
+</html>

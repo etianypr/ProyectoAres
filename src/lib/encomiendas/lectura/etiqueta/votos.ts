@@ -19,6 +19,13 @@ import type { LecturaEtiqueta } from "./index";
 
 /** Cuántos cuadros tienen que coincidir para que un dato quede firme. */
 const IGUALES_PARA_FIRME = 2;
+/** Cuántos votos más que el segundo necesita el primero para quedar firme (1: basta con no empatar). */
+const VENTAJA_PARA_FIRME = 1;
+/** El teléfono necesita dos votos de ventaja (dueño, 2026-12-01): un brillo hacía salir el mismo
+ *  dígito mal en los primeros cuadros y 2 contra 1 lo dejaba firme. Medido con
+ *  scripts/medir-lectura.mjs en 800 cajas: equivocados 34 → 20, completas 98,5 → 96,8 % (las demás
+ *  quedan con el teléfono por revisar). */
+const VENTAJA_TELEFONO = 2;
 
 const CAMPOS = ["destinatario", "telefono", "direccion", "porPagar", "montoPorPagar", "bultosTotal", "ofImpresa", "sinMontoImpreso"] as const;
 type Campo = (typeof CAMPOS)[number];
@@ -64,6 +71,9 @@ export function sumarCuadro(votos: Votos | null, codigo: CodigoEtiqueta | null, 
   };
   if (!lectura) return v;
   for (const campo of CAMPOS) {
+    // Un cuadro que vio dos teléfonos distintos no vota teléfono: repetido en dos cuadros, el
+    // del remitente o de un adhesivo quedaba firme y la etiqueta «Leída» (revisión 2026-12-01).
+    if (campo === "telefono" && lectura.dudosos.includes("telefono")) continue;
     // El monto vale solo en un cuadro que leyó POR PAGAR.
     if (campo === "montoPorPagar" && lectura.porPagar !== true) continue;
     const valor = lectura[campo];
@@ -75,11 +85,11 @@ export function sumarCuadro(votos: Votos | null, codigo: CodigoEtiqueta | null, 
   return v;
 }
 
-function elegir(conteo: Record<string, number>): { valor: unknown; firme: boolean } {
+function elegir(conteo: Record<string, number>, ventaja = VENTAJA_PARA_FIRME): { valor: unknown; firme: boolean } {
   const [primero, segundo] = Object.entries(conteo).sort((a, b) => b[1] - a[1]);
   if (!primero) return { valor: null, firme: false };
   if (segundo && segundo[1] === primero[1]) return { valor: null, firme: false };
-  return { valor: JSON.parse(primero[0]), firme: primero[1] >= IGUALES_PARA_FIRME };
+  return { valor: JSON.parse(primero[0]), firme: primero[1] >= IGUALES_PARA_FIRME && primero[1] - (segundo?.[1] ?? 0) >= ventaja };
 }
 
 /** Los textos ya pasados a `comparable`. El barrido de una nómina de 100 OF compara las
@@ -171,7 +181,7 @@ export function elegirTexto(conteo: Record<string, number>): { valor: unknown; f
   const candidatos = primero.variantes.map(([v]) => v);
   const costos = new Map(candidatos.map((v) => [v, costo(v)]));
   const valor = candidatos.sort((a, b) => costos.get(a)! - costos.get(b)! || b.length - a.length)[0];
-  return { valor, firme: primero.votos >= IGUALES_PARA_FIRME };
+  return { valor, firme: primero.votos >= IGUALES_PARA_FIRME && primero.votos - (segundo?.votos ?? 0) >= VENTAJA_PARA_FIRME };
 }
 
 /** Cuántos de los tres datos que suenan en el escáner (nombre, teléfono y pago,
@@ -184,7 +194,7 @@ export function datosFirmes(r: ResultadoVotos): number {
 
 export function resultadoVotos(v: Votos): ResultadoVotos {
   const e = Object.fromEntries(
-    CAMPOS.map((c) => [c, c === "destinatario" || c === "direccion" ? elegirTexto(v.conteo[c]) : elegir(v.conteo[c])]),
+    CAMPOS.map((c) => [c, c === "destinatario" || c === "direccion" ? elegirTexto(v.conteo[c]) : elegir(v.conteo[c], c === "telefono" ? VENTAJA_TELEFONO : VENTAJA_PARA_FIRME)]),
   ) as Record<Campo, ReturnType<typeof elegir>>;
   const porPagar = e.porPagar.valor as boolean | null;
   const montoPorPagar = porPagar === true ? (e.montoPorPagar.valor as number | null) : null;
@@ -196,6 +206,9 @@ export function resultadoVotos(v: Votos): ResultadoVotos {
   if (!e.direccion.firme) dudosos.add("direccion");
   if (!e.porPagar.firme) dudosos.add("pago");
   if (porPagar === true && !e.montoPorPagar.firme) dudosos.add("montoPorPagar");
+  // El total de bultos visto en un solo cuadro no va al pedido: un «001/007» mal leído dejaba
+  // 6 cajas fantasma en «Faltan» (revisión 2026-12-01). No frena el «listo».
+  if (!e.bultosTotal.firme) dudosos.add("bultosTotal");
   const sinMontoImpreso =
     porPagar === true && e.sinMontoImpreso.firme && e.sinMontoImpreso.valor === true && Object.keys(v.conteo.montoPorPagar).length === 0;
 

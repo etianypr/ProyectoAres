@@ -16,6 +16,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(TelefonoPlugin.class);
         registerPlugin(BurbujaPlugin.class);
         registerPlugin(EscanerVivoPlugin.class);
+        registerPlugin(NarradorPlugin.class);
         super.onCreate(savedInstanceState);
     }
 

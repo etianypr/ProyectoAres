@@ -9,7 +9,6 @@
 import { useMemo } from "react";
 import type { Pedido } from "@/lib/encomiendas/local/almacen";
 import type { PropuestaRuta } from "@/lib/encomiendas/local/generar-ruta";
-import { problemasDelPedido } from "@/lib/encomiendas/problemas";
 import type { PreviaRuta, PuntoMapa } from "../_mapa/ruta-mapa";
 import type { Parada } from "./use-dia-trabajo";
 import type { Cercana } from "./paradas-cercanas";
@@ -51,7 +50,8 @@ export function usePuntosMapa(
         completada: false,
         resaltada: true,
       }));
-    // Sin ruta: los pedidos pendientes con punto, sin número.
+    // Sin ruta: los pedidos pendientes con punto, grises y vacíos (spec 050, diseño del dueño:
+    // antes «•», o «!» con un ⚠; los ⚠ de lugar ahora se resuelven en Cargar guía).
     const delDia =
       paradas.length > 0
         ? []
@@ -61,7 +61,7 @@ export function usePuntosMapa(
               id: p.id,
               lat: p.lat!,
               lng: p.lng!,
-              label: problemasDelPedido(p).length > 0 ? "!" : "•",
+              label: "",
               direccion: p.direccion,
               activa: false,
               completada: false,

@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Ruta lista</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./ares.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div class="app pantalla">
+  <div class="capa"><dc-import name="Mapa" escena="carga" hint-size="390px,844px"></dc-import></div>
+  <div style="position: absolute; top: 0; left: 0"><dc-import name="Carril" escanear="{{ true }}" hint-size="390px,120px"></dc-import></div>
+  <div style="position: absolute; left: 0; bottom: 492px"><dc-import name="Controles" siguiendo="{{ false }}" hint-size="390px,60px"></dc-import></div>
+  <section class="hoja hoja-media" style="display: flex; flex-direction: column; gap: 10px; background: var(--fondo)">
+    <div class="hoja-cabecera"><div class="tirador"></div>
+      <div style="display: flex; gap: 12px; align-items: center; margin-top: 4px">
+        <span class="num-parada"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 8 12 3 3 8v8l9 5 9-5zM3 8l9 5 9-5M12 13v8"></path></svg></span>
+        <p style="margin: 0; flex: 1"><b style="font: 800 24px Manrope, sans-serif">0</b> <span class="texto-1 apagado">de 24 paquetes escaneados</span></p>
+      </div>
+      <div style="height: 6px; border-radius: 999px; background: #ece4dd; margin-top: 12px"><div style="width: 0%; height: 6px; border-radius: 999px; background: #0f6b45"></div></div>
+    </div>
+    <button class="btn btn-principal" type="button"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M7 12h10"></path></svg>Escanear paquete</button>
+    <button class="btn btn-texto" type="button"><svg class="i i-s" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 17h4V5H2v12h3M20 17h2v-3.3a4 4 0 0 0-1.2-2.9L19 9h-5v8h1"></path><circle cx="7.5" cy="17.5" r="2.5"></circle><circle cx="17.5" cy="17.5" r="2.5"></circle></svg>Iniciar ruta</button>
+    <div style="flex: 1; min-height: 0; overflow: hidden">
+      <h2 class="seccion" style="margin-top: 0">Faltan · 24</h2>
+      <div class="lista">
+        <sc-for list="{{ faltan }}" as="f" hint-placeholder-count="3">
+          <div class="fila">
+            <span style="width: 30px; height: 30px; flex: none; border-radius: 9px; box-shadow: inset 0 0 0 1.5px var(--borde-fuerte); display: flex; align-items: center; justify-content: center; font: 700 13px 'IBM Plex Mono', monospace; color: var(--texto)">{{ f.n }}</span>
+            <div style="flex: 1; min-width: 0"><div class="mono" style="font-size: 14px; font-weight: 600">{{ f.of }}</div><div class="texto-2">{{ f.dir }}</div></div>
+          </div>
+        </sc-for>
+      </div>
+    </div>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {
+      faltan: [
+        { n: 1, of: 'OF 300 000 101', dir: 'Pasaje Inventado 1234' },
+        { n: 2, of: 'OF 300 000 102', dir: 'Calle Ejemplo 56' },
+        { n: 3, of: 'OF 300 000 103', dir: 'Av. Ejemplo 450' },
+      ],
+    };
+  }
+}
+</script>
+</body>
+</html>

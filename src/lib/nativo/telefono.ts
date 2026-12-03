@@ -17,7 +17,9 @@ type PluginTelefono = {
   checkPermissions(): Promise<PermisosApp>;
   llamar(opciones: { numero: string; altavoz: boolean }): Promise<void>;
   pantallaEncendida(opciones: { encendida: boolean }): Promise<void>;
-  leerTexto(opciones: { imagen: string }): Promise<{ texto: string }>;
+  /** `girar` (APK 1.17.0): la etiqueta se prueba también girada; con ella vienen los renglones con
+   *  su caja y el giro que sirvió (antes, solo el texto). */
+  leerTexto(opciones: { imagen: string; girar?: boolean }): Promise<{ texto: string; renglones?: RenglonDeFoto[]; giro?: number }>;
 };
 
 const Telefono = registerPlugin<PluginTelefono>("Telefono");
@@ -87,6 +89,24 @@ export async function pantallaEncendida(encendida: boolean): Promise<void> {
     await Telefono.pantallaEncendida({ encendida });
   } catch {
     // Sin soporte: la pantalla se apaga como siempre.
+  }
+}
+
+/** Un renglón de la foto con su caja, en píxeles de la foto derecha. */
+/** `numeros` (APK 1.17.0): las palabras con dígitos de un renglón con 7 o más, con la confianza de cada
+ *  carácter. */
+export type RenglonDeFoto = { texto: string; x: number; y: number; ancho: number; alto: number; numeros?: { texto: string; confianzas: number[] }[] };
+
+/** La etiqueta de una foto, leída en el teléfono: el texto y, desde la APK 1.17.0, cada renglón con
+ *  su caja y la foto probada también girada (la etiqueta al revés o de costado). null fuera de la
+ *  APK o si no se leyó nada. */
+export async function etiquetaDeFoto(foto: Blob): Promise<{ texto: string; renglones: RenglonDeFoto[] | null } | null> {
+  if (!esApp()) return null;
+  try {
+    const r = await Telefono.leerTexto({ imagen: await enBase64(foto), girar: true });
+    return r.texto.trim() ? { texto: r.texto, renglones: r.renglones?.length ? r.renglones : null } : null;
+  } catch {
+    return null;
   }
 }
 

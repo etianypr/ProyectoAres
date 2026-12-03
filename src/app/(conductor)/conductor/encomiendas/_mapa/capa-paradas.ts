@@ -59,6 +59,8 @@ function estadoDe(l: LugarMapa, previa: boolean): Estado {
  *  sigue nombrando una por una. */
 export function cifraDelLugar(etiquetas: string[]): string {
   if (etiquetas.length === 1) return etiquetas[0];
+  // Sin ruta los pines van vacíos (spec 050, Mapa «pedidos»): juntos, también.
+  if (etiquetas.every((e) => e === "")) return "";
   const numeros = etiquetas.map(Number);
   if (numeros.every(Number.isInteger)) {
     const orden = [...numeros].sort((a, b) => a - b);
@@ -163,82 +165,67 @@ export function elementoPinActiva(cifra: string): HTMLElement {
 export const MARGEN_PIN = MARGEN;
 
 function lienzoDelPin(estado: Estado, cifra: string, escala: number): HTMLCanvasElement {
+  // Como el diseño (spec 050, ares.css `.pin`): el alto total es 26 (32 la activa y la
+  // central) CON el borde claro de 2 px adentro; la punta de 12 × 7 monta 2 px sobre el cuerpo
+  // y la sombra va solo en el cuerpo.
   const grande = estado === "activa" || estado === "central";
   const alto = grande ? 32 : 26;
   const tamano = estado === "central" ? 14 : grande ? 13 : 11.5;
   const fuentes = fuentesDelTema();
   const letra = estado === "central" ? `800 ${tamano}px ${fuentes.texto}` : `600 ${tamano}px ${fuentes.cifras}`;
+  // La hecha lleva «✓» escrito antes de la cifra («✓1»): verde contra gris no bastaba, y un
+  // estado no depende solo del color («Plano», spec 041).
+  const texto = estado === "hecha" ? `✓${cifra}` : cifra;
 
   const medidor = document.createElement("canvas").getContext("2d")!;
   medidor.font = letra;
-  const anchoCifra = Math.ceil(medidor.measureText(cifra).width);
-  // La hecha lleva un ✓ antes de la cifra: verde contra gris no bastaba, y un
-  // estado no depende solo del color («Plano», spec 041).
-  const conTilde = estado === "hecha";
-  const TILDE = 10;
-  const ancho = Math.max(alto, anchoCifra + 14 + (conTilde ? TILDE : 0));
-
+  const anchoTexto = Math.ceil(medidor.measureText(texto).width);
   const anillo = 2;
+  const ancho = Math.max(alto, anchoTexto + 14 + anillo * 2);
   const punta = 7;
-  const w = ancho + anillo * 2 + MARGEN * 2;
+
+  const w = ancho + MARGEN * 2;
   // Abajo de la punta solo el margen: así el borde inferior del lienzo está a
   // MARGEN de la punta, que es lo que descuenta "icon-offset".
-  const h = MARGEN + anillo + alto + punta - 1 + MARGEN;
+  const h = MARGEN + alto + punta - 2 + MARGEN;
   const lienzo = document.createElement("canvas");
   lienzo.width = Math.ceil(w * escala);
   lienzo.height = Math.ceil(h * escala);
   const ctx = lienzo.getContext("2d")!;
   ctx.scale(escala, escala);
 
-  const x = MARGEN + anillo;
-  const y = MARGEN + anillo;
+  const x = MARGEN;
+  const y = MARGEN;
   const color = COLORES[estado];
   const invertida = estado === "cercana";
 
-  // Con sombra: el anillo y la punta (lo que se apoya en el mapa).
+  // El cuerpo con su borde claro, con sombra.
   ctx.shadowColor = SOMBRA;
   ctx.shadowBlur = 4 * escala;
   ctx.shadowOffsetY = 3 * escala;
   ctx.beginPath();
-  ctx.roundRect(x - anillo, y - anillo, ancho + anillo * 2, alto + anillo * 2, alto / 2 + anillo);
+  ctx.roundRect(x, y, ancho, alto, alto / 2);
   ctx.fillStyle = invertida ? color : ANILLO;
   ctx.fill();
+
+  // Sin sombra: la punta (monta 2 px sobre el cuerpo), el relleno y la cifra.
+  ctx.shadowColor = "transparent";
   ctx.beginPath();
-  ctx.moveTo(x + ancho / 2 - 6, y + alto - 1);
-  ctx.lineTo(x + ancho / 2 + 6, y + alto - 1);
-  ctx.lineTo(x + ancho / 2, y + alto + punta - 1);
+  ctx.moveTo(x + ancho / 2 - 6, y + alto - 2);
+  ctx.lineTo(x + ancho / 2 + 6, y + alto - 2);
+  ctx.lineTo(x + ancho / 2, y + alto + punta - 2);
   ctx.closePath();
   ctx.fillStyle = color;
   ctx.fill();
-
-  // Sin sombra: la pastilla y la cifra.
-  ctx.shadowColor = "transparent";
   ctx.beginPath();
-  ctx.roundRect(x, y, ancho, alto, alto / 2);
-  ctx.fillStyle = invertida ? "#ffffff" : color;
+  ctx.roundRect(x + anillo, y + anillo, ancho - anillo * 2, alto - anillo * 2, alto / 2 - anillo);
+  ctx.fillStyle = invertida ? ANILLO : color;
   ctx.fill();
   ctx.font = letra;
   ctx.fillStyle = invertida ? color : "#ffffff";
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  if (estado !== "central" && "letterSpacing" in ctx) {
-    (ctx as CanvasRenderingContext2D & { letterSpacing: string }).letterSpacing = "-0.02em";
-  }
-  const centroCifra = x + ancho / 2 + (conTilde ? TILDE / 2 : 0);
-  ctx.fillText(cifra, centroCifra, y + alto / 2 + 0.5);
-  if (conTilde) {
-    const cx = centroCifra - anchoCifra / 2 - TILDE / 2 - 1;
-    const cy = y + alto / 2;
-    ctx.beginPath();
-    ctx.moveTo(cx - 3.5, cy);
-    ctx.lineTo(cx - 1, cy + 2.5);
-    ctx.lineTo(cx + 3.5, cy - 2.5);
-    ctx.strokeStyle = "#ffffff";
-    ctx.lineWidth = 1.8;
-    ctx.lineCap = "round";
-    ctx.lineJoin = "round";
-    ctx.stroke();
-  }
+  ctx.fillText(texto, x + ancho / 2, y + alto / 2 + 0.5);
 
   return lienzo;
 }

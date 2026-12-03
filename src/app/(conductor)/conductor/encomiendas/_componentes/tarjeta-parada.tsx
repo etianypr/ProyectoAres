@@ -1,74 +1,76 @@
 "use client";
 
-// La parada activa (spec 003). Arriba la dirección, que es adonde se va, y el nombre, para
-// saber a quién se llama; debajo la foto del paquete (para sacarlo de la camioneta sin leer
-// etiquetas), la OF y el pago (spec 046, el mismo diseño de la burbuja; dueño, 2026-11-20).
+// La parada activa (spec 003), como el diseño del dueño (spec 050, P1, P7, P8):
+//   · `CabeceraParada`, en lo blanco de la hoja: el número en su cuadrado, la dirección (adonde
+//     se va) y «Navegar» con los km y la hora de llegada; sin lápiz (dueño, 2026-12-01: «no debería
+//     aparecer en la parada actual», como P1): se edita desde la ruta del día. Debajo,
+//     en gris chico, lo útil para entregar (dueño, 2026-11-30: «dejar las útiles»): el nombre,
+//     la referencia, los bultos y las notas.
+//   · `FotoYFichas`, sobre crema: la foto del paquete (para sacarlo del vehículo sin leer
+//     etiquetas) y las fichas de la OF y del pago (spec 046).
+//   · `CarruselParada`: con varios pedidos en el mismo punto, una tarjeta por pedido que se
+//     desliza (también arrastrando con el mouse), con «1 de 2» y sin puntos: la siguiente asoma;
+//     los botones van al que se ve (use-parada-en-curso.ts).
 
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { Navigation } from "lucide-react";
 import { formatDistancia, formatDuracion, formatTime } from "@/lib/comun/format";
-import { AlertTriangle, Navigation, Package } from "lucide-react";
-import { formatoOf, textoReferencia } from "@/lib/encomiendas/paquete";
-import { problemasDelPedido } from "@/lib/encomiendas/problemas";
+import { cn } from "@/lib/comun/utils";
+import { textoReferencia } from "@/lib/encomiendas/paquete";
 import type { Pedido } from "@/lib/encomiendas/local/almacen";
 import { useFotoGuardada } from "../_hooks/use-foto-paquete";
 import { pagoDelPedido } from "../_hooks/por-pagar";
 import { FichaOf, FichaPago, FotoPaquete } from "./fichas-parada";
+import { NumParada } from "./num-parada";
+import { TARJETA } from "./superficies";
 
-export function TarjetaParada({
+type Faltan = { metros: number; segundos: number | null; llegada: number | null } | null;
+
+/** Lo útil para entregar, en un renglón gris (nombre, referencia, bultos, notas). */
+function detallesDelPedido(pedido: Pedido): string[] {
+  const bultos =
+    pedido.bultos != null && pedido.bultos > 1
+      ? `${pedido.bultos} bultos${pedido.bultosEscaneados.length < pedido.bultos ? ` · escaneados ${pedido.bultosEscaneados.length}` : ""}`
+      : null;
+  return [pedido.nombre, textoReferencia(pedido.referencia), bultos, pedido.notas].filter((x): x is string => Boolean(x && x.trim()));
+}
+
+export function CabeceraParada({
   secuencia,
   pedido,
   faltan,
-  estado,
   onNavegar,
-  juntas = [],
 }: {
   secuencia: number;
   pedido: Pedido;
-  /** Los otros pedidos en el mismo punto, que siguen (spec 033, misma-dir). */
-  juntas?: Pedido[];
-  /** Lo que falta hasta ESTA parada (spec 017, N4): por el tramo de la línea del
-   *  día, o en línea recta si el auto no va por él (spec 020; entonces sin
-   *  segundos). */
-  faltan: { metros: number; segundos: number | null; llegada: number | null } | null;
-  /** El renglón de lo que contestó el receptor (lo arma la pantalla). */
-  estado: ReactNode;
-  /** Navegar con Google Maps y la burbuja de ARES (spec 020): los km de la parada
-   *  son el botón, y sin distancia aparece igual. En ARES guía su mapa (spec 047). */
+  /** Lo que falta hasta la parada (spec 017, N4; use-hacia-parada.ts). */
+  faltan: Faltan;
+  /** Navegar con Google Maps y la burbuja de ARES (spec 020). Sin punto, no hay. */
   onNavegar?: () => void;
 }) {
-  const referencia = textoReferencia(pedido.referencia);
-  const urlFoto = useFotoGuardada(pedido.fotoId);
-  const [ampliada, setAmpliada] = useState(false);
-
+  const detalles = detallesDelPedido(pedido);
+  const conDistancia = faltan != null && faltan.metros > 0;
   return (
-    <div>
-      <div className="flex items-start gap-3">
-        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand text-sm font-semibold tabular-nums text-brand-foreground">
-          {secuencia}
-        </span>
-        <div className="min-w-0 flex-1">
-          {/* Lo principal es la dirección: siempre hay una y es adonde se va; la OF es el id del
-              paquete (dueño, 2026-11-16). Completa, con el depto, en hasta dos renglones. */}
-          <p className="line-clamp-2 text-lg font-extrabold leading-tight tracking-tight">{pedido.direccion || "Sin dirección"}</p>
-          {/* Sin nombre todavía (llega al escanear la etiqueta) no se dice nada: el
-              aviso que había acá estorbaba más de lo que ayudaba (terreno 2026-10-29). */}
-          {pedido.nombre ? <p className="mt-0.5 truncate text-sm text-muted">{pedido.nombre}</p> : null}
-        </div>
-        {(faltan && faltan.metros > 0) || onNavegar ? (
-          <div className="flex shrink-0 flex-col items-end">
+    <div className="pt-1">
+      <div className="flex items-center gap-3">
+        <NumParada>{secuencia}</NumParada>
+        {/* Lo principal es la dirección: siempre hay una y es adonde se va (dueño, 2026-11-16). */}
+        <p className="line-clamp-2 min-w-0 flex-1 text-xl font-extrabold leading-[1.15]">{pedido.direccion || "Sin dirección"}</p>
+        {conDistancia || onNavegar ? (
+          <div className="flex shrink-0 flex-col items-end gap-1">
             <button
               type="button"
               disabled={!onNavegar}
               onClick={onNavegar}
               aria-label="Navegar con Google Maps"
-              className="flex items-center gap-1 rounded-full bg-brand-soft px-2.5 py-1 text-xs font-semibold tabular-nums text-brand active:scale-[0.97] disabled:active:scale-100"
+              className="flex h-9 items-center gap-1 rounded-full bg-brand-soft px-3.5 text-sm font-semibold text-brand active:scale-[0.97] disabled:active:scale-100"
             >
-              {onNavegar ? <Navigation className="h-3 w-3 shrink-0" /> : null}
-              {faltan && faltan.metros > 0 ? formatDistancia(faltan.metros) : "Navegar"}
+              {onNavegar ? <Navigation className="h-4 w-4 shrink-0" /> : null}
+              {conDistancia ? <span className="font-mono tabular-nums">{formatDistancia(faltan.metros)}</span> : "Navegar"}
             </button>
             {faltan?.segundos != null && faltan.segundos > 0 ? (
-              <span className="mt-0.5 text-xs tabular-nums text-muted">
+              <span className="font-mono text-xs tabular-nums text-muted">
                 {formatDuracion(faltan.segundos)}
                 {faltan.llegada != null ? ` · ${formatTime(new Date(faltan.llegada))}` : ""}
               </span>
@@ -76,42 +78,28 @@ export function TarjetaParada({
           </div>
         ) : null}
       </div>
-      {/* La foto con medida fija y, a su derecha, la OF y el pago en fichas iguales (spec 046):
-          el monto no mueve nada. La foto sirve más que una descripción (dueño, 2026-11-20). */}
-      <div className="mt-2 flex gap-2.5">
-        <FotoPaquete url={urlFoto} onAmpliar={() => setAmpliada(true)} />
-        <div className="flex shrink-0 flex-col gap-1">
-          <FichaOf of={pedido.of} />
-          <FichaPago pago={pagoDelPedido(pedido)} />
-        </div>
-      </div>
-      {referencia ? <p className="mt-1.5 text-sm font-semibold leading-tight text-brand">{referencia}</p> : null}
-      {/* Su ⚠, en palabras (spec 022): al llegar se ve qué estaba en duda. */}
-      {problemasDelPedido(pedido).map((x) => (
-        <p key={x.tipo} className="mt-0.5 flex items-center gap-1 text-xs font-semibold text-warn">
-          <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
-          {x.texto}
-        </p>
-      ))}
-      {juntas.length > 0 ? (
-        <p className="mt-1 flex items-center gap-1 text-sm font-semibold text-brand">
-          <Package className="h-4 w-4 shrink-0" />
-          {juntas.length + 1} paquetes aquí
-          <span className="min-w-0 truncate font-mono text-xs font-medium text-muted">
-            {juntas.map((p) => (p.of ? ` · OF ${formatoOf(p.of)}` : "")).join("")}
-          </span>
-        </p>
-      ) : null}
-      {pedido.bultos != null && pedido.bultos > 1 ? (
-        <p className="mt-0.5 text-xs font-medium text-muted">
-          {pedido.bultos} bultos
-          {pedido.bultosEscaneados.length < pedido.bultos
-            ? ` · escaneados ${pedido.bultosEscaneados.length}`
-            : ""}
-        </p>
-      ) : null}
-      {estado}
+      {detalles.length > 0 ? <p className="mt-1.5 line-clamp-2 text-xs text-muted">{detalles.join(" · ")}</p> : null}
+    </div>
+  );
+}
 
+/** La tarjeta blanca de la parada: la foto del paquete y las fichas de la OF y del pago. */
+/** `enLista`: abierta en la ruta del día (P3/P12), sin tarjeta propia y la foto con borde. */
+export function FotoYFichas({ pedido, contador, enLista = false, className }: { pedido: Pedido; contador?: string; enLista?: boolean; className?: string }) {
+  const urlFoto = useFotoGuardada(pedido.fotoId);
+  const [ampliada, setAmpliada] = useState(false);
+  return (
+    <div className={cn(enLista ? "flex gap-2" : cn(TARJETA, "flex gap-2 p-2"), className)}>
+      <div className="relative flex min-w-0 flex-1">
+        <FotoPaquete url={urlFoto} onAmpliar={() => setAmpliada(true)} conBorde={enLista} />
+        {contador ? (
+          <span className="pointer-events-none absolute left-1.5 top-1.5 rounded-full bg-card px-2 py-0.5 text-[11px] font-semibold text-muted">{contador}</span>
+        ) : null}
+      </div>
+      <div className="flex shrink-0 flex-col gap-1">
+        <FichaOf of={pedido.of} />
+        <FichaPago pago={pagoDelPedido(pedido)} />
+      </div>
       {ampliada && urlFoto && typeof document !== "undefined"
         ? createPortal(
             <button
@@ -126,6 +114,105 @@ export function TarjetaParada({
             document.body,
           )
         : null}
+    </div>
+  );
+}
+
+/** El hueco entre tarjetas del carrusel (gap-2.5): una tarjeta y su hueco son un paso. */
+const HUECO_CARRUSEL = 10;
+/** Lo que hay que arrastrar con el mouse para pasar a la otra tarjeta. */
+const ARRASTRE_CARRUSEL = 40;
+
+/** Varios pedidos en el mismo punto (P8): se deslizan de lado y la siguiente asoma a la derecha,
+ *  así que no lleva puntos (dueño, 2026-12-01: «se ve cuál es la siguiente»). Avisa cuál quedó a
+ *  la vista para que los botones vayan a ese. */
+export function CarruselParada({ pedidos, visibleId, onVer }: { pedidos: Pedido[]; visibleId: string; onVer: (id: string) => void }) {
+  const tira = useRef<HTMLDivElement>(null);
+  const indice = Math.max(0, pedidos.findIndex((p) => p.id === visibleId));
+  // Con el mouse (el PC de pruebas) no hay deslizar nativo: se arrastra a mano, sin el imán del
+  // scroll-snap mientras tanto (si no, devuelve la tira a cada movimiento). En el teléfono
+  // desliza el navegador.
+  const arrastre = useRef<{ x: number; inicio: number; movio: boolean } | null>(null);
+  const [arrastrando, setArrastrando] = useState(false);
+  const soltadoEn = useRef(0);
+
+  const paso = () => ((tira.current?.children[0] as HTMLElement | undefined)?.offsetWidth ?? 300) + HUECO_CARRUSEL;
+  const aLaVista = () => {
+    const el = tira.current;
+    // Al tope del desplazamiento se ve el último, aunque el redondeo diga el anterior (pantalla
+    // ancha: el último no alcanza a llegar al borde izquierdo).
+    if (el && el.scrollWidth > el.clientWidth + 2 && el.scrollLeft >= el.scrollWidth - el.clientWidth - 2) return pedidos.length - 1;
+    return Math.min(pedidos.length - 1, Math.max(0, Math.round((el?.scrollLeft ?? 0) / paso())));
+  };
+
+  // Si el que se veía salió (se marcó), la tira vuelve a mostrar el que quedó a la vista. Solo
+  // si no es ya el que se ve: mientras se desliza, el que se ve cambia a mitad de camino y
+  // moverla ahí cortaba el gesto.
+  useEffect(() => {
+    if (arrastre.current?.movio) return;
+    const el = tira.current;
+    if (!el || Math.round(el.scrollLeft / paso()) === indice) return;
+    el.scrollTo({ left: indice * paso(), behavior: "smooth" });
+  }, [indice, pedidos.length]);
+
+  function alDeslizar() {
+    const p = pedidos[aLaVista()];
+    if (p && p.id !== visibleId) onVer(p.id);
+  }
+
+  function alBajar(e: React.PointerEvent<HTMLDivElement>) {
+    if (e.pointerType !== "mouse" || e.button !== 0) return;
+    arrastre.current = { x: e.clientX, inicio: e.currentTarget.scrollLeft, movio: false };
+  }
+  function alMover(e: React.PointerEvent<HTMLDivElement>) {
+    const a = arrastre.current;
+    if (!a) return;
+    const dx = e.clientX - a.x;
+    if (!a.movio) {
+      if (Math.abs(dx) < 6) return;
+      a.movio = true;
+      setArrastrando(true);
+      e.currentTarget.setPointerCapture(e.pointerId);
+    }
+    e.currentTarget.scrollLeft = a.inicio - dx;
+  }
+  function alSoltar(e: React.PointerEvent<HTMLDivElement>) {
+    const a = arrastre.current;
+    arrastre.current = null;
+    if (!a?.movio) return;
+    soltadoEn.current = Date.now();
+    setArrastrando(false);
+    // Más de 40 px hacia un lado pasa a la tarjeta de al lado, como la hoja (alturas-hoja.ts).
+    const dx = e.clientX - a.x;
+    const desde = Math.round(a.inicio / paso());
+    const destino = Math.min(pedidos.length - 1, Math.max(0, desde + (dx < -ARRASTRE_CARRUSEL ? 1 : dx > ARRASTRE_CARRUSEL ? -1 : 0)));
+    e.currentTarget.scrollTo({ left: destino * paso(), behavior: "smooth" });
+  }
+
+  return (
+    <div
+      ref={tira}
+      onScroll={alDeslizar}
+      onPointerDown={alBajar}
+      onPointerMove={alMover}
+      onPointerUp={alSoltar}
+      onPointerCancel={alSoltar}
+      // El clic que llega al soltar un arrastre no abre la foto.
+      onClickCapture={(e) => {
+        if (Date.now() - soltadoEn.current < 300) {
+          e.preventDefault();
+          e.stopPropagation();
+        }
+      }}
+      aria-label="Pedidos en esta parada, desliza para ver el siguiente"
+      className={cn(
+        "-mx-4 flex gap-2.5 overflow-x-auto scroll-px-4 px-4 pb-1 pt-0.5 [scrollbar-width:none]",
+        arrastrando ? "cursor-grabbing select-none" : "snap-x snap-mandatory cursor-grab",
+      )}
+    >
+      {pedidos.map((p, i) => (
+        <FotoYFichas key={p.id} pedido={p} contador={`${i + 1} de ${pedidos.length}`} className="w-[300px] shrink-0 snap-start" />
+      ))}
     </div>
   );
 }

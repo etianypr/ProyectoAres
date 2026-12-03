@@ -60,13 +60,11 @@ const {
   capturarViva,
   cuadrosALaVez,
   elegirCuadrosALaVez,
-  elegirEscanerClasico,
   escanerVivoDisponible,
   girarTextoVivo,
   iniciarEscanerVivo,
   marcarEscanerVivo,
   pantallaDelCuadro,
-  usarEscanerVivo,
 } = await import("@/lib/nativo/escaner-vivo");
 
 const CUADRO = {
@@ -85,28 +83,6 @@ test.beforeEach(() => {
 
 test("se ofrece con una APK que trae el plugin (1.6.0); sin él, ver escaner-vivo-sin-plugin", () => {
   assert.equal(escanerVivoDisponible(), true);
-});
-
-test("cargar el auto usa la cámara en vivo hasta que se elige el escáner de Google en Diagnóstico", () => {
-  // Auditoría del día real (2026-11-10): si la cámara en vivo se traba ese día,
-  // el conductor tiene una salida sin reinstalar nada.
-  guardado.clear();
-  assert.equal(usarEscanerVivo(), true, "por defecto, en vivo (como lo dejó el dueño)");
-  elegirEscanerClasico(true);
-  assert.equal(usarEscanerVivo(), false);
-  elegirEscanerClasico(false);
-  assert.equal(usarEscanerVivo(), true);
-
-  elegirEscanerClasico(true);
-  const original = globalThis.localStorage;
-  globalThis.localStorage = {
-    getItem: () => {
-      throw new Error("bloqueado");
-    },
-  };
-  assert.equal(usarEscanerVivo(), true, "sin localStorage, en vivo");
-  globalThis.localStorage = original;
-  guardado.clear();
 });
 
 test("cada cuadro llega a quien escucha; apagarlo suelta la escucha y la cámara", async () => {

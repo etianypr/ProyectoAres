@@ -11,7 +11,10 @@ export type DatosPedido = Pick<Pedido, "nombre" | "telefono" | "direccion" | "la
   /** El paquete (spec 003). Si no viene, se conserva el que tenía. */
   Partial<Pick<Pedido, "of" | "referencia">> &
   /** POR PAGAR y bultos corregidos a mano (spec 033, por-pagar). Si no vienen, se conservan. */
-  Partial<Pick<Pedido, "porPagar" | "montoPorPagar" | "bultos">>;
+  Partial<Pick<Pedido, "porPagar" | "montoPorPagar" | "bultos">> &
+  /** El teléfono se escribió a mano en el formulario. Sin esto, se conserva la marca mientras el
+   *  número siga siendo el mismo. */
+  Partial<Pick<Pedido, "telefonoAMano">>;
 
 /** Crea (sin id) o actualiza (con id) un pedido del día `fecha`. Devuelve el
  *  guardado. Editar no cambia la fecha de un pedido existente. */
@@ -60,12 +63,29 @@ export function guardarPedido(
           ? anterior.problemas.filter((x) => !PROBLEMAS_DE_LUGAR.has(x.tipo))
           : anterior.problemas
         : (nuevo?.problemas ?? []),
+      // El teléfono escrito a mano sigue marcado mientras sea el mismo número.
+      ...(datos.telefonoAMano || (anterior?.telefonoAMano && anterior.telefono === datos.telefono) ? { telefonoAMano: true as const } : {}),
+      // Editar no le quita «Dejar como pendiente» (el ↻ del carril).
+      ...(anterior?.postergado ? { postergado: true as const } : {}),
       // La dirección de la etiqueta se sigue ofreciendo mientras la del pedido sea la misma (spec 049).
       ...(anterior?.direccionEtiqueta && anterior.direccion === datos.direccion ? { direccionEtiqueta: anterior.direccionEtiqueta } : {}),
     };
 
     await escribir([STORES.pedidos], ({ guardar }) => guardar(STORES.pedidos, pedido));
     return pedido;
+  });
+}
+
+/** Marca (o desmarca, con el «Deshacer») un pedido dejado con «Dejar como pendiente». Devuelve
+ *  cómo estaba, o null si ya no existe. */
+export function anotarPostergado(id: string, postergado: boolean): Promise<boolean | null> {
+  return enFila(async () => {
+    const pedido = await leerPedido(id);
+    if (!pedido) return null;
+    const { postergado: antes, ...sinMarca } = pedido;
+    const cambiado: Pedido = postergado ? { ...sinMarca, postergado: true } : sinMarca;
+    await escribir([STORES.pedidos], ({ guardar }) => guardar(STORES.pedidos, cambiado));
+    return antes === true;
   });
 }
 
@@ -155,7 +175,8 @@ export function fijarTelefono(id: string, telefono: string): Promise<Pedido | nu
   return enFila(async () => {
     const pedido = await leerPedido(id);
     if (!pedido) return null;
-    const cambiado: Pedido = { ...pedido, telefono };
+    // Siempre a mano (✎ en el escáner, «Cargar guía», el formulario): lo leído después no lo pisa.
+    const cambiado: Pedido = { ...pedido, telefono, telefonoAMano: true };
     await escribir([STORES.pedidos], ({ guardar }) => guardar(STORES.pedidos, cambiado));
     return cambiado;
   });

@@ -56,22 +56,22 @@ export type VistaBarrido = {
   aMedias: number;
 };
 
-/** «⚠ Falta confirmar N» y las OF. Va sobre un fondo oscuro (la cámara). */
+/** «Faltan N por confirmar» y las OF (V2G5, spec 050). Va sobre un fondo oscuro (la cámara):
+ *  el naranja claro se lee ahí; el de marca, no. */
 export function FaltanBarrido({ faltan }: { faltan: string[] }) {
   if (faltan.length === 0) return null;
+  const vistas = faltan.slice(0, FALTAN_A_LA_VISTA).map(formatoOf);
   return (
-    <>
-      <p className="flex items-center gap-1 text-xs font-semibold text-warn-bg">
-        <AlertTriangle aria-hidden className="h-3.5 w-3.5 shrink-0" />
-        Falta confirmar {faltan.length}
+    <div className="flex flex-col gap-1">
+      <p className="flex items-center gap-1.5 text-[13px] font-bold text-[#ff8a5c]">
+        <AlertTriangle aria-hidden className="h-4 w-4 shrink-0" />
+        Faltan {faltan.length} por confirmar
       </p>
-      <p className="mt-0.5 flex flex-wrap gap-x-3 gap-y-0.5 font-mono text-xs tabular-nums">
-        {faltan.slice(0, FALTAN_A_LA_VISTA).map((of) => (
-          <span key={of}>{formatoOf(of)}</span>
-        ))}
-        {faltan.length > FALTAN_A_LA_VISTA ? <span>+{faltan.length - FALTAN_A_LA_VISTA}</span> : null}
+      <p className="font-mono text-xs tabular-nums opacity-90">
+        {vistas.join(" · ")}
+        {faltan.length > FALTAN_A_LA_VISTA ? ` · +${faltan.length - FALTAN_A_LA_VISTA}` : ""}
       </p>
-    </>
+    </div>
   );
 }
 
@@ -103,24 +103,25 @@ export function ResumenBarrido({ vista, sobreCamara = false }: { vista: VistaBar
     </span>
   );
   if (sobreCamara) {
+    // V2G5 (spec 050): el número grande con «de 18 bultos · 11 OF», la barra contra el total de
+    // la boleta (sin total, sin barra) y la última confirmada. «Leyendo» no se dice: se ve.
     return (
       <>
-        <p className={cn("text-xs font-semibold", vista.estado !== "leyendo" && "text-warn-bg")}>{estado}</p>
-        <p className="text-xs">
-          {completa ? <Check aria-label="Completa" strokeWidth={3} className="mr-1 inline h-4 w-4 align-[-2px]" /> : null}
-          <span className="mr-1.5 text-xl font-bold tabular-nums">{vista.bultos}</span>
-          {conteos}
+        {vista.estado !== "leyendo" ? <p className="text-xs font-semibold text-[#ff8a5c]">{estado}</p> : null}
+        <p className="text-sm font-medium">
+          {completa ? <Check aria-label="Completa" strokeWidth={3} className="mr-1 inline h-5 w-5 align-[-3px]" /> : null}
+          <b className="text-[28px] font-extrabold leading-none tabular-nums">{vista.bultos}</b> {deTotal} · {vista.firmes} OF
         </p>
-        <p className="truncate text-xs">
-          Última OF confirmada:{" "}
-          {vista.ultima ? (
-            <>
-              <span className="font-mono font-semibold tabular-nums">{formatoOf(vista.ultima.of)}</span> · {vista.ultima.destino ?? "sin dirección"}
-            </>
-          ) : (
-            "ninguna aún"
-          )}
-        </p>
+        {vista.total != null && vista.total > 0 ? (
+          <div className="h-1.5 overflow-hidden rounded-full bg-white/20" aria-hidden>
+            <div className="h-full rounded-full bg-white" style={{ width: `${Math.min(100, Math.round((vista.bultos / vista.total) * 100))}%` }} />
+          </div>
+        ) : null}
+        {vista.ultima ? (
+          <p className="truncate text-xs font-medium opacity-85">
+            Última confirmada: <b className="font-mono tabular-nums">{formatoOf(vista.ultima.of)}</b> · {vista.ultima.destino ?? "sin dirección"}
+          </p>
+        ) : null}
       </>
     );
   }

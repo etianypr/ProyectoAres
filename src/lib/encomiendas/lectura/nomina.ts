@@ -46,7 +46,11 @@ function tituloDireccion(renglon: string): string | null {
 const esTituloDireccion = (renglon: string) => tituloDireccion(renglon) != null;
 /** Lo que viene después de la dirección: el pie del bloque o el encabezado del
  *  siguiente. Un renglón vacío o de signos («=====») también la cierra. */
-const FIN_DIRECCION = /VAL[O0]R|F[O0]RMA|PAG[O0]|NUMER[O0]|ENCARG|DESTINATAR|C[O0]MUNA|^\s*DD\s*$|^[\s=_.-]*$/i;
+// Las palabras del pie como palabras enteras: dentro de otra («PLATAFORMA», «LOS VALORES») cortaban
+// la dirección y el encargo no se formaba (medido con scripts/medir-lectura.mjs, 2026-12-01: se
+// perdían 4 de cada 10). «FORMAPAGO» pegado (ML Kit junta las palabras del pie) sigue valiendo.
+const FIN_DIRECCION =
+  /(?<!\p{L})(?:VAL[O0]R[S$5]?|F[O0]RMA|PAG[O0]|NUMER[O0]S?|ENCARG\p{L}*|DESTINATAR\p{L}*|C[O0]MUNA)(?!\p{L})|F[O0]RMA\s*PAG[O0]|^\s*DD\s*$|^[\s=_.-]*$/iu;
 /** «DD» es el título de la última columna del pie («VALOR $ FORMA PAGO DD»), a la derecha.
  *  Con el papel inclinado queda a la altura del renglón de la dirección y se le pegaba al
  *  final («… 4501 DD»; dueño, 2026-11-15). Con «DD» y sin él eran dos direcciones distintas

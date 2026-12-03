@@ -38,14 +38,20 @@ export function useCamaraViva({
   /** La cámara está prendida: el teclado se abre recién cuando se apagó. */
   const [enVivo, setEnVivo] = useState(false);
   const [linterna, setLinterna] = useState(false);
+  /** Por qué no abrió la cámara (null: abrió o se está abriendo). */
+  const [sinCamara, setSinCamara] = useState<string | null>(null);
   const avisos = useRef({ alCuadro, alEmpezar, alPrender, alFallar });
   useEffect(() => {
     avisos.current = { alCuadro, alEmpezar, alPrender, alFallar };
   }, [alCuadro, alEmpezar, alPrender, alFallar]);
 
   const yaPrendio = useRef(false);
+  // Sin cámara no se vuelve a pedir al cerrar el teclado: fallaría de nuevo y taparía la OF
+  // escrita. Se reintenta al volver a abrir el escáner (sin el escáner de Google, la OF
+  // escrita es la salida; dueño, 2026-12-02).
+  const fallo = useRef(false);
   useEffect(() => {
-    if (pausada) return;
+    if (pausada || fallo.current) return;
     let vivo = true;
     let prendida: Promise<(() => Promise<void>) | null> = Promise.resolve(null);
     const prender = () => {
@@ -64,7 +70,10 @@ export function useCamaraViva({
         (e: unknown) => {
           if (vivo) {
             document.documentElement.classList.remove(...CLASES_CAMARA);
-            avisos.current.alFallar(e instanceof Error && /permiso/.test(e.message) ? "Sin permiso de cámara." : "No se pudo abrir la cámara.");
+            const motivo = e instanceof Error && /permiso/.test(e.message) ? "Sin permiso de cámara." : "No se pudo abrir la cámara.";
+            fallo.current = true;
+            setSinCamara(motivo);
+            avisos.current.alFallar(motivo);
           }
           return null;
         },
@@ -85,5 +94,5 @@ export function useCamaraViva({
     if (await linternaViva(!linterna)) setLinterna(!linterna);
   }, [linterna]);
 
-  return { camara, enVivo, linterna, alternarLinterna };
+  return { camara, enVivo, linterna, alternarLinterna, sinCamara };
 }

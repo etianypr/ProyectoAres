@@ -79,6 +79,27 @@ export function problemasDelPedido(p: {
   return problemas;
 }
 
+/** Un pedido pendiente con su LUGAR por decidir: sin ubicar, calle repetida o solo la calle.
+ *  Spec 050 (dueño, 2026-11-30): estos se resuelven todos en «Cargar guía» antes de seguir;
+ *  el reparto ya no muestra ⚠ de dirección. La lejana y el horario no cuentan: nacen al
+ *  armar la ruta y se deciden en la propuesta. */
+export function lugarPorResolver(p: {
+  resultado: string;
+  lat: number | null;
+  lng: number | null;
+  problemas?: ProblemaGuardado[];
+}): boolean {
+  if (p.resultado !== "pendiente") return false;
+  if (p.lat == null || p.lng == null) return true;
+  return (p.problemas ?? []).some((g) => g.tipo === "calle_repetida" || g.tipo === "solo_calle");
+}
+
+/** Spec 050: con lugares por resolver y sin ruta, la app vuelve a «Cargar guía» en «Listo»
+ *  (si se salió de la app a medias). Sale de los datos, no de una pantalla guardada. */
+export function vuelveAListo(pedidos: Parameters<typeof lugarPorResolver>[0][], hayRuta: boolean): boolean {
+  return !hayRuta && pedidos.some(lugarPorResolver);
+}
+
 /** Spec 035, para el aviso dos paradas antes: «Va a Pob. Linderos · Sur; hay 3 lugares más».
  *  La opción es la más cercana al punto con que el pedido entró a la ruta. null si el pedido no
  *  tiene una calle repetida con poblaciones. */

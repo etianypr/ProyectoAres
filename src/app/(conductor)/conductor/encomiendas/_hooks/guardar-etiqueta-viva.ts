@@ -107,8 +107,8 @@ export function etiquetaParaPedido(codigo: CodigoEtiqueta, votos: Votos | null, 
   };
 }
 
-/** Desde el escáner de Google (o sin lectura): solo la OF, como antes. */
-export const soloLaOf = (of: string): EtiquetaParaPedido => etiquetaParaPedido({ of, bulto: null }, null, null);
+/** Sin lectura de la etiqueta (la OF escrita a mano): solo la OF. */
+export const soloLaOf = (of: string, bulto: number | null = null): EtiquetaParaPedido => etiquetaParaPedido({ of, bulto }, null, null);
 
 /** El pedido nuevo de la etiqueta ya guardado (con nombre, teléfono y pago): se cuenta su
  *  bulto y se guarda la foto, como al leer una etiqueta del día. Si el conductor cambió la OF

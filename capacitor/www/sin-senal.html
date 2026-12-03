@@ -7,7 +7,33 @@
     <title>ARES — Sin conexión</title>
     <!-- La APK la muestra (server.errorPath) cuando no puede cargar la app: primer
          arranque sin red, o sin una copia guardada del día (spec 015, R2). Todo va
-         en línea: sin red no se puede bajar nada. -->
+         en línea: sin red no se puede bajar nada.
+         Abriendo en frío sin conexión llegaba aquí siempre, aunque hubiera copia
+         (ensayo en el V2430, 2026-12-03): con el service worker detenido, la
+         WebView manda la página a la red mientras lo despierta, esa falla llega
+         primero y Capacitor salta aquí. Un segundo intento, con el service worker
+         ya despierto, abre la copia: se reintenta solo una vez. -->
+    <script>
+      (function () {
+        var PRODUCCION = "https://proyecto-ares-five.vercel.app/conductor";
+        // capacitor.config.ts manda la dirección de la app (la APK de prueba abre la del PC).
+        var pedida = new URLSearchParams(location.search).get("volver") || "";
+        var esAres = pedida.indexOf("https://proyecto-ares-five.vercel.app/") === 0 || /^http:\/\/localhost:\d+\//.test(pedida);
+        var volver = esAres ? pedida : PRODUCCION;
+        window.reintentar = function () {
+          location.replace(volver);
+        };
+        var CLAVE = "ares-reintento-sin-conexion";
+        try {
+          if (Date.now() - (Number(sessionStorage.getItem(CLAVE)) || 0) < 15000) return;
+          sessionStorage.setItem(CLAVE, String(Date.now()));
+        } catch (e) {
+          return; // Sin poder anotarlo no se reintenta solo: no quedaría en un ciclo.
+        }
+        document.documentElement.className = "reintentando";
+        setTimeout(window.reintentar, 1000);
+      })();
+    </script>
     <style>
       :root {
         --marca: #c2410c;
@@ -62,6 +88,10 @@
         color: var(--apagado);
         line-height: 1.45;
       }
+      /* Mientras reintenta sola, solo el logo: el aviso se ve si el reintento también falla. */
+      .reintentando main > :not(.icono) {
+        visibility: hidden;
+      }
       button {
         width: 100%;
         height: 48px;
@@ -79,12 +109,10 @@
       <div class="icono" aria-hidden="true">A</div>
       <h1>Sin conexión</h1>
       <p>
-        No se pudo abrir ARES. La primera vez del día hay que abrirla con señal; después
+        No se pudo abrir ARES. La primera vez del día hay que abrirla con conexión; después
         funciona aunque se corte.
       </p>
-      <button type="button" onclick="location.href='https://proyecto-ares-five.vercel.app/conductor'">
-        Reintentar
-      </button>
+      <button type="button" onclick="reintentar()">Reintentar</button>
     </main>
   </body>
 </html>

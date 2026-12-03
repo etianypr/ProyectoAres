@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>¿Olvidaste tu contraseña?</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./ares.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&amp;family=IBM+Plex+Mono:wght@500;600&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div class="app pantalla" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; padding: 24px">
+  <svg viewBox="3 16 43 16.2" style="width: 154px; height: 104px; overflow: visible" role="img" aria-label="Dashund"><path fill="#d4531a" fill-rule="evenodd" d="M5.38 20.5 L29.28 20.5 C29.45 20.57 29.62 20.63 29.8 20.66 L29.81 20.7 L37.27 20.7 L38.89 17.09 C39.28 17.3 39.63 17.59 39.89 17.94 L44.5 19.6 C45.33 19.6 46 20.27 46 21.1 C46 21.93 45.33 22.6 44.5 22.6 L38.36 22.73 L38.36 22.82 C38.76 23.45 39 24.2 39 25 C39 26.6 38.06 27.98 36.71 28.62 L36.94 28.83 C37.55 29.38 37.6 30.4 37.4 31 C37.2 31.6 36.7 31.95 36.1 31.95 L34.5 31.95 C33.85 31.95 33.4 31.5 33.35 30.9 L33.3 30.5 L25.5 30.5 L25.45 30.9 C25.4 31.5 24.95 31.95 24.3 31.95 L22.7 31.95 C22.05 31.95 21.6 31.5 21.55 30.9 L21.5 30.5 L11.38 30.5 C10.06 30.5 9 29.44 9 28.12 C9 26.81 10.06 25.75 11.38 25.75 L20 25.75 L20 25.25 L5.38 25.25 C4.06 25.25 3 24.19 3 22.88 C3 21.56 4.06 20.5 5.38 20.5 Z M24.75 22.88 C24.34 22.88 24 23.22 24 23.63 L24 26.88 C24 27.29 24.34 27.63 24.75 27.63 L30.37 27.63 C30.4 27.63 30.43 27.63 30.46 27.62 C30.51 27.63 30.57 27.63 30.62 27.63 C31.21 27.63 31.76 27.41 32.18 27.05 C32.68 26.61 33 25.97 33 25.25 C33 23.94 31.93 22.87 30.62 22.87 C30.54 22.87 30.47 22.87 30.4 22.88 C30.39 22.88 30.38 22.88 30.37 22.88 Z M38.5 16 L36.75 19.9 L30.5 19.9 L30.5 19.88 C30.42 19.89 30.33 19.9 30.25 19.9 C29.34 19.9 28.6 19.16 28.6 18.25 C28.6 17.42 29.21 16.74 30 16.62 L30 16.6 Z M40.6 19.25 C40.6 18.92 40.33 18.65 40 18.65 C39.67 18.65 39.4 18.92 39.4 19.25 C39.4 19.58 39.67 19.85 40 19.85 C40.33 19.85 40.6 19.58 40.6 19.25 Z"></path></svg>
+  <span style="font: 800 24px Manrope, sans-serif; letter-spacing: -0.01em">ARES</span>
+  <form style="width: 100%; border-radius: 22px; background: var(--tarjeta); box-shadow: 0 0 0 1px var(--borde), 0 20px 40px rgba(34,26,21,.12); padding: 24px 20px 20px; display: flex; flex-direction: column; gap: 12px">
+    <h1 style="margin: 0 0 4px; font: 800 24px/1.15 Manrope, sans-serif; letter-spacing: -0.01em">¿Olvidaste tu contraseña?</h1>
+    <label class="campo" style="border-color: var(--marca); box-shadow: inset 3px 0 0 var(--marca)"><span class="campo-etiqueta" style="color: var(--marca)">Correo</span><input type="email" placeholder="tucorreo@ejemplo.com" style="border: 0; background: transparent; padding: 0; font: 500 16px Manrope, sans-serif; color: #221a15; outline: none"></label>
+    <button class="btn btn-principal" type="button"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"></rect><path d="m22 7-10 6L2 7"></path></svg>Enviar enlace</button>
+  </form>
+  
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

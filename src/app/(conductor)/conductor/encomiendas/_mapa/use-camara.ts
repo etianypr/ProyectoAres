@@ -20,6 +20,7 @@ import {
   zoomDeSeguimiento,
 } from "./camara";
 import type { Trazado } from "@/lib/geo/coordenada";
+import type { crearGestos } from "./gestos";
 import type { Ubicacion } from "./tipos";
 
 export function useCamaraNavegacion({
@@ -32,7 +33,8 @@ export function useCamaraNavegacion({
   siguiendo,
   encuadre = null,
   porDelante = null,
-  refs: { entroModoNavegacionRef, claveOrientadaRef, usuarioMovioRef, gestoRef, zoomManualRef },
+  recentrar = 0,
+  refs: { entroModoNavegacionRef, claveOrientadaRef, usuarioMovioRef, gestosRef },
 }: {
   /** La línea naranja, desde el auto hasta la parada: lo que se encuadra (spec 047). */
   porDelante?: Trazado | null;
@@ -47,13 +49,14 @@ export function useCamaraNavegacion({
   /** Lo que tapan arriba el carril y abajo la hoja cerrada, en px. Con esto y una
    *  parada activa, seguir = encuadrar el auto y la parada (camara.ts). */
   encuadre?: { arriba: number; abajo: number } | null;
+  /** Cambia con cada toque de «Centrar»: vuelve a entrar aunque ya estuviera siguiendo. */
+  recentrar?: number;
   /** Estado compartido con el resto del mapa (gestos, encuadre). */
   refs: {
     entroModoNavegacionRef: RefObject<boolean>;
     claveOrientadaRef: RefObject<string | null>;
     usuarioMovioRef: RefObject<boolean>;
-    gestoRef: RefObject<boolean>;
-    zoomManualRef: RefObject<boolean>;
+    gestosRef: RefObject<ReturnType<typeof crearGestos>>;
   };
 }) {
   // Modo navegación. Todo el movimiento pasa por easeTo, que desplaza, GIRA e
@@ -62,8 +65,8 @@ export function useCamaraNavegacion({
   //
   // Al ENTRAR (recién abierto con ubicación disponible, o al tocar "centrar")
   // hace el acercamiento con inclinación, como el arranque de un viaje en Maps.
-  // Después solo desplaza y gira, sin volver a tocar el zoom, para que el
-  // conductor pueda acercar o alejar con los dedos y su zoom se respete.
+  // Después solo desplaza y gira. Cualquier gesto del conductor (acercar, alejar, mover) suelta
+  // el seguimiento (ruta-mapa.tsx): el mapa queda donde lo deja hasta que toque «Centrar».
   //
   // Al soltar el seguimiento el mapa se queda como está: no se endereza al
   // norte ni se baja la inclinación. Girarle la vista mientras tiene el dedo
@@ -73,6 +76,7 @@ export function useCamaraNavegacion({
   const encuadrandoRef = useRef(false);
   const arriba = encuadre?.arriba ?? null;
   const abajo = encuadre?.abajo ?? null;
+  const recentrarRef = useRef(recentrar);
   useEffect(() => {
     const mapa = mapaRef.current;
     if (!mapa || !mapaListo || !miUbicacion || !siguiendo) {
@@ -84,7 +88,18 @@ export function useCamaraNavegacion({
       }
       return;
     }
-    if (gestoRef.current) return;
+    // «Centrar» de nuevo: se vuelve a entrar, aunque ya estuviera siguiendo (el mapa pudo quedar
+    // corrido por algo que no soltó el seguimiento).
+    if (recentrarRef.current !== recentrar) {
+      recentrarRef.current = recentrar;
+      entroModoNavegacionRef.current = false;
+      claveOrientadaRef.current = null;
+      // Tocar «Centrar» prueba que nadie tiene el mapa en la mano: un «levantar» perdido no deja
+      // la cámara quieta con el botón encendido.
+      gestosRef.current.soltarTodo();
+    }
+    // Con el mapa en la mano, la cámara espera: cada easeTo corta el gesto en curso (gestos.ts).
+    if (gestosRef.current.enCurso()) return;
 
     const encuadrar = destino != null && arriba != null && abajo != null;
     if (encuadrar !== encuadrandoRef.current) {
@@ -150,13 +165,12 @@ export function useCamaraNavegacion({
     const otroCamino = rumbo != null && claveOrientadaRef.current !== (claveDestino ?? null);
 
     if (entrando || otroCamino) {
-      if (entrando) zoomManualRef.current = false;
       entroModoNavegacionRef.current = true;
       if (rumbo != null) claveOrientadaRef.current = claveDestino ?? null;
       usuarioMovioRef.current = false;
       mapa.easeTo({
         center: centro,
-        zoom: zoomManualRef.current ? mapa.getZoom() : zoomDeseado,
+        zoom: zoomDeseado,
         pitch: PITCH_NAVEGACION,
         bearing: rumbo ?? mapa.getBearing(),
         padding: SIN_RELLENO,
@@ -175,16 +189,18 @@ export function useCamaraNavegacion({
     const actual = mapa.getBearing();
     const girar = rumbo != null && difAngulo(rumbo, actual) >= GRADOS_MINIMOS_PARA_GIRAR;
     const zoom = zoomDeseado;
-    const acercar = !zoomManualRef.current && Math.abs(zoom - mapa.getZoom()) >= ZOOM_MINIMO_PARA_CAMBIAR;
+    const acercar = Math.abs(zoom - mapa.getZoom()) >= ZOOM_MINIMO_PARA_CAMBIAR;
 
     mapa.easeTo({
       center: centro,
       bearing: girar ? rumbo : actual,
       ...(acercar ? { zoom } : {}),
+      // La inclinación también: si la lectura siguiente corta la entrada (1,2 s), quedaba a medias.
+      pitch: PITCH_NAVEGACION,
       padding: SIN_RELLENO,
       duration: MS_DESPLAZAMIENTO,
       easing: (t) => t, // lineal: el GPS entrega posiciones a ritmo constante
       essential: true,
     });
-  }, [miUbicacion, rumbo, claveDestino, destino, siguiendo, arriba, abajo, porDelante, mapaListo, mapaRef, entroModoNavegacionRef, claveOrientadaRef, usuarioMovioRef, gestoRef, zoomManualRef]);
+  }, [miUbicacion, rumbo, claveDestino, destino, siguiendo, arriba, abajo, porDelante, recentrar, mapaListo, mapaRef, entroModoNavegacionRef, claveOrientadaRef, usuarioMovioRef, gestosRef]);
 }

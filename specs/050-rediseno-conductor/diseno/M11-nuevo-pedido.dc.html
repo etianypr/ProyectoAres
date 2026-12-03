@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Nuevo pedido</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./ares.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div class="app pantalla">
+  <div class="ventana">
+    <header class="ventana-cabecera" style="padding: 16px 8px 14px 16px; gap: 12px; box-shadow: 0 1px 0 var(--divisor)">
+      <span class="num-parada" style="background: var(--marca); box-shadow: 0 4px 12px rgba(196,73,26,.3)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></span>
+      <div style="flex: 1; min-width: 0"><h1 class="titulo-hoja">Nuevo pedido</h1></div>
+      <button class="btn-ico" type="button" aria-label="Cerrar"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"></path></svg></button>
+    </header>
+    <div class="ventana-cuerpo" style="padding-top: 14px; gap: 8px">
+      <h2 class="seccion" style="margin: 0">Contacto</h2>
+      <div class="lista">
+        <label style="display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-bottom: 1px solid var(--divisor); ">
+          <span class="icono-tile" style="width: 32px; height: 32px; border-radius: 8px; background: var(--marca); color: #fff; box-shadow: 0 3px 8px rgba(196,73,26,.28)"><svg class="i i-s" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 21a8 8 0 0 1 16 0"></path></svg></span>
+          <span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px"><span style="font: 600 12px Manrope, sans-serif; color: var(--apagado)">Destinatario</span><span style="display: flex; gap: 6px"><input type="text" placeholder="Nombre y apellido (opcional)" style="flex: 1; min-width: 0; border: 0; background: transparent; padding: 0; font: 500 16px Manrope, sans-serif; color: var(--texto); outline: none"></span></span>
+        </label>
+        <label style="display: flex; align-items: center; gap: 12px; padding: 10px 14px; ">
+          <span class="icono-tile" style="width: 32px; height: 32px; border-radius: 8px; background: var(--marca); color: #fff; box-shadow: 0 3px 8px rgba(196,73,26,.28)"><svg class="i i-s" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"></path></svg></span>
+          <span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px"><span style="font: 600 12px Manrope, sans-serif; color: var(--apagado)">Teléfono</span><span style="display: flex; gap: 6px"><span class="mono" style="color: var(--apagado)">+56 9</span><input type="text" placeholder="" style="flex: 1; min-width: 0; border: 0; background: transparent; padding: 0; font: 600 16px 'IBM Plex Mono', monospace; color: var(--texto); outline: none"></span></span>
+        </label>
+      </div>
+      <h2 class="seccion" style="margin: 8px 0 0">Entrega</h2>
+      <div class="lista">
+        <label style="display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-bottom: 1px solid var(--divisor); box-shadow: inset 3px 0 0 var(--marca); background: #fffaf7; ">
+          <span class="icono-tile" style="width: 32px; height: 32px; border-radius: 8px; background: var(--marca); color: #fff; box-shadow: 0 3px 8px rgba(196,73,26,.28)"><svg class="i i-s" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"></path><circle cx="12" cy="10" r="3"></circle></svg></span>
+          <span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px"><span style="font: 600 12px Manrope, sans-serif; color: var(--marca)">Dirección <span style="color: var(--marca)">*</span></span><span style="display: flex; gap: 6px"><input type="text" placeholder="Calle y número" style="flex: 1; min-width: 0; border: 0; background: transparent; padding: 0; font: 500 16px Manrope, sans-serif; color: var(--texto); outline: none"></span></span>
+        </label>
+        <label style="display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-bottom: 1px solid var(--divisor); ">
+          <span class="icono-tile" style="width: 32px; height: 32px; border-radius: 8px; background: var(--marca); color: #fff; box-shadow: 0 3px 8px rgba(196,73,26,.28)"><svg class="i i-s" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><path d="M14 2v6h6M8 13h8M8 17h5"></path></svg></span>
+          <span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px"><span style="font: 600 12px Manrope, sans-serif; color: var(--apagado)">Notas</span><span style="display: flex; gap: 6px"><input type="text" placeholder="Depto., timbre, referencia" style="flex: 1; min-width: 0; border: 0; background: transparent; padding: 0; font: 500 16px Manrope, sans-serif; color: var(--texto); outline: none"></span></span>
+        </label>
+        <label style="display: flex; align-items: center; gap: 12px; padding: 10px 14px; ">
+          <span class="icono-tile" style="width: 32px; height: 32px; border-radius: 8px; background: var(--marca); color: #fff; box-shadow: 0 3px 8px rgba(196,73,26,.28)"><svg class="i i-s" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h16M4 15h16M10 3 8 21M16 3l-2 18"></path></svg></span>
+          <span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px"><span style="font: 600 12px Manrope, sans-serif; color: var(--apagado)">OF</span><span style="display: flex; gap: 6px"><input type="text" placeholder="Solo números" style="flex: 1; min-width: 0; border: 0; background: transparent; padding: 0; font: 600 16px 'IBM Plex Mono', monospace; color: var(--texto); outline: none"></span></span>
+        </label>
+      </div>
+      <h2 class="seccion" style="margin: 8px 0 0">¿Se cobra?</h2>
+      <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); padding: 4px; border-radius: 999px; background: var(--superficie)"><button type="button" aria-pressed="true" style="height: 40px; border: 0; border-radius: 999px; background: var(--marca); color: #fff; font: 700 14px Manrope, sans-serif; box-shadow: 0 4px 12px rgba(196,73,26,.3)">No se cobra</button><button type="button" aria-pressed="false" style="height: 40px; border: 0; border-radius: 999px; background: transparent; color: var(--apagado); font: 600 14px Manrope, sans-serif">Sí</button><button type="button" aria-pressed="false" style="height: 40px; border: 0; border-radius: 999px; background: transparent; color: var(--apagado); font: 600 14px Manrope, sans-serif">Por revisar</button></div>
+    </div>
+    <footer class="ventana-pie">
+      <button class="btn btn-principal" type="button"><svg class="i i-s" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg>Guardar pedido</button>
+    </footer>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Cerrar día</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./ares.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div class="app pantalla">
+  <div class="capa"><dc-import name="Mapa" escena="carga" hint-size="390px,844px"></dc-import></div>
+  <div class="ventana ventana-hoja">
+    <div class="hoja-asa"></div>
+    <header style="flex: none; background: var(--tarjeta); padding: 4px 16px 16px; box-shadow: 0 1px 0 var(--divisor); display: flex; align-items: center; gap: 12px">
+      <span class="num-parada num-parada-ok" style="width: 56px; height: 56px; border-radius: 17px"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" style="width: 28px; height: 28px"><path d="m16 16 2 2 4-4M21 10V8a2 2 0 0 0-1-1.7l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.7l7 4a2 2 0 0 0 2 0l2-1.1M3.3 7 12 12l8.7-5M12 22V12"></path></svg></span>
+      <div style="flex: 1; min-width: 0"><p style="margin: 0; font: 600 13px Manrope, sans-serif; color: var(--apagado)">Lunes 30 de noviembre</p><h1 class="titulo-hoja" style="margin-top: 2px">Día finalizado</h1></div>
+    </header>
+    <div class="ventana-cuerpo" style="padding-top: 16px; gap: 12px">
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px">
+        <div class="tarjeta" style="padding: 14px; display: flex; flex-direction: column; gap: 8px">
+          <span style="display: flex; align-items: center; gap: 8px; font: 600 13px Manrope, sans-serif; color: var(--apagado)"><span style="width: 24px; height: 24px; border-radius: 7px; background: var(--ok); color: #fff; display: flex; align-items: center; justify-content: center"><svg class="i i-xs" viewBox="0 0 24 24" aria-hidden="true" style="stroke-width: 3"><path d="M20 6 9 17l-5-5"></path></svg></span>Entregados</span>
+          <span><b style="font: 800 32px/1 Manrope, sans-serif">28</b><span style="font: 600 16px Manrope, sans-serif; color: var(--apagado)"> de 30</span></span>
+          <div style="height: 6px; border-radius: 999px; background: var(--divisor); overflow: hidden"><div style="width: 93%; height: 6px; border-radius: 999px; background: var(--ok)"></div></div>
+        </div>
+        <div class="tarjeta" style="padding: 14px; display: flex; flex-direction: column; gap: 8px">
+          <span style="display: flex; align-items: center; gap: 8px; font: 600 13px Manrope, sans-serif; color: var(--apagado)"><span style="width: 24px; height: 24px; border-radius: 7px; background: var(--marca); color: #fff; display: flex; align-items: center; justify-content: center"><svg class="i i-xs" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="2"></rect><circle cx="12" cy="12" r="2.5"></circle><path d="M6 12h.01M18 12h.01"></path></svg></span>Cobrado</span>
+          <span class="mono" style="font-size: 24px; font-weight: 600; line-height: 1">$25.000</span>
+          <span class="texto-2">de <span class="mono">$37.500</span> · 3 por pagar</span>
+        </div>
+      </div>
+      <div class="tarjeta" style="padding: 12px 14px; display: flex; align-items: center; gap: 12px">
+        <span class="num-parada" style="width: 40px; height: 40px; border-radius: 12px"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg></span>
+        <span style="flex: 1; display: flex; flex-direction: column; gap: 2px"><span style="font: 600 13px Manrope, sans-serif; color: var(--apagado)">Tiempo en ruta</span><span style="font: 800 24px/1.1 Manrope, sans-serif">4 h 12 min</span></span>
+        <span style="display: flex; flex-direction: column; align-items: flex-end; gap: 2px"><span class="texto-2">Salida <b class="mono" style="color: var(--texto)">09:05</b></span><span class="texto-2">Última entrega <b class="mono" style="color: var(--texto)">13:17</b></span></span>
+      </div>
+      <div class="tarjeta" style="display: flex; align-items: center; gap: 12px; padding: 12px 14px; box-shadow: inset 4px 0 0 var(--marca), 0 0 0 1px var(--borde), 0 1px 2px rgba(34,26,21,.05)">
+        <span style="flex: 1; font: 700 15px Manrope, sans-serif">POR PAGAR por revisar</span>
+        <span class="chip chip-solido" style="height: 28px; min-width: 28px; justify-content: center; font-size: 13px">1</span>
+      </div>
+      <div class="lista">
+        <div class="fila" style="gap: 12px; padding: 14px">
+          <span class="num-parada" style="width: 40px; height: 40px; border-radius: 12px; background: var(--peligro); box-shadow: 0 4px 12px rgba(179,38,30,.28)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"></path><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"></path></svg></span>
+          <span style="flex: 1; display: flex; flex-direction: column; gap: 2px"><span style="font: 800 16px Manrope, sans-serif; color: var(--peligro)">No entregados · 2</span><span class="texto-2">Deben devolverse a Starken. Revisa la lista antes de confirmar.</span></span>
+        </div>
+        <div class="fila" style="gap: 12px">
+          <span class="num-parada num-chico" style="background: var(--peligro); box-shadow: 0 3px 8px rgba(179,38,30,.28)"><svg class="i i-s" viewBox="0 0 24 24" aria-hidden="true" style="stroke-width: 2.6"><path d="M18 6 6 18M6 6l12 12"></path></svg></span>
+          <div style="flex: 1; min-width: 0"><div class="mono" style="font-size: 14px; font-weight: 700">OF 300 000 107</div><div class="texto-2">Pasaje Diez 77</div></div>
+          <span class="chip chip-solido-peligro">No entregado</span>
+        </div>
+        <div class="fila" style="gap: 12px">
+          <span class="num-parada num-chico" style="background: var(--tarjeta); color: var(--apagado); box-shadow: inset 0 0 0 1.5px var(--borde-fuerte)"><svg class="i i-s" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg></span>
+          <div style="flex: 1; min-width: 0"><div class="mono" style="font-size: 14px; font-weight: 700">OF 300 000 119</div><div class="texto-2">Calle Ejemplo 890</div></div>
+          <span class="chip chip-contorno">Sin visitar</span>
+        </div>
+      </div>
+      <p style="margin: 0; display: flex; align-items: center; gap: 8px; font: 500 12px/1.35 Manrope, sans-serif; color: var(--apagado)"><svg class="i i-s" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"></rect><path d="M8 11V7a4 4 0 0 1 8 0v4"></path></svg>Se borran del dispositivo los datos de los clientes de ese día.</p>
+    </div>
+    <footer class="ventana-pie">
+      <button class="btn btn-principal" type="button"><svg class="i i-s" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"></rect><path d="M8 11V7a4 4 0 0 1 8 0v4"></path></svg>Confirmar y borrar datos</button>
+    </footer>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

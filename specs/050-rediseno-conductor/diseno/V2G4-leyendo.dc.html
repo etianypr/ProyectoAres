@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Cargar guía · leyendo</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./ares.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&amp;family=IBM+Plex+Mono:wght@500;600&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div class="app pantalla">
+  <div class="capa"><dc-import name="Mapa" escena="vacio" hint-size="390px,844px"></dc-import></div>
+  <div class="ventana ventana-hoja">
+    <div class="hoja-asa"></div>
+    <header class="ventana-cabecera">
+      <h1 class="ventana-titulo" style="font: 600 15px Manrope, sans-serif; color: var(--apagado)">Cargar guía</h1>
+      <button class="btn-ico" type="button" aria-label="Ayuda"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01"></path></svg></button>
+      <button class="btn-ico" type="button" aria-label="Cerrar"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"></path></svg></button>
+    </header>
+    <nav style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; padding: 0 16px 16px" aria-label="Pasos">
+      <span aria-current="step" style="display: flex; flex-direction: column; gap: 8px"><span style="height: 4px; border-radius: 999px; background: var(--marca)"></span><span style="display: flex; align-items: center; gap: 6px; font: 700 13px Manrope, sans-serif; color: var(--texto)"><span style="width: 20px; height: 20px; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; background: var(--marca); color: #fff; font: 700 11px Manrope, sans-serif">1</span>Fotos</span></span>
+      <span style="display: flex; flex-direction: column; gap: 8px"><span style="height: 4px; border-radius: 999px; background: var(--separador)"></span><span style="display: flex; align-items: center; gap: 6px; font: 500 13px Manrope, sans-serif; color: var(--apagado)"><span style="width: 20px; height: 20px; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; box-shadow: inset 0 0 0 1.5px var(--borde-fuerte); color: var(--apagado); font: 700 11px Manrope, sans-serif">2</span>Revisar</span></span>
+      <span style="display: flex; flex-direction: column; gap: 8px"><span style="height: 4px; border-radius: 999px; background: var(--separador)"></span><span style="display: flex; align-items: center; gap: 6px; font: 500 13px Manrope, sans-serif; color: var(--apagado)"><span style="width: 20px; height: 20px; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; box-shadow: inset 0 0 0 1.5px var(--borde-fuerte); color: var(--apagado); font: 700 11px Manrope, sans-serif">3</span>Listo</span></span>
+    </nav>
+    <div class="ventana-cuerpo">
+      <div style="display: flex; flex-direction: column; gap: 4px">
+        <h2 style="margin: 0; font: 800 24px/1.15 Manrope, sans-serif; letter-spacing: -0.01em; color: var(--texto)">Leyendo la guía</h2>
+        
+      </div>
+      <div style="display: grid; grid-template-columns: 1fr 1fr; padding: 4px; border-radius: 999px; background: var(--superficie); pointer-events: none"><button type="button" aria-pressed="true" style="height: 40px; border: 0; border-radius: 999px; background: var(--marca); color: #fff; font: 700 14px Manrope, sans-serif; box-shadow: 0 4px 12px rgba(196,73,26,.3)">Foto de la guía</button><button type="button" aria-pressed="false" style="height: 40px; border: 0; border-radius: 999px; background: transparent; color: var(--apagado); font: 600 14px Manrope, sans-serif">Nómina física</button></div>
+      <div style="position: relative; flex: 1; border-radius: 20px; background: var(--central); overflow: hidden">
+        <div style="position: absolute; inset: 26px; background: repeating-linear-gradient(#f7f5f1 0 12px, #ddd6cd 12px 18px); border-radius: 4px; transform: rotate(-1.2deg)"></div>
+        <div style="position: absolute; inset: 0; background: rgba(34,26,21,.8); color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 24px">
+          <svg class="i" viewBox="0 0 24 24" aria-hidden="true" style="width: 32px; height: 32px"><path d="M21 12a9 9 0 1 1-6.2-8.6"></path></svg>
+          <span style="font: 700 16px Manrope, sans-serif">Leyendo direcciones…</span>
+          <span><b style="font: 800 40px/1 Manrope, sans-serif">18</b><span style="font: 500 16px Manrope, sans-serif; opacity: .75"> líneas leídas</span></span>
+          <div style="width: 100%; max-width: 240px; height: 6px; border-radius: 999px; background: rgba(255,255,255,.2); overflow: hidden"><div style="width: 62%; height: 6px; border-radius: 999px; background: var(--marca)"></div></div>
+          <span style="font: 500 13px Manrope, sans-serif; opacity: .7">Foto 2 de 3</span>
+        </div>
+      </div>
+    </div>
+    <footer class="ventana-pie">
+      <button class="btn btn-secundario" type="button">Cancelar lectura</button>
+    </footer>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

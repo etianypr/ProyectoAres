@@ -59,6 +59,15 @@ export function formatTime(d: string | Date | null | undefined): string {
   }).format(toDate(d));
 }
 
+/** "Viernes 6 de noviembre", de "YYYY-MM-DD" (a mediodía: sin correrse de día). La cabecera
+ *  de la hoja del conductor (spec 050: V2G1, D1, D2). */
+export function formatDiaEscrito(fecha: string): string {
+  const texto = new Intl.DateTimeFormat("es-CL", { weekday: "long", day: "numeric", month: "long" })
+    .format(new Date(`${fecha}T12:00:00`))
+    .replace(",", "");
+  return texto.charAt(0).toUpperCase() + texto.slice(1);
+}
+
 export function formatDateLong(d: string | Date | null | undefined): string {
   if (!d) return "—";
   return new Intl.DateTimeFormat("es-CL", {

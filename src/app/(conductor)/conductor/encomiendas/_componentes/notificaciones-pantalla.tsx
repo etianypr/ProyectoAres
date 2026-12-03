@@ -108,7 +108,8 @@ export function armarNotificaciones(d: DatosNotificaciones): Notificacion[] {
     // ni cerró el día (ver use-dia-trabajo).
     notificaciones.push({
       id: `deshacer:${deshacer.eventos[0]?.eventoId}:${deshacer.eventos.length}`,
-      icono: <Check className="h-4 w-4 text-ok" />,
+      // Verde claro sobre el fondo oscuro: el verde de siempre no se leía (spec 050, P7).
+      icono: <Check className="h-5 w-5 text-ok-borde" />,
       texto: deshacer.texto,
       accion: {
         etiqueta: "Deshacer",

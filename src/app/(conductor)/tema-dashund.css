@@ -44,6 +44,18 @@
   --brand-ring: rgba(196, 73, 26, 0.22);
   --brand-shadow: rgba(196, 73, 26, 0.32);
   --brand-shadow-alta: rgba(140, 52, 14, 0.28);
+
+  /* Lo sólido brilla con su propio color (spec 050): botones, fichas y el número de
+     parada llevan una sombra del mismo tono, no gris. */
+  --sombra-marca: rgba(196, 73, 26, 0.3);
+  --sombra-ok: rgba(15, 107, 69, 0.28);
+  --sombra-peligro: rgba(179, 38, 30, 0.28);
+  /* El cuadrado ámbar de lo que no está en el día (C4). */
+  --sombra-aviso: rgba(122, 82, 0, 0.18);
+  /* El sello de «Dejar como pendiente» (dueño, 2026-12-02): el ámbar del ↻, vivo para verse sobre
+     el mapa; lleno con un ícono blanco, sin texto encima. */
+  --warn-vivo: #c98a00;
+  --sombra-warn-vivo: rgba(122, 82, 0, 0.35);
 }
 
 /* Los puntos del mapa ya no son elementos de la página: los dibuja el mapa
@@ -65,6 +77,13 @@ html.camara-viva body > :not(.capa-camara) {
    ninguna quitada. El mapa vuelve con su tamaño al apagar la cámara. */
 html.camara-sola body > :not(.capa-camara) {
   display: none;
+}
+/* Con la cámara encendida, nada se anima: cada redibujo de la WebView cuesta y traba la cámara
+   (spec 028). Las animaciones de la spec 050 se apagan ahí. */
+html.camara-viva .capa-camara,
+html.camara-viva .capa-camara * {
+  animation: none !important;
+  transition: none !important;
 }
 
 /* La hoja de la ruta propuesta sube y frena despacio. */
@@ -107,4 +126,101 @@ html.camara-sola body > :not(.capa-camara) {
   .sube-y-frena {
     animation: none;
   }
+}
+
+/* El sello al cerrar una parada (dueño, 2026-12-02; maqueta:
+   https://claude.ai/artifact/Hbw5CY7hM1uA1PuaEA3LS5). Es la excepción al «nada rebotón» de la
+   spec 050: el dueño pidió que cerrar una parada se sienta. Entra con rebote, se apaga solo al
+   segundo; con «menos movimiento» del sistema queda quieto (globals.css). */
+.sello-resultado {
+  animation: sello-apaga 0.26s ease-in 0.88s forwards;
+}
+.sello-resultado .sello-disco,
+.sello-resultado .sello-onda {
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+}
+.sello-resultado .sello-disco {
+  display: grid;
+  place-items: center;
+  color: var(--brand-foreground);
+  animation: sello-entra 0.46s cubic-bezier(0.2, 1.5, 0.4, 1) both;
+}
+.sello-resultado .sello-onda {
+  border: 3px solid currentColor;
+  animation: sello-onda 0.7s ease-out 0.08s both;
+}
+.sello-resultado .sello-onda-2 {
+  animation-delay: 0.23s;
+}
+.sello-entregado {
+  color: var(--ok);
+}
+.sello-entregado .sello-disco {
+  background: var(--ok);
+  box-shadow: 0 10px 26px var(--sombra-ok);
+}
+.sello-entregado .sello-trazo {
+  stroke-dasharray: 30;
+  stroke-dashoffset: 30;
+  animation: sello-trazo 0.3s ease-out 0.2s forwards;
+}
+.sello-pendiente {
+  color: var(--warn-vivo);
+}
+.sello-pendiente .sello-disco {
+  background: var(--warn-vivo);
+  box-shadow: 0 10px 26px var(--sombra-warn-vivo);
+}
+.sello-pendiente .sello-gira {
+  animation: sello-gira 0.62s cubic-bezier(0.3, 0.9, 0.3, 1) both;
+}
+.sello-no_entregado .sello-disco {
+  background: var(--danger);
+  box-shadow: 0 10px 26px var(--sombra-peligro);
+  animation:
+    sello-entra 0.38s ease-out both,
+    sello-sacude 0.42s ease-in-out 0.36s;
+}
+/* La cifra del carril que subió (ResumenDelDia) salta y suelta un «+1». */
+.cifra-salta {
+  display: inline-block;
+  animation: cifra-salta 0.52s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+.cifra-mas {
+  animation: cifra-mas 0.9s ease-out forwards;
+}
+@keyframes sello-entra {
+  0% { opacity: 0; transform: scale(0.3); }
+  60% { opacity: 1; transform: scale(1.12); }
+  100% { transform: scale(1); }
+}
+@keyframes sello-onda {
+  from { opacity: 0.55; transform: scale(0.85); }
+  to { opacity: 0; transform: scale(2.2); }
+}
+@keyframes sello-trazo {
+  to { stroke-dashoffset: 0; }
+}
+@keyframes sello-gira {
+  from { transform: rotate(-300deg) scale(0.7); }
+  to { transform: none; }
+}
+@keyframes sello-sacude {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-9px); }
+  40% { transform: translateX(8px); }
+  60% { transform: translateX(-5px); }
+  80% { transform: translateX(3px); }
+}
+@keyframes sello-apaga {
+  to { opacity: 0; transform: scale(0.85); }
+}
+@keyframes cifra-salta {
+  40% { transform: scale(1.7); }
+}
+@keyframes cifra-mas {
+  from { opacity: 1; transform: translateY(0); }
+  to { opacity: 0; transform: translateY(-16px); }
 }

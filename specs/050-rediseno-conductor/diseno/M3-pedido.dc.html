@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Editar pedido</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./ares.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&amp;family=IBM+Plex+Mono:wght@500;600&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div class="app pantalla">
+  <div class="capa"><dc-import name="Mapa" escena="pedidos" hint-size="390px,844px"></dc-import></div>
+  <div style="position: absolute; top: 0px; left: 0"><dc-import name="Carril" escanear="{{ false }}" hint-size="390px,120px"></dc-import></div>
+  <section class="hoja hoja-alta" style="padding: 0; display: flex; flex-direction: column; background: var(--fondo)">
+    <div style="background: var(--tarjeta); border-radius: 26px 26px 0 0; padding: 0 16px 14px; box-shadow: 0 1px 0 var(--divisor)">
+      <div class="tirador"></div>
+      <div style="display: flex; align-items: center; gap: 12px; margin-top: 4px">
+        <span class="num-parada"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 16V8a2 2 0 0 0-1-1.7l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.7l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16ZM3.3 7 12 12l8.7-5M12 22V12"></path></svg></span>
+        <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px">
+          <span style="font: 600 12px Manrope, sans-serif; letter-spacing: .06em; text-transform: uppercase; color: var(--marca)">Editar pedido</span>
+          <span style="font: 800 20px/1.15 Manrope, sans-serif; color: var(--texto)">Pasaje Inventado 1234</span>
+        </div>
+        <button class="btn-ico" type="button" aria-label="Cerrar sin guardar" style="background: var(--fondo)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"></path></svg></button>
+      </div>
+    </div>
+    <div style="flex: 1; min-height: 0; overflow: hidden; padding: 16px; display: flex; flex-direction: column; gap: 10px">
+      <h2 class="seccion" style="margin: 0 4px">Contacto</h2>
+      <div style="background: var(--tarjeta); border-radius: 18px; box-shadow: 0 0 0 1px var(--borde), 0 1px 2px rgba(34,26,21,.05); overflow: hidden">
+          <label style="position: relative; display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 8px 14px">
+            <span style="width: 36px; height: 36px; flex: none; border-radius: 10px; background: var(--marca-suave); color: var(--marca); display: flex; align-items: center; justify-content: center"><svg class="i i-s" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 21a8 8 0 0 1 16 0"></path></svg></span>
+            <span style="flex: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0"><span style="font: 600 12px Manrope, sans-serif; color: var(--apagado)">Destinatario</span><input value="Nombre Ejemplo" style="border: 0; background: transparent; padding: 0; font: 500 16px Manrope, sans-serif; color: var(--texto); outline: none; width: 100%"></span>
+          </label>
+          <label style="position: relative; border-top: 1px solid var(--divisor); display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 8px 14px">
+            <span style="width: 36px; height: 36px; flex: none; border-radius: 10px; background: var(--marca-suave); color: var(--marca); display: flex; align-items: center; justify-content: center"><svg class="i i-s" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.5c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2Z"></path></svg></span>
+            <span style="flex: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0"><span style="font: 600 12px Manrope, sans-serif; color: var(--apagado)">Teléfono · ✓ +56 9 1234 5678</span><input value="9 1234 5678" style="border: 0; background: transparent; padding: 0; font: 500 16px Manrope, sans-serif; color: var(--texto); outline: none; width: 100%"></span>
+          </label>
+      </div>
+      <h2 class="seccion" style="margin: 8px 4px 0">Entrega</h2>
+      <div style="background: var(--tarjeta); border-radius: 18px; box-shadow: 0 0 0 1px var(--borde), 0 1px 2px rgba(34,26,21,.05); overflow: hidden; flex: 1; min-height: 0; display: flex; flex-direction: column">
+          <label style="position: relative; display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 8px 14px">
+            <span style="width: 36px; height: 36px; flex: none; border-radius: 10px; background: var(--marca-suave); color: var(--marca); display: flex; align-items: center; justify-content: center"><svg class="i i-s" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h16M4 15h16M10 3 8 21M16 3l-2 18"></path></svg></span>
+            <span style="flex: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0"><span style="font: 600 12px Manrope, sans-serif; color: var(--apagado)">OF</span><input class="mono" value="300 000 101" style="border: 0; background: transparent; padding: 0; font: 600 15px 'IBM Plex Mono', monospace; color: var(--texto); outline: none; width: 100%"></span>
+          </label>
+          <label style="position: relative; border-top: 1px solid var(--divisor); display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 8px 14px">
+            <span style="width: 36px; height: 36px; flex: none; border-radius: 10px; background: var(--marca-suave); color: var(--marca); display: flex; align-items: center; justify-content: center"><svg class="i i-s" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"></path><circle cx="12" cy="10" r="3"></circle></svg></span>
+            <span style="flex: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0"><span style="font: 600 12px Manrope, sans-serif; color: var(--apagado)">Dirección * · ✓ ubicada</span><input value="Pasaje Inventado 1234" style="border: 0; background: transparent; padding: 0; font: 500 16px Manrope, sans-serif; color: var(--texto); outline: none; width: 100%"></span>
+          </label>
+        <div style="position: relative; flex: 1; min-height: 90px; margin: 0 8px 8px; border-radius: 12px; background: #f3eee7; overflow: hidden">
+          <span style="position: absolute; left: -10%; right: -10%; top: 40%; height: 12px; background: #fff; transform: rotate(-16deg)"></span>
+          <span style="position: absolute; top: -10%; bottom: -10%; left: 30%; width: 10px; background: #fff; transform: rotate(-16deg)"></span>
+          <span style="position: absolute; left: 50%; top: 50%; width: 64px; height: 64px; margin: -32px 0 0 -32px; border-radius: 999px; background: rgba(196,73,26,.14); box-shadow: 0 0 0 1px rgba(196,73,26,.25)"></span>
+          <svg viewBox="0 0 24 24" aria-hidden="true" style="position: absolute; left: 50%; top: 50%; width: 32px; height: 32px; margin: -28px 0 0 -16px; filter: drop-shadow(0 3px 4px rgba(34,26,21,.3))"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z" fill="#c4491a" stroke="#fff" stroke-width="1.5"></path><circle cx="12" cy="10" r="3" fill="#fff"></circle></svg>
+          <span class="chip" style="position: absolute; left: 8px; bottom: 8px; background: rgba(253,251,249,.94); color: var(--texto); box-shadow: var(--sombra-flotante)">Punto que usará la ruta</span>
+          <span style="position: absolute; right: 6px; top: 4px; font: 500 9px Manrope, sans-serif; color: var(--apagado)">© OpenStreetMap · OpenFreeMap</span>
+        </div>
+      </div>
+      <div style="background: var(--tarjeta); border-radius: 18px; box-shadow: 0 0 0 1px var(--borde), 0 1px 2px rgba(34,26,21,.05); overflow: hidden">
+        <button type="button" style="width: 100%; display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 8px 14px; border: 0; background: transparent; text-align: left">
+          <span class="icono-tile"><svg class="i i-s" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 16V8a2 2 0 0 0-1-1.7l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.7l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16ZM3.3 7 12 12l8.7-5M12 22V12"></path></svg></span>
+          <span style="flex: 1; display: flex; flex-direction: column; gap: 2px"><span style="font: 600 15px Manrope, sans-serif; color: var(--texto)">Paquete</span><span class="texto-2">POR PAGAR $12.345 · 2 bultos · Caja mediana café</span></span>
+          <span style="display: flex; color: var(--apagado)"><svg class="i i-s" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg></span>
+        </button>
+        <button type="button" style="width: 100%; display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 8px 14px; border: 0; border-top: 1px solid var(--divisor); background: transparent; text-align: left">
+          <span class="icono-tile"><svg class="i i-s" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V8ZM15 3v6h6"></path></svg></span>
+          <span style="flex: 1; font: 600 15px Manrope, sans-serif; color: var(--texto)">Agregar nota</span>
+          <span style="display: flex; color: var(--apagado)"><svg class="i i-s" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg></span>
+        </button>
+      </div>
+    </div>
+    <footer style="background: var(--tarjeta); padding: 12px 16px 20px; box-shadow: 0 -1px 0 var(--divisor), 0 -8px 24px rgba(34,26,21,.06)">
+      <button class="btn btn-principal" type="button"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2Z"></path><path d="M17 21v-8H7v8M7 3v5h8"></path></svg>Guardar cambios</button>
+    </footer>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

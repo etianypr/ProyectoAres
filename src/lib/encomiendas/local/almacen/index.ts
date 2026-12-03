@@ -33,12 +33,13 @@ export type {
   Ruta,
   TramoDelDia,
 } from "./tipos";
-export { fechasConDatos, leerDiaGuardado, leerPedidos, leerRuta, pedidosEnOrden } from "./lecturas";
+export { fechasConDatos, leerDiaGuardado, leerPedido, leerPedidos, leerRuta, pedidosEnOrden } from "./lecturas";
 export {
   borrarPedido,
   cambiarDireccion,
   fijarCoordenadas,
   fijarTelefono,
+  anotarPostergado,
   guardarPedido,
   guardarPropuestaIA,
   mantenerDireccionDeGuia,
@@ -59,7 +60,6 @@ export {
   rutaTerminada,
   sumarResumenes,
   tramosConPedidos,
-  volverACargar,
 } from "./ruta";
 export {
   borrarDatosDestinatarios,

@@ -31,6 +31,8 @@ export type LineaGuia = {
   /** El ícono PxP o COD de la lista de Starken salió verde: por pagar (spec 045). El monto no
    *  viene en la lista: lo da la etiqueta, y nunca se supone $0. */
   porPagar?: boolean;
+  /** El destino sin número ya se miró y se confirmó así (spec 050, «Destino incompleto»). */
+  sinNumeroVisto?: boolean;
 };
 
 export type GuiaLeida = {
@@ -115,7 +117,7 @@ export function faltanEnLaPrimera(primera: GuiaLeida, segunda: GuiaLeida): boole
 
 /** Líneas crudas → GuiaLeida, con las OF repetidas juntas y los avisos. */
 export function armarGuia(
-  crudas: { of: string; destino: string; bultos?: number; porPagar?: boolean }[],
+  crudas: { of: string; destino: string; bultos?: number; porPagar?: boolean; sinNumeroVisto?: boolean }[],
   folio: string | null,
   totalDeclarado: number | null,
 ): GuiaLeida {
@@ -137,6 +139,8 @@ export function armarGuia(
       dudosa: valida === null || destino === "",
       ...(cruda.bultos != null ? { bultos: cruda.bultos } : {}),
       ...(cruda.porPagar ? { porPagar: true } : {}),
+      // «Destino incompleto» ya confirmado no vuelve a pedirse al sumar otra foto (spec 050).
+      ...(cruda.sinNumeroVisto ? { sinNumeroVisto: true } : {}),
     };
     const antes = porOf.get(of);
     if (antes) {
@@ -149,7 +153,8 @@ export function armarGuia(
       const bultos = linea.bultos ?? antes.bultos;
       // Por pagar visto en una de las dos lecturas (la lista de Starken) tampoco se pierde.
       const porPagar = linea.porPagar || antes.porPagar;
-      porOf.set(of, { ...queda, ...(bultos != null ? { bultos } : {}), ...(porPagar ? { porPagar: true } : {}) });
+      const visto = linea.sinNumeroVisto || antes.sinNumeroVisto;
+      porOf.set(of, { ...queda, ...(bultos != null ? { bultos } : {}), ...(porPagar ? { porPagar: true } : {}), ...(visto ? { sinNumeroVisto: true } : {}) });
       continue;
     }
     porOf.set(of, linea);

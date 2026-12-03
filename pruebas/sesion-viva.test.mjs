@@ -8,7 +8,7 @@ import assert from "node:assert/strict";
 
 const sesionViva = await import("@/lib/encomiendas/lectura/etiqueta/sesion-viva");
 const votos = await import("@/lib/encomiendas/lectura/etiqueta/votos");
-const { CONTINUIDAD_MS, CUADROS_PARA_GIRAR, GIRO_INICIAL, RELOJ_INICIAL, SALIDA_MS, TOPE_HUECO_MS, avanzarReloj, mismaEtiqueta, pasoDelCuadro, siguienteGiro } = sesionViva;
+const { CONTINUIDAD_MS, CUADROS_PARA_GIRAR, GIRO_INICIAL, RELOJ_INICIAL, SALIDA_MS, TOPE_HUECO_MS, avanzarReloj, claveEtiqueta, mismaEtiqueta, ofEscritaVigente, pasoDelCuadro, siguienteGiro, textoParaGirar } = sesionViva;
 
 const codigo = (of, bulto = 1) => `92000022561467${of}${String(bulto).padStart(3, "0")}`;
 const A = "200000101";
@@ -17,14 +17,25 @@ const C = "200000103";
 const TEXTO_A = "DESTINATARIO: ANA ROJAS\nTel. 912345678\nCONTADO\nR15 ARICA DOMICILIO";
 const TEXTO_B = "DESTINATARIO: JUAN SOTO\nTel. 987654321\nPOR PAGAR\nTotal Monto O.F. $ 9.260\nR15 ARICA DOMICILIO";
 
+/** La OF impresa de la caja del cuadro (o de la que se lee, en un cuadro sin código), como en toda
+ *  etiqueta real: sin la posición de cada renglón (APK anterior a la 1.17.0) el texto vota solo si la
+ *  trae (2026-12-02). Las pruebas de esa regla van aparte, sin esto. */
+function conSuOf(codigos, texto, actual) {
+  // Ya trae su «O.F. …» (no cuenta «Total Monto O.F.»).
+  if (!texto || /(^|\n)O\.F\.\s*\d/.test(texto)) return texto;
+  const ofs = [...new Set(codigos.map((c) => String(Number(c.slice(14, 23)))))];
+  const of = ofs.length === 1 ? ofs[0] : codigos.length === 0 ? actual?.codigo.of : null;
+  return of ? `O.F. ${of}\n${texto}` : texto;
+}
+
 /** Lo que hace el hook con cada paso, sin pantalla: cuenta bultos y etiquetas leídas. Una
  *  completa no se vuelve a leer; una cerrada a medias, sí. `cuadro` recibe el reloj de la
  *  cámara; `real`, la hora de verdad (con las trabas). */
 function sesion() {
   const s = { actual: null, bultos: [], leidas: [], aMedias: [], completas: new Set(), reloj: RELOJ_INICIAL };
-  const clave = (c) => `${c.of}-${c.bulto}`;
+  const clave = claveEtiqueta;
   s.cuadro = (codigos, texto, ahora) => {
-    const { paso } = pasoDelCuadro(s.actual, { codigos, texto }, ahora);
+    const { paso } = pasoDelCuadro(s.actual, { codigos, texto: conSuOf(codigos, texto, s.actual) }, ahora, null, s.completas);
     if (paso.tipo === "salio") {
       s.aMedias.push(s.actual.codigo.of);
       s.actual.aMedias = true;
@@ -95,6 +106,63 @@ test("dos cajas en el cuadro: se sigue con la que se estaba leyendo, sin mezclar
   assert.deepEqual(s.leidas, [], "el texto con dos OF no cuenta: falta un cuadro solo");
   s.cuadro([codigo(A)], TEXTO_A, 600);
   assert.deepEqual(s.leidas, [A]);
+});
+
+test("la caja ya leída sigue a la vista y llega otra: se pasa a la nueva (dueño, 2026-12-01)", () => {
+  // «No leía todas las etiquetas cuando aparecían nuevas»: la cámara ve el cuadro entero y la
+  // caja recién leída sigue ahí; antes la nueva nunca se abría.
+  const s = sesion();
+  s.cuadro([codigo(A)], TEXTO_A, 0);
+  s.cuadro([codigo(A)], TEXTO_A, 200);
+  assert.deepEqual(s.leidas, [A]);
+  const p = s.cuadro([codigo(A), codigo(B)], `${TEXTO_A}\n${TEXTO_B}`, 400);
+  assert.equal(p.tipo, "nueva");
+  assert.deepEqual(s.bultos, [`${A}-1`, `${B}-1`], "se cuenta el bulto de la nueva");
+  // Ya en B, con A todavía a la vista, se sigue con B y no se vuelve a A.
+  assert.equal(s.cuadro([codigo(A), codigo(B)], `${TEXTO_A}\n${TEXTO_B}`, 600).tipo, "sumar");
+  s.cuadro([codigo(B)], TEXTO_B, 800);
+  s.cuadro([codigo(B)], TEXTO_B, 1000);
+  assert.deepEqual(s.leidas, [A, B]);
+});
+
+test("la caja a medio leer no pierde el turno si su código falla un cuadro con la ya leída a la vista", () => {
+  // Antes el cuadro con solo A (ya leída) reabría A: B se cerraba a medias y empezaba de cero.
+  const s = sesion();
+  s.cuadro([codigo(A)], TEXTO_A, 0);
+  s.cuadro([codigo(A)], TEXTO_A, 200);
+  s.cuadro([codigo(A), codigo(B)], `${TEXTO_A}\n${TEXTO_B}`, 400);
+  const p = s.cuadro([codigo(A)], TEXTO_A, 600);
+  assert.equal(p.tipo, "nada", "el texto de A no vota por B ni A le quita el turno");
+  assert.deepEqual(s.aMedias, []);
+  s.cuadro([codigo(B)], TEXTO_B, 800);
+  s.cuadro([codigo(B)], TEXTO_B, 1000);
+  assert.deepEqual(s.leidas, [A, B]);
+  // Sin el código de B un buen rato, B salió aunque A siga a la vista.
+  const s2 = sesion();
+  s2.cuadro([codigo(A)], TEXTO_A, 0);
+  s2.cuadro([codigo(A)], TEXTO_A, 200);
+  s2.cuadro([codigo(B)], "", 400);
+  assert.equal(s2.cuadro([codigo(A)], TEXTO_A, 400 + SALIDA_MS + 100).tipo, "salio");
+});
+
+test("entre cajas ya leídas no salta de una a otra", () => {
+  const s = sesion();
+  for (const [of, texto, t] of [[A, TEXTO_A, 0], [C, TEXTO_A, 600]]) {
+    s.cuadro([codigo(of)], texto, t);
+    s.cuadro([codigo(of)], texto, t + 200);
+  }
+  assert.deepEqual(s.leidas, [A, C]);
+  const p = s.cuadro([codigo(A), codigo(C)], "", 1000);
+  assert.equal(p.tipo, "sumar", "sigue en la que estaba (C), ya completa");
+  assert.deepEqual(s.bultos, [`${A}-1`, `${C}-1`]);
+});
+
+test("la OF escrita a mano vale solo mientras se lee esa caja", () => {
+  const escrita = { codigo: { of: A, bulto: null }, escrita: true };
+  assert.equal(ofEscritaVigente(escrita, A), A);
+  assert.equal(ofEscritaVigente({ codigo: { of: B, bulto: 1 } }, A), null, "ya se lee otra: no la reabre");
+  assert.equal(ofEscritaVigente(null, A), null);
+  assert.equal(ofEscritaVigente(escrita, null), null);
 });
 
 test("dos cajas de la misma OF en el cuadro: sigue con la suya", () => {
@@ -245,12 +313,24 @@ test("la etiqueta al revés: tras unos cuadros con código y texto ilegible se p
   assert.equal(e.giro, 0, "todavía no");
   e = siguienteGiro(e, true, AL_REVES);
   assert.equal(e.giro, 180, "primero al revés: lo más común en el auto");
+  // Entre cada torcido se vuelve a probar derecho (la caja siguiente suele venir derecha).
+  const orden = [];
+  for (let k = 0; k < 5; k++) {
+    for (let i = 0; i < CUADROS_PARA_GIRAR; i++) e = siguienteGiro(e, true, AL_REVES);
+    orden.push(e.giro);
+  }
+  assert.deepEqual(orden, [0, 90, 0, 270, 0]);
+});
+
+test("tras una caja al revés, la siguiente derecha se lee a los CUADROS_PARA_GIRAR cuadros", () => {
+  // Antes probaba 90 y 270 antes de volver a 0: tres veces más cuadros leídos revueltos.
+  let e = { giro: 180, sinAncla: 0 };
   for (let i = 0; i < CUADROS_PARA_GIRAR; i++) e = siguienteGiro(e, true, AL_REVES);
-  assert.equal(e.giro, 90);
+  assert.equal(e.giro, 0);
+  // Leída derecha, la caja al revés que sigue se prueba primero a 180 (no sigue con 90).
+  e = siguienteGiro(e, true, TEXTO_A);
   for (let i = 0; i < CUADROS_PARA_GIRAR; i++) e = siguienteGiro(e, true, AL_REVES);
-  assert.equal(e.giro, 270);
-  for (let i = 0; i < CUADROS_PARA_GIRAR; i++) e = siguienteGiro(e, true, AL_REVES);
-  assert.equal(e.giro, 0, "vuelve a empezar");
+  assert.equal(e.giro, 180);
 });
 
 test("el giro que sirvió se queda para la siguiente caja", () => {
@@ -272,8 +352,80 @@ test("al pedido va solo lo firme: lo visto en un cuadro queda sin leer", () => {
   s.cuadro([codigo(B)], TEXTO_B, 0);
   const { resultadoVotos } = votos;
   const firme = soloLoFirme(resultadoVotos(s.actual.votos));
-  assert.deepEqual([firme.destinatario, firme.telefono, firme.porPagar, firme.montoPorPagar], [null, null, null, null]);
+  assert.deepEqual([firme.destinatario, firme.telefono, firme.porPagar, firme.montoPorPagar, firme.bultosTotal], [null, null, null, null, null]);
   s.cuadro([codigo(B)], TEXTO_B, 200);
   const dos = soloLoFirme(resultadoVotos(s.actual.votos));
   assert.deepEqual([dos.destinatario, dos.telefono, dos.porPagar, dos.montoPorPagar], ["JUAN SOTO", "+56987654321", true, 9260]);
+});
+
+test("OF escrita a mano y el código de otra caja de esa OF con su bulto: se cuenta (dueño, 2026-12-01)", () => {
+  // «Debería contarse si es que se lee esa OF en un bulto»: antes la caja hermana se tomaba por la
+  // escrita (la escrita vale por cualquier bulto) y nunca sumaba.
+  const s = sesion();
+  s.actual = { codigo: { of: A, bulto: null }, votos: null, ultimoCodigo: 0, leida: false, escrita: true };
+  const p = s.cuadro([codigo(A, 2)], TEXTO_A, 200);
+  assert.equal(p.tipo, "nueva");
+  assert.deepEqual(s.bultos, [`${A}-2`]);
+  // Su texto impreso, sin código, sigue siendo de la escrita mientras es la en curso.
+  const escrita = { codigo: { of: A, bulto: null }, votos: null, ultimoCodigo: 0, leida: false };
+  assert.equal(pasoDelCuadro(escrita, { codigos: [], texto: `O.F. ${A}
+${TEXTO_A}` }, 100, A).paso.tipo, "sumar");
+});
+
+test("el texto de la caja vecina (otra OF impresa) no vota por la del código (dueño, 2026-12-01)", () => {
+  const s = sesion();
+  // El código es de A; la letra que se lee, de la etiqueta de B que está al lado.
+  const deB = `O.F. ${B.replace(/0102$/, "9999")}
+${TEXTO_B}`;
+  s.cuadro([codigo(A)], deB, 0);
+  s.cuadro([codigo(A)], deB, 200);
+  const { resultadoVotos } = votos;
+  const r = resultadoVotos(s.actual.votos);
+  assert.equal(r.lectura.destinatario, null, "el nombre de la otra caja no queda en este pedido");
+  assert.equal(r.lectura.telefono, null);
+  // Con el texto recortado por posición (APK 1.17.0), uno o dos dígitos mal leídos en la OF impresa
+  // siguen contando (0 por 8).
+  const malLeida = `O.F. ${A.replace(/1$/, "7")}
+${TEXTO_A}`;
+  let actual = null;
+  for (const t of [0, 200]) {
+    const { paso } = pasoDelCuadro(actual, { codigos: [codigo(A)], texto: malLeida, textoDe: () => malLeida }, t);
+    actual = { codigo: { of: A, bulto: 1 }, votos: paso.votos, ultimoCodigo: t, leida: false };
+  }
+  assert.equal(resultadoVotos(actual.votos).lectura.destinatario, "ANA ROJAS");
+});
+
+test("sin la posición de cada renglón, o sin código en el cuadro, el texto vota solo con la OF exacta (dueño, 2026-12-02)", () => {
+  // Las cajas vecinas de una misma guía tienen OF que difieren en uno o dos dígitos: sin recorte,
+  // el texto de la de al lado pasaba por mala lectura y su nombre quedaba en este pedido.
+  const { resultadoVotos } = votos;
+  const vecina = `O.F. ${A.replace(/1$/, "4")}\nDESTINATARIO: PEDRO DIAZ\nTel. 911112222\nCONTADO`;
+  let actual = null;
+  for (const t of [0, 200, 400]) {
+    const { paso } = pasoDelCuadro(actual, { codigos: [codigo(A)], texto: vecina }, t);
+    actual = { codigo: { of: A, bulto: 1 }, votos: paso.votos, ultimoCodigo: t, leida: false };
+  }
+  assert.equal(resultadoVotos(actual.votos).lectura.destinatario, null, "sin posición, una OF a un dígito no vota");
+  // Con la OF exacta, sí.
+  const propia = `O.F. ${A}\n${TEXTO_A}`;
+  const { paso } = pasoDelCuadro(actual, { codigos: [codigo(A)], texto: propia }, 600);
+  assert.equal(paso.votos.conteo.destinatario[JSON.stringify("ANA ROJAS")], 1);
+  // Un cuadro sin código (la caja siguiente ya entró) vota solo con la OF exacta.
+  const enCurso = { codigo: { of: A, bulto: 1 }, votos: paso.votos, ultimoCodigo: 600, leida: false };
+  const sinCodigo = pasoDelCuadro(enCurso, { codigos: [], texto: vecina }, 700);
+  assert.equal(sinCodigo.paso.votos.conteo.destinatario[JSON.stringify("PEDRO DIAZ")], undefined);
+});
+
+test("el giro se decide con el texto de la caja que se lee, no con el de la vecina a la vista (2026-12-02)", () => {
+  // La caja en curso está al revés (texto revuelto) y la de al lado, derecha y legible: con el texto del
+  // cuadro entero parecía que el giro servía y la caja al revés no se leía nunca.
+  const actual = { codigo: { of: A, bulto: 1 }, votos: null, ultimoCodigo: 0, leida: false };
+  const todo = `${AL_REVES}\n${TEXTO_B}`;
+  const textoDe = (c) => (c.of === A ? AL_REVES : TEXTO_B);
+  assert.equal(textoParaGirar({ tipo: "sumar" }, actual, todo, textoDe), AL_REVES);
+  let e = GIRO_INICIAL;
+  for (let i = 0; i < CUADROS_PARA_GIRAR; i++) e = siguienteGiro(e, true, textoParaGirar({ tipo: "sumar" }, actual, todo, textoDe));
+  assert.equal(e.giro, 180);
+  // Sin posiciones (APK anterior), el del cuadro entero.
+  assert.equal(textoParaGirar({ tipo: "sumar" }, actual, todo), todo);
 });

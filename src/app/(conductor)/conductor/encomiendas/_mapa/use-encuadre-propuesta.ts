@@ -32,26 +32,32 @@ function rellenoConPanel(contenedor: HTMLElement) {
 //
 // Una vez por juego de paradas: invertir el orden o elegir otra alternativa no
 // mueve la cámara, para que se vea cambiar la ruta donde se estaba mirando
-// (dueño, 2026-11-07, spec 024). Eliminar o devolver una parada sí encuadra.
+// (dueño, 2026-11-07, spec 024). Eliminar o devolver una parada sí encuadra, y
+// también «Centrar» sobre el panel recogido (`reencuadre`, spec 050, O7).
 export function useEncuadrePropuesta({
   mapaRef,
   mapaListo,
   previa,
   encuadreInicialRef,
+  reencuadre,
 }: {
   mapaRef: RefObject<MapaGL | null>;
   mapaListo: boolean;
   previa?: PreviaRuta | null;
   encuadreInicialRef: RefObject<boolean>;
+  reencuadre: number;
 }) {
-  /** Las paradas de la propuesta ya encuadrada. */
+  /** Las paradas de la propuesta ya encuadrada, y el último «Centrar» atendido. */
   const previaEncuadradaRef = useRef<string | null>(null);
+  const reencuadreRef = useRef(reencuadre);
   useEffect(() => {
     const mapa = mapaRef.current;
     if (!previa) previaEncuadradaRef.current = null;
     if (!mapa || !mapaListo || !previa) return;
     const paradas = previa.puntos.map((p) => `${p.lat},${p.lng}`).sort().join("|");
-    if (paradas === previaEncuadradaRef.current) return;
+    const centrar = reencuadreRef.current !== reencuadre;
+    reencuadreRef.current = reencuadre;
+    if (paradas === previaEncuadradaRef.current && !centrar) return;
     previaEncuadradaRef.current = paradas;
 
     const limites = new LngLatBounds();
@@ -63,6 +69,10 @@ export function useEncuadrePropuesta({
     // de ruta-mapa.tsx no tiene que volver a moverlo al aceptar la ruta.
     encuadreInicialRef.current = true;
 
+    // El relleno que dejó la cámara de navegación (use-camara.ts, el alto de la hoja) queda
+    // en el mapa y MapLibre lo suma al de aquí: repartiendo, no cabía y no encuadraba nada
+    // (recorrido del 01-12, «Recalcular ruta» en pleno reparto).
+    mapa.setPadding({ top: 0, bottom: 0, left: 0, right: 0 });
     mapa.fitBounds(limites, {
       padding: rellenoConPanel(mapa.getContainer()),
       bearing: 0,
@@ -73,5 +83,5 @@ export function useEncuadrePropuesta({
       // referencia de dónde queda eso.
       maxZoom: 16,
     });
-  }, [previa, mapaListo, mapaRef, encuadreInicialRef]);
+  }, [previa, mapaListo, mapaRef, encuadreInicialRef, reencuadre]);
 }

@@ -6,5 +6,15 @@
 export function tope(ms: number, senal?: AbortSignal | null): AbortSignal {
   const reloj = AbortSignal.timeout(ms);
   if (!senal) return reloj;
-  return typeof AbortSignal.any === "function" ? AbortSignal.any([senal, reloj]) : senal;
+  if (typeof AbortSignal.any === "function") return AbortSignal.any([senal, reloj]);
+  // WebView sin AbortSignal.any: se juntan a mano. Antes quedaba solo `senal` y se perdía el tope
+  // (la lectura de las fotos podía esperar para siempre; revisión 2026-12-01).
+  const junta = new AbortController();
+  const cortar = (s: AbortSignal) => () => junta.abort(s.reason);
+  if (senal.aborted) junta.abort(senal.reason);
+  else {
+    senal.addEventListener("abort", cortar(senal), { once: true });
+    reloj.addEventListener("abort", cortar(reloj), { once: true });
+  }
+  return junta.signal;
 }

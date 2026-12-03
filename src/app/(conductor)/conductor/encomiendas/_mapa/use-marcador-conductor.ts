@@ -39,7 +39,6 @@ export function useMarcadorConductor({
     const centro = aLngLat(miUbicacion);
     const rumboDelHaz = rumboBrujula ?? rumbo;
     const conHaz = !siguiendo && rumboDelHaz != null;
-    const conFlecha = siguiendo && rumbo != null;
     // Sin ninguna de las dos se deja en 0: da igual hacia dónde apunte un disco.
     const rotacion = (conHaz ? rumboDelHaz : rumbo) ?? 0;
 
@@ -73,7 +72,8 @@ export function useMarcadorConductor({
       if (g) g.style.opacity = visible ? "1" : "0";
     };
     mostrar("[data-cono]", conHaz);
-    mostrar("[data-flecha]", conFlecha);
+    // La flecha va siempre, como el diseño (spec 050); el haz, solo con el mapa suelto.
+    mostrar("[data-flecha]", true);
   }, [miUbicacion, rumbo, rumboBrujula, siguiendo, mapaListo, mapaRef, marcadorUbicacionRef, cuadroMarcadorRef]);
 
   // El zoom lo cambian los dedos del conductor y las animaciones de cámara, sin

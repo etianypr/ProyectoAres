@@ -4,7 +4,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { sigueLejos } from "@/lib/encomiendas/local/generar-ruta/lejanas";
+import { avisoLejana, sigueLejos } from "@/lib/encomiendas/local/generar-ruta/lejanas";
 import { conPedidoCorregido, mantenerLejana } from "@/lib/encomiendas/local/generar-ruta/cambiar-propuesta";
 
 // ~111 m por 0,001° de latitud. La central y tres paradas pegadas; una cuarta a ~5 km.
@@ -20,6 +20,8 @@ const pedido = (id, punto, direccion = `Calle ${id} 100`) => ({
   ...(punto ?? {}),
 });
 
+const LEJANA = { pedidoId: "lejos", direccion: "Calle lejos 100", metrosAlResto: 5000, metrosQueSuma: 9000 };
+
 function propuestaCon(lejos = LEJOS) {
   const paradas = [pedido("a", cerca(1)), pedido("b", cerca(2)), pedido("lejos", lejos), pedido("c", cerca(3))];
   return {
@@ -28,12 +30,12 @@ function propuestaCon(lejos = LEJOS) {
     paradas,
     alternativas: [{ estrategia: "corta", paradas }],
     elegida: "corta",
-    lejanas: [{ pedidoId: "lejos", direccion: "Calle lejos 100", metrosAlResto: 5000, metrosQueSuma: 9000 }],
+    lejanas: [LEJANA],
     sinUbicar: [pedido("sin", null, "Pasaje 1 5")],
     trazado: null,
     tramos: null,
     cerradas: 0,
-    advertencias: [],
+    advertencias: ["Con este orden se llegaría fuera del horario.", avisoLejana(LEJANA)],
     sinTrazado: false,
   };
 }
@@ -86,4 +88,19 @@ test("mantenerLejana: la saca de los pendientes sin tocar las paradas", () => {
   const nueva = mantenerLejana(p, "lejos");
   assert.deepEqual(nueva.lejanas, []);
   assert.equal(nueva.paradas, p.paradas);
+});
+
+test("mantenerLejana: su aviso no queda en «Revisar antes de continuar» (revisión 2026-12-01)", () => {
+  const p = { ...propuestaCon(), deAres: propuestaCon() };
+  const nueva = mantenerLejana(p, "lejos");
+  assert.deepEqual(nueva.advertencias, ["Con este orden se llegaría fuera del horario."]);
+  assert.equal(nueva.deAres, undefined, "invertir de vuelta no la trae otra vez");
+});
+
+test("conPedidoCorregido: el aviso de la lejana sale si quedó cerca y, si sigue lejos, dice la dirección nueva", () => {
+  const cercana = conPedidoCorregido(propuestaCon(), pedido("lejos", cerca(4), "Calle lejos 200"));
+  assert.deepEqual(cercana.advertencias, ["Con este orden se llegaría fuera del horario."]);
+  const otraLejos = { lat: LEJOS.lat - 0.01, lng: LEJOS.lng };
+  const lejos = conPedidoCorregido(propuestaCon(), pedido("lejos", otraLejos, "Calle lejos 300"));
+  assert.deepEqual(lejos.advertencias, ["Con este orden se llegaría fuera del horario.", avisoLejana({ ...LEJANA, direccion: "Calle lejos 300" })]);
 });

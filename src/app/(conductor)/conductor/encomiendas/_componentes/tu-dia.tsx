@@ -6,6 +6,7 @@
 // debajo, hacía buscar qué faltaba.
 
 import { AlertTriangle, CloudOff } from "lucide-react";
+import { useModoPrueba } from "@/lib/encomiendas/local/modo-prueba";
 import { Seccion } from "./seccion";
 
 export function TuDia({
@@ -27,6 +28,10 @@ export function TuDia({
   /** Correcciones que el servidor no aceptó: pasó el plazo de 12 h (spec 033, G5). */
   correccionesRechazadas?: number;
 }) {
+  // En modo prueba la cola se llena pero nunca se manda (se borra al salir; enviar.ts): «N
+  // registros sin enviar · Se enviará automáticamente» era falso ahí (dueño, 2026-12-01).
+  const prueba = useModoPrueba();
+  if (prueba) sinEnviar = 0;
   if (!motivoNoCerrar && sinEnviar === 0 && rechazados === 0 && correccionesRechazadas === 0) return null;
   return (
     <Seccion titulo="Estado del día">

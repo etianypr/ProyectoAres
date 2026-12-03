@@ -1,6 +1,6 @@
 ---
 name: lectura-starken
-description: Úsala cuando vayas a tocar, revisar o proponer algo sobre lo que la app del conductor lee de Starken. Cubre la guía de despacho (fotos de a una, «Leer las fotos juntas», «Pegar el texto de Google Lens», revisar líneas OF + destino, «Crear pedidos») y la etiqueta (escanear, código de barras, OF, bulto, «PARADA n de N», foto de la etiqueta, POR PAGAR, teléfono, tres toques). Archivos: src/lib/encomiendas/lectura/, paquete.ts, local/lectura-cliente.ts, almacen/carga.ts, api/lectura, api/texto, cargar-guia.tsx, escanear-etiqueta.tsx, resultado-escaneo.tsx y lib/nativo (escáner, ML Kit). También para las specs 005 y 021, y antes de sumar IA, Cloud Vision u OCR.
+description: Úsala cuando vayas a tocar, revisar o proponer algo sobre lo que la app del conductor lee de Starken. Cubre la guía de despacho (fotos de a una, «Leer las fotos juntas», «Pegar el texto de Google Lens», revisar líneas OF + destino, «Crear pedidos») y la etiqueta (escanear, código de barras, OF, bulto, «PARADA n de N», foto de la etiqueta, POR PAGAR, teléfono, tres toques). Archivos: src/lib/encomiendas/lectura/, paquete.ts, local/lectura-cliente.ts, almacen/carga.ts, api/lectura, api/texto, cargar-guia.tsx, escaner-vivo.tsx y lib/nativo (escáner en vivo, ML Kit). También para las specs 005 y 021, y antes de sumar IA, Cloud Vision u OCR.
 ---
 
 # Lectura de la guía y la etiqueta de Starken
@@ -73,7 +73,7 @@ romper lo que ya se aprendió en terreno. Las reglas vienen de `AGENTS.md` y de 
   se salta, dirección que termina en «ARICA»; el número del conductor se ignora). Un formato nuevo va en su
   propio lector con la misma salida, y la dorada de la boleta (`nomina-rapida.test.mjs`) queda idéntica.
   La 044 limpia los errores de lectura del destino (`limpiarDestino` → `corregirLectura`).
-- **Funciona sin señal**: el escáner de Google y el lector de texto (ML Kit) vienen dentro de la APK, y
+- **Funciona sin señal**: el escáner en vivo y el lector de texto (ML Kit) vienen dentro de la APK, y
   los datos van a IndexedDB. No hay lecturas pendientes con reintento (T009 y T023 se descartaron): si
   no sale texto, se pega o se escribe.
 - **La guía se fotografía de a una foto con la cámara**. Las fotos se juntan en una bandeja y se leen
@@ -96,18 +96,19 @@ romper lo que ya se aprendió en terreno. Las reglas vienen de `AGENTS.md` y de 
 | Qué | Archivo (en `src/`; `lectura/` y `local/` están en `lib/encomiendas/`) |
 |---|---|
 | Código de barras → `{ of, bulto }` | `lib/encomiendas/lectura/codigo-barras.ts` |
-| OF y paquete: `ofValida`, `ofDistinta`, `formatoOf`, `buscarPorOf`, `nombreVisible`, `textoReferencia` | `lib/encomiendas/paquete.ts` |
+| OF y paquete: `ofValida`, `ofDistinta`, `formatoOf`, `nombreVisible`, `textoReferencia` · buscar por OF o dirección: `buscarPedidos` | `lib/encomiendas/paquete.ts`, `lib/encomiendas/buscar-pedidos.ts` |
 | Texto de la guía: `leerGuia`, `armarGuia`, `limpiarDestino`, `guiaDesdeIA`, `faltanEnLaPrimera` | `lectura/guia.ts` |
-| Texto de la etiqueta: `leerEtiqueta`, `pagoDe` | `lectura/etiqueta.ts` |
+| Texto de la etiqueta: `leerEtiqueta`, `pagoDe` (carpeta: `campos`, `zonas`, `formatos`, `votos`, `sesion-viva`) | `lectura/etiqueta/` |
+| Orden y recorte por posición (dos columnas, la etiqueta de cada código): `textoDeLaEtiqueta`, `codigosConCaja` | `lectura/etiqueta/posicion.ts` |
 | Contrato y salida de la IA: `LADO_MAXIMO`, `MAX_FOTOS_GUIA`, `BYTES_MAXIMOS_FOTO` · `GuiaIA`, `EtiquetaIA` (zod) | `lectura/contrato.ts`, `lectura/esquemas.ts` |
 | Claude (`server-only`): modelos, instrucciones, `leerFotos` | `lectura/servidor.ts` → `app/api/lectura/route.ts` |
 | Cloud Vision (`server-only`) | `lectura/vision.ts` → `app/api/texto/route.ts` |
 | Qué lector se usa en el teléfono: `leerFotosGuia`, `leerImagen`, `ErrorLectura` | `lib/encomiendas/local/lectura-cliente.ts` (+ `foto.ts`) |
 | Almacén: `crearDesdeGuia`, `aplicarLecturaEtiqueta`, `avanceCarga`, `sinEtiquetaEscaneada` | `local/almacen/carga.ts` (`cambiarDireccion` en `pedidos.ts`, `guardarPaquete`/`guardarFoto` en `paquete.ts`) |
-| Escáner (`escanearCodigo`) y texto de una foto (`textoDeFoto` → `Telefono.leerTexto`) | `lib/nativo/escaner.ts`, `lib/nativo/telefono.ts`; Java en `android/…/TelefonoPlugin.java` (solo leer) |
+| Texto de una foto (`textoDeFoto` → `Telefono.leerTexto`; el escáner de Google salió el 2026-12-02) | `lib/nativo/telefono.ts`; Java en `android/…/TelefonoPlugin.java` (solo leer) |
 | Pantallas de la guía (tres pasos, 2026-11-13) | `_componentes/cargar-guia.tsx`, `pasos-guia.tsx`, `fotos-guia.tsx` (hook), `visor-guia.tsx`, `revision-guia.tsx`, `lineas-guia.tsx`, `fin-guia.tsx`, `pie-guia.tsx`; teléfono de la línea: `lectura/telefono-linea.ts` |
-| Escáner en vivo (spec 028): cámara, votos por cuadro, pantalla y sonidos | `lib/nativo/escaner-vivo.ts` (+ `android/…/EscanerVivoPlugin.java`), `lectura/etiqueta/votos.ts`, `_hooks/use-escaner-vivo.ts`, `_componentes/escaner-vivo.tsx`, `lib/comun/sonidos-escaner.ts` |
-| Pantallas del escaneo (APK anterior a la 1.6.0, sin cámara o desde la parada) | `escanear-etiqueta.tsx`, `resultado-escaneo.tsx`, `campos-paquete.tsx`, `progreso-carga.tsx`, `aviso-cargar-auto.tsx`, `buscar-of.tsx` |
+| Escáner en vivo (spec 028): cámara, votos por cuadro, pantalla y sonidos | `lib/nativo/escaner-vivo.ts` (+ `android/…/EscanerVivoPlugin.java`), `lectura/etiqueta/votos.ts`, `_hooks/use-escaner-vivo.ts`, `_componentes/escaner-vivo.tsx` (+ `panel-vivo.tsx`, `datos-etiqueta.tsx`), `lib/comun/sonidos-escaner.ts` |
+| Sin cámara: «Ingresar OF» en el mismo escáner en vivo (el clásico salió el 2026-12-02) | `escaner-vivo.tsx`, `_hooks/use-camara-viva.ts` |
 | Quién las abre · de dónde sale `lecturaIA` | `ventanas-pantalla.tsx` · `conductor/encomiendas/page.tsx` (`lecturaIADisponible()`) |
 
 ## Cómo hacer los cambios típicos
@@ -119,7 +120,7 @@ romper lo que ya se aprendió en terreno. Las reglas vienen de `AGENTS.md` y de 
      (`[O0]F`), nunca se "corrige" el valor.
   4. Con la 021 hecha, un formato nuevo se suma solo en `lectura/etiqueta/formatos.ts`.
 - **Una pantalla de carga o de escaneo**: botón renombrado → también en `_componentes/ayuda.tsx`;
-  `cargar-guia.tsx` (362 líneas) y `resultado-escaneo.tsx` (316) se dividen si pasan de ~400. Se
+  `cargar-guia.tsx` y `escaner-vivo.tsx` se dividen si pasan de ~400. Se
   recorre con `recorrer-conductor`; el escáner y ML Kit solo existen en la APK (`apk-local`).
 - **Un dato nuevo de la etiqueta en el pedido**: cambia el formato de datos, así que se pregunta
   antes.
@@ -154,6 +155,59 @@ romper lo que ya se aprendió en terreno. Las reglas vienen de `AGENTS.md` y de 
 
 ## Pendientes
 - **021 y 028**: hechas (2026-11-08); falta terreno.
+- **El mejor escáner (dueño, 2026-12-01; APK 1.17.0, sin probar en el V2430):** lectura por posición
+  (`posicion.ts`: dos columnas; con la caja del código, solo el texto de su etiqueta y con dos
+  códigos cada renglón al más cercano), la duda de cada cuadro vota (`votos.ts`), letras dentro del
+  teléfono (`digitosLeidos`), la foto respeta las dudas (`sinLoDudoso`) y se prueba girada
+  (`TelefonoPlugin.leerTexto({ girar })`), códigos Code 128/ITF con caja y enfoque al centro
+  (`EscanerVivoPlugin`, `LectorCuadros`). **Medir** con etiquetas reales: `LADO_ETIQUETA` y
+  `LARGO_ETIQUETA` (tamaño de la etiqueta en anchos del código) y si conviene leer el texto en un
+  recorte ampliado de la etiqueta (letra chica de lejos), que quedó sin hacer hasta medir. Los
+  formatos de hoy están congelados en `pruebas/etiqueta-dorada.test.mjs`.
+- **Medir sin teléfono (2026-12-01):** `npm run medir:lectura` pasa pilas de cajas inventadas por el
+  escáner en vivo (`pruebas/etiqueta-sintetica.mjs`, el mismo cuadro a cuadro del hook) y nóminas por
+  el barrido (`barrido-sintetico.mjs`). Lo que manda: datos guardados equivocados en 0. Arreglado con
+  sus números: texto sin ninguna palabra de etiqueta no vota (`deEtiqueta`: el giro equivocado daba la
+  OF dada vuelta como teléfono); tras una caja al revés se prueba primero derecho (`siguienteGiro`);
+  un celular con un dígito de confianza < 0,5 no vota (`sinDigitosDudosos`, el número entero);
+  la caja a medio leer no pierde el turno con una ya leída a la vista; se guarda lo firme del momento
+  en que sonó «Leída»; dos DESTINATARIO distintos → ninguno; letras en el monto y cifra suelta de 1–2
+  dígitos (no $1); ✎ guardado (`Pedido.telefonoAMano`). Nómina: palabras del pie enteras
+  (`FIN_DIRECCION`: «PLATAFORMA»), papel torcido (`inclinacionDe`: el nombre entraba al destino),
+  misma calle con otro número = dos encargos (`delMismoBloque` con `otraCasa`; la dorada de 100 OF
+  pasó de 92 firmes a 100). Medido y sin cambio: votar el texto de los cuadros sin código solo con la
+  OF impresa (igual) o nunca (peor); el número de casa al votar el destino (0 errores). Decidido por
+  el dueño: el teléfono pide 2 votos de ventaja (`VENTAJA_TELEFONO`; 34 → 20 equivocados de 800,
+  98,5 → 96,8 % completas).
+  Segunda vuelta (2026-12-02), con la pila revuelta (cajas de costado y la anterior a la vista): sin
+  posición o sin código, el texto vota solo con la OF exacta (dueño; con la APK 1.16, equivocados
+  115 → 17); con el texto girado 180° las cajas de los códigos se pasan al cuadro girado
+  (`cajasEnElTexto`; a 90/270 no, sin saber el sentido); con texto revuelto junto al código no se
+  toma el resto del cuadro (`LETRAS_REVUELTAS`); la APK 1.17.0 manda la confianza de los grupos del
+  teléfono («+56 9 1234 5678», `numerosLargos`) y `sinDigitosDudosos` tapa el celular entero.
+  Medido y sin cambio: girar tras 2 cuadros (más equivocados), dos OF impresas = dos etiquetas
+  (peor), el resguardo de otro número solo con 3+ cuadros en la nómina (peor). Quedan en la nómina:
+  una OF leída en el borde del cuadro con la dirección de otro bloque (3 en 2.700 encargos, dos
+  pasadas). La línea entregada firme que otra pasada muestra como mala lectura de otra vuelve a «por
+  confirmar», sin borrarse (dueño, 2026-12-02; `lineasDelBarrido().dudan`, `volverAConfirmar`).
+  Tercera vuelta (2026-12-02): el giro se decide con el texto de la caja en curso (`textoParaGirar`:
+  la vecina legible a la vista impedía girar; pila revuelta 85,8 → 92,5 % completas); de costado, el
+  sentido del cuarto de vuelta sale de dónde queda el número impreso de cada código
+  (`cajasEnElTexto` con los renglones); un código sin su caja también pide la OF exacta; la foto de
+  la etiqueta trae la confianza por dígito (APK 1.17.0, `TelefonoPlugin` → `numerosLargos`) y tapa
+  el celular dudoso de cada lectura. Costo por cuadro (PC): etiqueta 0,17 ms, nómina 1,3 ms
+  (`inclinacionDe` 0,04).
+  Última vuelta (2026-12-02, revisión independiente): la salida de «Leída» guarda los votos del
+  momento en que sonó; una caja «fuera de la guía» que vuelve a la vista no se reabre; el monto sin
+  imprimir ignora el renglón suelto chico; en la nómina, dos casas de una calle se separan solo si
+  ninguna lectura comparte número (`casa-nomina.ts`), el número de casa se toma antes del « .» que
+  cierra la dirección (el renglón de valores colado «0 CTAC 0» las juntaba), y una OF vista en ≤ ⅓ de
+  los cuadros de otra, junta y con la misma dirección firme, queda por confirmar (vecinos: 2 OF
+  firmes equivocadas → 0). Nómina: boleta 99,7 %, cámara cerca con vecinos 98,3 % (7 perdidos: la
+  OF real nunca se leyó y su mala lectura quedó firme; sin la guía no se distingue).
+  Lo que queda equivocado es casi todo un brillo con confianza alta (no se ve) o en «+56 9 1234 5678»
+  (palabras cortas, sin confianza). La foto de la etiqueta (dos lecturas) no se mide así: sus errores
+  están correlacionados; se mide con fotos reales.
 - **Fotos del dueño (2026-11-25, rama `arreglo-escaner-etiquetas`)**: 20 etiquetas, 5 formatos
   (Starken normal, Lion, «REFERENCIA» de terceros, Starken temporal y una de Falabella sin código de
   Starken), 6 al revés o de costado. Los fixtures `etiqueta-referencia.txt`, `etiqueta-temporal.txt`
@@ -173,8 +227,11 @@ Detalle y cómo reproducirlos: `references/flujo-y-codigo.md` §5.
   borra el monto. La `referencia` todavía la pisa cualquier lectura (hoy solo viene de los tres toques).
 - Una OF escrita a mano (sin bulto) muestra la parada pero no suma a `bultosEscaneados`. El contador
   x/N no avanza y la OF sigue en «Sin etiqueta escaneada», salvo que después se lea el bulto del texto.
-- `leerEtiqueta` toma el primer «Tel.». Si el remitente va antes, toma su teléfono (la 021, US2, lo
-  resuelve).
+- ~~`leerEtiqueta` tomaba el teléfono del remitente si iba antes~~: la zona del remitente no da
+  teléfono (021) y, a dos columnas, `posicion.ts` lee cada columna entera (2026-12-01).
+- Un adhesivo con otro teléfono DESPUÉS de «DESTINATARIO» cae en su zona (la zona no se cierra): con
+  la caja del código (APK 1.17.0) queda fuera si está lejos de la etiqueta; si no, dos teléfonos dejan
+  el teléfono por revisar y ese cuadro no vota.
 - `/api/texto` se llama en cada foto **de la guía** (la etiqueta ya no, desde la 021) si existe
   `GOOGLE_VISION_KEY` o `GOOGLE_MAPS_KEY`. Si la API está
   apagada, Google rechaza la foto (502) y el teléfono vuelve a intentar con la siguiente, porque solo

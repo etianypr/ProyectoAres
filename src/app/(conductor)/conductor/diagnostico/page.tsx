@@ -1,7 +1,7 @@
 "use client";
 
-// Diagnóstico de la APK (spec 015): qué funciones nativas tiene este teléfono, un
-// botón para probar el escáner y otro para probar la lectura de una etiqueta
+// Diagnóstico de la APK (spec 015): qué funciones nativas tiene este teléfono y un
+// botón para probar la lectura de una etiqueta
 // (spec 021, US3). Se llega desde el menú lateral, solo en la APK. No guarda
 // nada: lo que muestra se lee al abrir la pantalla. Las consultas del día a ORS
 // (spec 024) sirven para ver cuánto gasta un día de ruta, y «Tiempos» (spec 038) cuánto
@@ -9,11 +9,10 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { ArrowLeft, Check, FlaskConical, Minus, ScanLine, X } from "lucide-react";
+import { ArrowLeft, Check, FlaskConical, Minus, X } from "lucide-react";
 import { cn } from "@/lib/comun/utils";
 import { esApp, versionInstalada } from "@/lib/nativo/entorno";
 import { permisosTelefono } from "@/lib/nativo/telefono";
-import { escanearCodigo } from "@/lib/nativo/escaner";
 import { entrarAlModoPrueba, esApkDePrueba, salirDelModoPrueba, useModoPrueba } from "@/lib/encomiendas/local/modo-prueba";
 import { fijarConfigGps, useConfigGps, VELOCIDADES } from "@/lib/encomiendas/local/gps-simulado";
 import { consultasOrsDeHoy, type ConsultasOrs } from "@/lib/geo/ors/cliente";
@@ -26,7 +25,6 @@ import { ProbarEtiqueta } from "./_componentes/probar-etiqueta";
 import { Tiempos } from "./_componentes/tiempos";
 import { MapaSinConexion } from "./_componentes/mapa-sin-conexion";
 import { CintaModoPrueba } from "../encomiendas/_componentes/cinta-modo-prueba";
-import { BOTON_PRINCIPAL } from "../encomiendas/_componentes/botones";
 
 type Estado = "si" | "no" | "pendiente";
 
@@ -67,8 +65,6 @@ export default function DiagnosticoPage() {
   const [fechaRed, setFechaRed] = useState<string | null>(null);
   const [rutaConOrs, setRutaConOrs] = useState(false);
   const [conPuntoDePaso, setConPuntoDePaso] = useState(false);
-  const [lectura, setLectura] = useState<string | null>(null);
-  const [escaneando, setEscaneando] = useState(false);
   const modoPrueba = useModoPrueba();
   const gps = useConfigGps();
   // Entrar o salir pide un segundo toque: salir borra lo de la prueba.
@@ -107,14 +103,6 @@ export default function DiagnosticoPage() {
       setErrorPrueba(e instanceof Error ? e.message : "No se pudo cambiar el modo prueba.");
     }
     setConfirmando(false);
-  }
-
-  async function probarEscaner() {
-    setEscaneando(true);
-    setLectura(null);
-    const codigo = await escanearCodigo();
-    setLectura(codigo ?? "Sin lectura (cancelado o sin escáner)");
-    setEscaneando(false);
   }
 
   return (
@@ -185,20 +173,6 @@ export default function DiagnosticoPage() {
         Los permisos sin decidir se solicitan la primera vez que se usan. Un permiso denegado se cambia en
         Ajustes → Apps → ARES → Permisos.
       </p>
-
-      <button
-        type="button"
-        disabled={escaneando || !info?.app}
-        onClick={() => void probarEscaner()}
-        className={BOTON_PRINCIPAL}
-      >
-        <ScanLine className="h-4 w-4" />
-        {/* Fuera de la APK se dice por qué no anda (spec 033, diag-apagados). */}
-        {escaneando ? "Escaneando…" : info && !info.app ? "Probar escáner · Solo en la app" : "Probar escáner"}
-      </button>
-      {lectura ? (
-        <p className="break-all rounded-2xl bg-card px-4 py-3 font-mono text-sm shadow-soft">{lectura}</p>
-      ) : null}
 
       <ProbarEtiqueta enApp={info?.app ?? false} />
 

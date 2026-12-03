@@ -9,7 +9,7 @@
 import { ClipboardPaste, Loader2 } from "lucide-react";
 import type { FinGuia } from "./fin-guia";
 import { FranjaConfirmar } from "./franja-confirmar";
-import { BOTON_PRINCIPAL } from "./botones";
+import { BOTON_PRINCIPAL, BOTON_SECUNDARIO } from "./botones";
 
 export const plural = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno : varios}`;
 
@@ -22,6 +22,7 @@ export function PieGuia({
   pregunta,
   leyendo,
   hayTexto,
+  enTexto = 0,
   lineas,
   malas,
   porConfirmar,
@@ -37,12 +38,17 @@ export function PieGuia({
   onDescartarBarrido,
   onTerminarBarrido,
   onSeguir,
+  pendientes = 0,
+  onDejar,
+  onCancelarLectura,
 }: {
   fin: FinGuia | null;
   paso: PasoGuia;
   pregunta: PreguntaGuia | null;
   leyendo: boolean;
   hayTexto: boolean;
+  /** Los pedidos que trae el texto pegado. */
+  enTexto?: number;
   lineas: number;
   malas: number;
   porConfirmar: number;
@@ -65,6 +71,12 @@ export function PieGuia({
   /** «N a medias»: terminar igual. */
   onTerminarBarrido: () => void;
   onSeguir: () => void;
+  /** ⚠ de lugar sin resolver en «Listo»: no se sigue hasta resolverlos (spec 050). */
+  pendientes?: number;
+  /** «Detener ubicación»: lo que falta queda sin ubicar. */
+  onDejar?: () => void;
+  /** «Cancelar lectura» de las fotos (spec 050). */
+  onCancelarLectura?: () => void;
 }) {
   if (pregunta === "cerrar") {
     const texto =
@@ -73,7 +85,8 @@ export function PieGuia({
         : fotos > 0
           ? `¿Descartar ${plural(fotos, "foto", "fotos")}?`
           : "¿Descartar el texto pegado?";
-    return <FranjaConfirmar texto={texto} si="Descartar" onSi={onDescartar} onNo={onSeguir} />;
+    const detalle = !fin && lineas > 0 ? "Si sales, se pierden." : fotos > 0 ? "No se han leído todavía. Si sales, se pierden." : undefined;
+    return <FranjaConfirmar texto={texto} detalle={detalle} si="Descartar" onSi={onDescartar} onNo={onSeguir} />;
   }
   // Las dos preguntas del barrido de la nómina, que ahora va en esta misma ventana.
   if (pregunta === "barrido") {
@@ -90,21 +103,48 @@ export function PieGuia({
       />
     );
   }
+  // Desde la ✕ con direcciones por resolver (dueño, 2026-12-02): salir es deshacer la carga.
   if (pregunta === "deshacer" && fin?.tipo === "listo") {
     const n = fin.ids.length;
     const texto = n === 1 ? "¿Borrar el pedido de esta carga?" : `¿Borrar los ${n} pedidos de esta carga?`;
-    return <FranjaConfirmar texto={texto} si="Borrar" onSi={onDeshacer} onNo={onSeguir} />;
+    // Sin número: los pendientes son de todo el día, y los de otra carga no se borran.
+    const detalle = pendientes > 0 ? "Hay direcciones por resolver. Si sales, se borra esta carga." : undefined;
+    return <FranjaConfirmar texto={texto} detalle={detalle} si="Borrar" onSi={onDeshacer} onNo={onSeguir} />;
   }
 
-  if (fin) return fin.tipo === "listo" ? <>{armar()}</> : null;
+  if (fin?.tipo === "listo") {
+    if (pendientes > 0) {
+      return (
+        <button type="button" disabled className={BOTON_PRINCIPAL}>
+          Resuelve {plural(pendientes, "dirección", "direcciones")} para seguir
+        </button>
+      );
+    }
+    return <>{armar()}</>;
+  }
+  if (fin) {
+    return (
+      <button type="button" onClick={onDejar} className={BOTON_SECUNDARIO}>
+        Detener ubicación
+      </button>
+    );
+  }
 
   // Paso 1: Galería · disparar · «Leer n» (visor-guia.tsx).
+  // «Leyendo la guía» (V2G4): solo «Cancelar lectura»; las fotos quedan.
+  if (paso === "fotos" && leyendo) {
+    return (
+      <button type="button" onClick={onCancelarLectura} className={BOTON_SECUNDARIO}>
+        Cancelar lectura
+      </button>
+    );
+  }
   if (paso === "fotos") return <>{pieFotos}</>;
   if (paso === "pegar") {
     return (
       <button type="button" disabled={!hayTexto || leyendo} onClick={onLeer} className={BOTON_PRINCIPAL}>
-        <ClipboardPaste className="h-4 w-4" />
-        Leer guía
+        <ClipboardPaste className="h-5 w-5" />
+        {enTexto > 0 ? `Leer ${plural(enTexto, "pedido", "pedidos")}` : "Leer guía"}
       </button>
     );
   }
@@ -125,11 +165,10 @@ export function PieGuia({
     >
       {lineas === 0
           ? "Sin pedidos leídos"
-          : malas > 0
-            ? `Corrige ${plural(malas, "línea", "líneas")}`
-            : porConfirmar > 0
-              ? `Confirma ${plural(porConfirmar, "línea", "líneas")}`
-              : `Crear ${plural(lineas, "pedido", "pedidos")}`}
+          : malas > 0 || porConfirmar > 0
+            ? // Las con ⚠ también cuentan (nota del dueño en el diseño, V2G8).
+              `Confirma ${plural(malas + porConfirmar, "lectura", "lecturas")} para seguir`
+            : `Crear ${plural(lineas, "pedido", "pedidos")}`}
     </button>
   );
 }

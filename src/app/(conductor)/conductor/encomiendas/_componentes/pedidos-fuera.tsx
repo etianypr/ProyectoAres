@@ -7,35 +7,32 @@
 
 import { Plus } from "lucide-react";
 import type { Pedido } from "@/lib/encomiendas/local/almacen";
-import { BotonCorregirIA } from "./corregir-ia";
 import { FilaPedido } from "./fila-pedido";
 import { Seccion } from "./seccion";
 
 export function PedidosFueraDeRuta({
   titulo,
-  fecha,
   pedidos,
   sinUbicar,
   hayRuta,
-  lecturaIA,
   guardando,
   onEditar,
   onEliminar,
-  onRecargar,
   onSumar,
 }: {
   titulo: string;
-  fecha: string;
+  /** Sin uso desde que salió «Corregir con IA» de aquí (dueño, 2026-12-01). */
+  fecha?: string;
   pedidos: Pedido[];
   /** Cuántos de ellos no tienen punto en el mapa. */
   sinUbicar: number;
   hayRuta: boolean;
-  lecturaIA: boolean;
+  lecturaIA?: boolean;
   guardando: boolean;
   onEditar: (pedido: Pedido) => void;
   onEliminar: (pedidoId: string) => void;
-  /** Se corrigió una dirección: volver a leer los pedidos. */
-  onRecargar: () => void;
+  /** Se corrigió una dirección: volver a leer los pedidos (sin uso desde que salió «Corregir con IA»). */
+  onRecargar?: () => void;
   /** Sumar los que tienen punto a la ruta en curso (spec 017, R4). */
   onSumar: () => Promise<void>;
 }) {
@@ -44,9 +41,6 @@ export function PedidosFueraDeRuta({
     <Seccion titulo={titulo}>
       <ListaPedidos pedidos={pedidos} onEditar={onEditar} onEliminar={onEliminar} />
       <div className="mb-2" />
-      {/* Spec 018: la IA busca en OSM y Google y propone; el conductor confirma
-          cada corrección. */}
-      {lecturaIA && sinUbicar > 0 ? <BotonCorregirIA fecha={fecha} cuantas={sinUbicar} onAplicada={onRecargar} /> : null}
       {/* Spec 017, R4: un pedido que llega con la ruta andando entra donde menos
           alarga, sin rehacer todo ni mover la parada activa. */}
       {hayRuta && pedidos.length > sinUbicar ? (

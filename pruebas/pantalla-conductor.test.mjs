@@ -43,6 +43,14 @@ test("cifrasPantalla: fuera de la ruta, sin ubicar y avance de la ruta", () => {
   assert.equal(cifrasPantalla([], []).porcentaje, 0);
 });
 
+test("cifrasPantalla: el ↻ cuenta las dejadas como pendiente mientras sigan sin cerrar", () => {
+  const p = (id, resultado, postergado) => ({ id, resultado, lat: -18.47, lng: -70.3, ...(postergado ? { postergado: true } : {}) });
+  const enRuta = [p("a", "pendiente", true), p("b", "entregado", true), p("c", "no_entregado", true), p("d", "pendiente")];
+  const paradas = enRuta.map((pedido, i) => ({ secuencia: i + 1, pedido, hayQueContactar: false }));
+  const c = cifrasPantalla(paradas, enRuta);
+  assert.deepEqual([c.entregadas, c.postergadas, c.noEntregadas], [1, 1, 1], "cerrada, cuenta en ✓ o ✕");
+});
+
 // ------------------------------------------------- spec 027: el paso del día
 const { pasoDelDia, cargaTerminada } = await import(
   "@/app/(conductor)/conductor/encomiendas/_hooks/paso-del-dia"
@@ -87,8 +95,11 @@ test("cargaTerminada: salió, cerró una parada o no queda nada de la guía por 
 });
 
 test("cierreDelDia: cuenta todo el día, como la pantalla de cierre (spec 027)", () => {
-  const p = (resultado) => ({ resultado });
+  const p = (id, resultado) => ({ id, resultado });
   // 3 entregados, 1 no entregado en la ruta y 1 que nunca entró (sin ubicar).
-  const pedidos = [p("entregado"), p("entregado"), p("entregado"), p("no_entregado"), p("pendiente")];
+  const pedidos = [p("a", "entregado"), p("b", "entregado"), p("c", "entregado"), p("d", "no_entregado"), p("e", "pendiente")];
   assert.deepEqual(cierreDelDia(pedidos), { entregadas: 3, noEntregadas: 2 });
+  // Los pendientes fuera de la ruta se pueden sumar todavía: la ficha roja no los cuenta, como
+  // la lista de no entregados (revisión 2026-12-01).
+  assert.deepEqual(cierreDelDia(pedidos, [pedidos[4]]), { entregadas: 3, noEntregadas: 1 });
 });

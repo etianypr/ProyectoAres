@@ -96,6 +96,9 @@ No hay framework de pruebas: `node:test` viene con Node.
 | `listo-para-terreno.test.mjs` | Spec 017, errores del flujo: fecha del día en el teléfono, deshacer solo lo retenido, OF distinta, día que se cierra, envío con un evento rechazado. |
 | `rutas-017.test.mjs` | Spec 017, rutas: la matriz de calles por bloques (caché, cupo mensual, par sin camino) y el optimizador con horarios (cumple los bloques, determinista, por partes). |
 | `paradas-cercanas.test.mjs` | Spec 023: cuáles salen como cercanas (≤ 300 m, sin las 2 que siguen, hasta 3, las de fuera de la ruta con punto, nunca las cerradas) y que «Hacer ahora» deja una como la próxima sin mover lo cerrado ni la activa, y sin consultar nada. |
+| `agregar-paquete.test.mjs` | «Agregar como pedido» (dueño, 2026-12-02): el paquete en la mano (etiqueta u OF buscada) entra Sin ubicar si ningún mapa conoce su dirección o no hay conexión, con su bulto contado una sola vez; con lugares para elegir, se elige; un pedido a mano sigue pidiendo un lugar. Sin red, con fake-indexeddb. |
+| `narrador.test.mjs` | El cierre de una parada (dueño, 2026-12-02): el narrador dice «{dirección} para {nombre}» con las abreviaturas enteras, sin «Arica» ni Plus Code; los sonidos elegidos (marimba que sube, toc-toc, dos notas que bajan) y la preferencia del narrador (encendido, voz, 1,25). |
+| `gestos-mapa.test.mjs` | «Centrar» no impide mover ni acercar el mapa (dueño, 2026-12-02): con un dedo, el mouse o la rueda en curso la cámara espera (cada easeTo de MapLibre corta el gesto); un «levantar» perdido no la deja quieta para siempre. |
 | `sumar-a-ruta.test.mjs` | Spec 017, R4: "Dejar como pendiente" donde menos alarga a partir de 30 min, y sumar pedidos tardíos sin mover la parada activa. |
 | `direccion-ia.test.mjs` | Spec 018 (en lote desde la 040): que las coordenadas salgan de un buscador y nunca de la IA, que la confianza no supere a la del candidato, y que nada se aplique sin que el conductor confirme. |
 | `pantalla-conductor.test.mjs` | Spec 002: lo puro de la pantalla del conductor (en qué paso está la parada, las cifras de la lista). Spec 027: el paso del día que decide la cabecera de la hoja (guía, ⚠, ruta, cargar el auto, recorrer, cerrar) y cuándo terminó la carga del auto. |
@@ -120,6 +123,12 @@ falta el token de Mapbox en `.env.local` y volver a pedir el mismo tramo. Los de
 que el código lee (y `fixtures/matriz-tiempo-arica.json`, una matriz real de ORS con metros y
 segundos, spec 024); `fixtures/geocoding-google.json` sigue el formato de la API
 con calles reales y números de prueba (spec 019). Cada uno lleva en su cabecera cuándo se capturó y contra qué.
+
+Los escáneres se miden sin teléfono con lecturas inventadas: `barrido-sintetico.mjs` (la nómina,
+spec 036) y `etiqueta-sintetica.mjs` (una pila de cajas pasada por el escáner en vivo, 2026-12-01).
+Los dos son deterministas (misma semilla, mismos cuadros) y los usa `npm run medir:lectura`. Sus
+errores (dígitos parecidos, brillo, papel torcido, vecinos de una misma calle…) son los vistos en
+terreno; no reemplazan medir con etiquetas y nóminas reales en Diagnóstico.
 
 ## Un fixture viejo miente y nada falla
 

@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Cargar guía · pegar texto</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./ares.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&amp;family=IBM+Plex+Mono:wght@500;600&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div class="app pantalla">
+  <div class="capa"><dc-import name="Mapa" escena="vacio" hint-size="390px,844px"></dc-import></div>
+  <div class="ventana ventana-hoja">
+    <div class="hoja-asa"></div>
+    <header class="ventana-cabecera">
+      <h1 class="ventana-titulo" style="font: 600 15px Manrope, sans-serif; color: var(--apagado)">Cargar guía</h1>
+      <button class="btn-ico" type="button" aria-label="Ayuda"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01"></path></svg></button>
+      <button class="btn-ico" type="button" aria-label="Cerrar"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"></path></svg></button>
+    </header>
+    <nav style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; padding: 0 16px 16px" aria-label="Pasos">
+      <span aria-current="step" style="display: flex; flex-direction: column; gap: 8px"><span style="height: 4px; border-radius: 999px; background: var(--marca)"></span><span style="display: flex; align-items: center; gap: 6px; font: 700 13px Manrope, sans-serif; color: var(--texto)"><span style="width: 20px; height: 20px; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; background: var(--marca); color: #fff; font: 700 11px Manrope, sans-serif">1</span>Fotos</span></span>
+      <span style="display: flex; flex-direction: column; gap: 8px"><span style="height: 4px; border-radius: 999px; background: var(--separador)"></span><span style="display: flex; align-items: center; gap: 6px; font: 500 13px Manrope, sans-serif; color: var(--apagado)"><span style="width: 20px; height: 20px; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; box-shadow: inset 0 0 0 1.5px var(--borde-fuerte); color: var(--apagado); font: 700 11px Manrope, sans-serif">2</span>Revisar</span></span>
+      <span style="display: flex; flex-direction: column; gap: 8px"><span style="height: 4px; border-radius: 999px; background: var(--separador)"></span><span style="display: flex; align-items: center; gap: 6px; font: 500 13px Manrope, sans-serif; color: var(--apagado)"><span style="width: 20px; height: 20px; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; box-shadow: inset 0 0 0 1.5px var(--borde-fuerte); color: var(--apagado); font: 700 11px Manrope, sans-serif">3</span>Listo</span></span>
+    </nav>
+    <div class="ventana-cuerpo" style="position: relative">
+      <div style="display: flex; flex-direction: column; gap: 4px">
+        <h2 style="margin: 0; font: 800 24px/1.15 Manrope, sans-serif; letter-spacing: -0.01em; color: var(--texto)">Pega el texto de la guía</h2>
+        
+      </div>
+      <label style="flex: 1; display: flex; flex-direction: column; gap: 6px; border: 1px solid var(--marca); box-shadow: 0 0 0 3.5px var(--marca-anillo); border-radius: 16px; background: var(--tarjeta); padding: 10px 14px">
+        <span class="campo-etiqueta" style="color: var(--marca); position: relative">Texto de la guía<span class="chip chip-solido-ok" style="position: absolute; left: 164px; top: -4px"><svg class="i i-s" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg><span>6 pedidos detectados</span></span></span>
+        <textarea class="mono" style="flex: 1; border: 0; background: transparent; resize: none; font-size: 13px; line-height: 1.7; color: var(--texto); outline: none">OF:300000101 DESTINO:PASAJE INVENTADO 1234
+OF:300000102 DESTINO:CALLE EJEMPLO 56
+OF:300000103 DESTINO:AV. EJEMPLO 450
+OF:300000104 DESTINO:PASAJE UNO 1460
+OF:300000105 DESTINO:CALLE DOS 977
+OF:300000106 DESTINO:GMHX+GX ARICA</textarea>
+      </label>
+    </div>
+    <footer class="ventana-pie">
+      <button class="btn btn-principal" type="button"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="2" width="8" height="4" rx="1"></rect><path d="M16 4h2a2 2 0 0 1 2 2v4M21 14H11M15 10l-4 4 4 4M8 4H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"></path></svg>Leer 6 pedidos</button>
+    </footer>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

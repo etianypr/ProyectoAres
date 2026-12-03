@@ -9,12 +9,13 @@
 // consulta nada: línea recta y el orden guardado. Solo en ARES: la burbuja es
 // nativa y sumarla obligaría a otra APK.
 
-import { Phone, Radar } from "lucide-react";
+import { createPortal } from "react-dom";
 import { formatDistancia } from "@/lib/comun/format";
 import { cn } from "@/lib/comun/utils";
 import { formatoOf } from "@/lib/encomiendas/paquete";
 import type { Cercana } from "../_hooks/paradas-cercanas";
-import { BOTON_ICONO } from "./botones";
+import { BOTON_MARCA } from "./botones";
+import { CASCADA, retrasoCascada } from "./movimiento";
 
 export function ParadasCercanas({
   cercanas,
@@ -22,7 +23,6 @@ export function ParadasCercanas({
   setAbierta,
   enfocar,
   guardando,
-  onLlamar,
   onHacerAhora,
 }: {
   cercanas: Cercana[];
@@ -31,7 +31,8 @@ export function ParadasCercanas({
   /** Lleva el mapa a esa parada. */
   enfocar: (c: Cercana) => void;
   guardando: boolean;
-  onLlamar: (c: Cercana) => void;
+  /** Ya no se usa aquí (spec 050): se llama desde la fila de la ruta del día. */
+  onLlamar?: (c: Cercana) => void;
   /** La deja como la próxima y lo avisa (el error, si falla, ya queda a la vista). */
   onHacerAhora: (c: Cercana) => Promise<unknown>;
 }) {
@@ -46,65 +47,56 @@ export function ParadasCercanas({
     // Sin `relative`: la lista se ancla a la fila de controles (ControlesMapa), que
     // llega al borde derecho; anclada a la píldora se salía por la izquierda.
     <div>
-      {abierta ? (
+      {/* Sobre la hoja (portal, z-sobre-hoja): dentro de la capa de los controles quedaba debajo de
+          la hoja abierta y no se veía (revisión 2026-12-01). */}
+      {abierta ? createPortal(
         <>
           {/* Tocar fuera de la lista la cierra. */}
-          <button type="button" aria-label="Cerrar" onClick={() => setAbierta(false)} className="fixed inset-0 cursor-default" />
-          <ul className="absolute bottom-full right-0 mb-2 w-[calc(100vw-1.5rem)] max-w-sm divide-y divide-divider rounded-2xl bg-card px-1 shadow-float">
-            {cercanas.map((c) => (
-              <li key={c.pedido.id} className="flex items-center gap-1.5 py-1">
+          <button type="button" aria-label="Cerrar" onClick={() => setAbierta(false)} className="fixed inset-0 z-sobre-hoja cursor-default" />
+          {/* P6 (spec 050): la lista flota arriba, bajo la barra, con una tarjeta por parada. Llamar
+              va en la fila de la ruta del día, no aquí. */}
+          <ul className="fixed inset-x-3 top-[186px] z-sobre-hoja flex flex-col gap-2">
+            {cercanas.map((c, i) => (
+              <li key={c.pedido.id} style={retrasoCascada(i)} className={cn(CASCADA, "flex items-center gap-2.5 rounded-2xl bg-card py-1.5 pl-2.5 pr-1.5 shadow-float")}>
                 <button
                   type="button"
                   onClick={() => enfocar(c)}
                   aria-label={`Ver en el mapa: ${c.secuencia == null ? "fuera de la ruta" : `parada ${c.secuencia}`}`}
-                  className="flex min-w-0 flex-1 items-center gap-2 rounded-xl px-1.5 py-1.5 text-left active:bg-background"
+                  className="flex min-w-0 flex-1 items-center gap-2.5 text-left"
                 >
-                  <span
-                    className={cn(
-                      "flex h-6 min-w-6 shrink-0 items-center justify-center rounded-full border border-brand px-1 text-xs font-semibold text-brand",
-                      c.secuencia != null && "tabular-nums",
-                    )}
-                  >
+                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border-2 border-[var(--naranja-dashund)] text-[13px] font-bold tabular-nums text-[var(--naranja-dashund)]">
                     {c.secuencia ?? "+"}
                   </span>
-                  <span className="min-w-0 truncate text-sm">
-                    {c.pedido.of ? <span className="font-mono font-medium">OF {formatoOf(c.pedido.of)}</span> : c.pedido.direccion}
-                    <span className="text-muted">
-                      {" · "}
-                      <span className="font-mono">{formatDistancia(c.metros)}</span>
-                    </span>
+                  <span className="min-w-0 truncate font-mono text-sm font-semibold tabular-nums">
+                    {c.pedido.of ? `OF ${formatoOf(c.pedido.of)}` : c.pedido.direccion} · {formatDistancia(c.metros)}
                   </span>
                 </button>
-                {c.pedido.telefono ? (
-                  <button
-                    type="button"
-                    onClick={() => onLlamar(c)}
-                    aria-label="Llamar"
-                    className={cn(BOTON_ICONO, "text-brand")}
-                  >
-                    <Phone className="h-4 w-4" />
-                  </button>
-                ) : null}
                 <button
                   type="button"
                   disabled={guardando}
                   onClick={() => void hacerAhora(c)}
-                  className="h-10 shrink-0 rounded-full border border-brand px-3 text-xs font-semibold text-brand active:scale-[0.97] disabled:opacity-50"
+                  className={cn(BOTON_MARCA, "h-10 w-auto shrink-0 px-4 text-sm")}
                 >
                   Ahora
                 </button>
               </li>
             ))}
           </ul>
-        </>
+        </>,
+        document.body,
       ) : null}
       <button
         type="button"
         onClick={() => setAbierta(!abierta)}
         aria-expanded={abierta}
-        className="relative flex h-11 items-center gap-1.5 rounded-full bg-card px-3.5 text-sm font-semibold shadow-float active:scale-[0.97]"
+        className="relative flex h-11 items-center gap-1.5 rounded-full bg-card px-4 text-sm font-semibold text-foreground shadow-float active:scale-[0.97]"
       >
-        <Radar className="h-4 w-4 text-brand" aria-hidden />
+        {/* La mira del diseño (spec 050, Controles): dos círculos y la aguja, en marca. */}
+        <svg viewBox="0 0 24 24" className="h-5 w-5 text-brand" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" aria-hidden>
+          <circle cx="12" cy="12" r="9" />
+          <circle cx="12" cy="12" r="5" />
+          <path d="M12 12 18 6" />
+        </svg>
         {cercanas.length} cerca
       </button>
     </div>

@@ -1,90 +1,81 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { HOJA, TIRADOR } from "./superficies";
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
+import { HOJA, HOJA_CABECERA, TIRADOR } from "./superficies";
+import { alturasHoja, MAPA_SOBRE_ALTA, nivelAlSoltar, nivelAlTocar, nivelesDe, ocultoBajoElBorde, type NivelHoja } from "../_hooks/alturas-hoja";
 
-const ALTURA_VH = 78; // alto total de la hoja abierta, en % del viewport
+// ----------------------------------------------------------------------------
+// La hoja deslizable, con tres alturas (spec 050, diseño del dueño, como Uber)
+// ----------------------------------------------------------------------------
+// Mapa a pantalla completa detrás; abajo esta hoja, que se arrastra y se ajusta a
+// la altura más cercana de tres (_hooks/alturas-hoja.ts).
+//
+// La cabecera (blanca, con el tirador) es contenido de verdad —la parada activa y su
+// botón, o el paso del día— y se arrastra entera: un toque en sus botones sigue
+// siendo un toque, porque el arrastre empieza recién al mover el dedo. Se mide: la
+// altura baja es justo la cabecera (con sus botones sobre crema, `AccionesHoja`), y
+// la app abre en ella (dueño, 2026-11-30).
+//
+// La prop "vista" pone una hoja alta ENCIMA de todo (el formulario de un pedido),
+// con su propia cabecera, sin desmontar la lista de abajo: al cerrarla, la lista
+// está donde el conductor la dejó.
 
-// Con una vista abierta adentro (el formulario de un pedido) la hoja sube más:
-// ahí hay campos, un desplegable de direcciones y una vista previa de mapa, y
-// con el teclado abierto los 78 no alcanzan. No llega a 100 a propósito — la
-// franja de mapa que queda arriba es lo que dice que esto sigue siendo la misma
-// hoja sobre el mapa y no otra pantalla.
-const ALTURA_VH_VISTA = 92;
-
-// Mientras no se haya podido medir la cabecera (primer dibujado, antes de que
-// exista el elemento). Es un valor de arranque, no el que manda.
-const ALTO_CABECERA_INICIAL = 96;
+/** Lo que se mueve el dedo antes de que un toque pase a ser arrastre. */
+const UMBRAL_ARRASTRE = 6;
+/** Alto del tirador (relleno incluido): la vista lo deja a la vista para arrastrarla. */
+const ALTO_TIRADOR = 20;
 
 function clamp(n: number, min: number, max: number) {
   return Math.min(Math.max(n, min), max);
 }
 
-// ----------------------------------------------------------------------------
-// La hoja deslizable
-// ----------------------------------------------------------------------------
-// Mapa a pantalla completa detrás; abajo esta hoja, que se arrastra entre dos
-// posiciones: cerrada y abierta.
-//
-// La diferencia con la versión anterior está en la CABECERA. Antes, cerrada, la
-// hoja mostraba un resumen de dos renglones y el botón de la parada quedaba
-// adentro del contenido: para llamar o marcar una entrega había que arrastrar
-// la hoja hacia arriba, manejando. Ahora la cabecera es contenido de verdad —la
-// parada activa y su botón— y está SIEMPRE a la vista, abierta o cerrada.
-//
-// De ahí que el alto cerrado no sea un número fijo: se mide la cabecera, porque
-// cambia según el paso (un botón, dos, o el aviso de ruta completa).
-//
-// Y de ahí también la prop "vista": lo que antes se abría como una pantalla
-// aparte encima de todo —el formulario de un pedido— ahora entra ACÁ, sobre el
-// contenido de la hoja y debajo de la misma cabecera. Nada de lo que el conductor
-// hace se va a otro lugar: la hoja es el único sitio donde pasan las cosas.
+/** Los botones del paso, sobre crema y justo bajo la parte blanca de la cabecera (V2G1:
+ *  «Cargar guía» y «Agregar pedido manualmente»). Van al final de la cabecera: cuentan para
+ *  la altura baja. */
+export function AccionesHoja({ children }: { children: React.ReactNode }) {
+  return (
+    <div data-acciones className="-mx-4 -mb-[max(0.875rem,env(safe-area-inset-bottom))] mt-3.5 flex flex-col gap-3 bg-background px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 shadow-[inset_0_1px_0_var(--divider)]">
+      {children}
+    </div>
+  );
+}
+
+/** La altura en que está asentada la hoja, para lo que se arma distinto en baja (spec 050:
+ *  la parada en baja muestra solo su cabecera y los botones; la foto, desde media). */
+const NivelHojaContexto = createContext<NivelHoja>("media");
+export const useNivelHoja = () => useContext(NivelHojaContexto);
+
 export function BottomSheet({
   cabecera,
   vista,
   senalCerrar,
-  onAlturaCerrada,
+  onAltura,
   children,
 }: {
-  /** Lo que se ve siempre, cerrada o abierta. Arrastra la hoja. */
+  /** La parte blanca de arriba: el paso del día o la parada activa. Arrastra la hoja. */
   cabecera: React.ReactNode;
-  /** Una vista que se pone ENCIMA del contenido, dentro de la misma hoja: el
-   *  formulario de un pedido. Mientras está, la hoja se abre sola y sube más.
-   *
-   *  Va encima y no en lugar del contenido —que queda montado debajo— por dos
-   *  razones: volver deja la lista donde estaba, con su scroll y todo, y la
-   *  cabecera sigue siendo la parada activa, así que cargando pedidos igual se
-   *  puede llamar o marcar una entrega sin cerrar nada.
-   *
-   *  La hoja se sigue arrastrando: bajarla con la vista abierta deja la parada
-   *  activa a la vista y el formulario esperando abajo, tal como quedó. */
+  /** Una hoja alta encima de todo (el formulario de un pedido), con su propia cabecera. */
   vista?: React.ReactNode;
-  /** Cuando este valor CAMBIA (y no es null), la hoja se cierra sola. Lo usa la
-   *  pantalla cuando lo importante pasa a ser el mapa y no el contenido de la
-   *  hoja — al aparecer la ruta propuesta, por ejemplo. */
+  /** Cuando este valor CAMBIA (y no es null), la hoja baja: lo usa la pantalla cuando lo
+   *  importante pasa a ser el mapa (al aparecer la ruta propuesta, por ejemplo). */
   senalCerrar?: unknown;
-  /** Cuánto ocupa la hoja cerrada. La pantalla lo usa para no dibujar nada
-   *  suyo debajo (los botones flotantes del mapa). */
-  onAlturaCerrada?: (px: number) => void;
+  /** El alto que se ve de la hoja, al asentarse: los controles del mapa van 20 px encima. */
+  onAltura?: (px: number) => void;
   children: React.ReactNode;
 }) {
-  const [expandido, setExpandido] = useState(false);
-  const [arrastrando, setArrastrando] = useState(false);
-  const [offsetArrastre, setOffsetArrastre] = useState(0);
-  // Alto de la hoja calculado en JS (window.innerHeight), no con la unidad CSS
-  // "dvh" — más seguro entre navegadores/versiones que la calculan distinto (o
-  // no la soportan) según el dispositivo.
   const [altoVentana, setAltoVentana] = useState(0);
-  const [altoCabecera, setAltoCabecera] = useState(ALTO_CABECERA_INICIAL);
+  const [nivel, setNivel] = useState<NivelHoja>("baja");
+  const [altoCabecera, setAltoCabecera] = useState<number | undefined>(undefined);
   const cabeceraRef = useRef<HTMLDivElement>(null);
-  const inicioY = useRef(0);
-  const movioRef = useRef(false);
-  const activoRef = useRef(false);
+  const [arrastre, setArrastre] = useState<number | null>(null);
+  const inicio = useRef<{ y: number; x: number; nivel: NivelHoja; dy: number; movio: boolean; id: number } | null>(null);
+  const ultimoArrastre = useRef(0);
+  const hojaRef = useRef<HTMLDivElement>(null);
 
+  // Alto en JS (window.innerHeight) y no con "dvh": más seguro entre las WebView que
+  // lo calculan distinto, y sigue al teclado (Android achica la ventana).
   useEffect(() => {
-    function medir() {
-      setAltoVentana(window.innerHeight);
-    }
+    const medir = () => setAltoVentana(window.innerHeight);
     medir();
     window.addEventListener("resize", medir);
     window.addEventListener("orientationchange", medir);
@@ -94,125 +85,151 @@ export function BottomSheet({
     };
   }, []);
 
-  // La cabecera cambia de alto sola: un botón, dos, el aviso de ruta completa,
-  // una dirección que ocupa dos renglones. Se observa en vez de medirse una vez,
-  // o la hoja cerrada dejaría el botón cortado justo cuando cambia de paso.
+  // La cabecera cambia de alto sola (un botón, dos, una dirección en dos renglones): se
+  // observa en vez de medirse una vez, o la baja dejaría un botón cortado al cambiar de paso.
   useEffect(() => {
     const el = cabeceraRef.current;
     if (!el) return;
     const observador = new ResizeObserver(() => setAltoCabecera(el.offsetHeight));
     observador.observe(el);
-    setAltoCabecera(el.offsetHeight);
     return () => observador.disconnect();
   }, []);
 
-  useEffect(() => {
-    onAlturaCerrada?.(altoCabecera);
-  }, [altoCabecera, onAlturaCerrada]);
+  const alturas = alturasHoja(altoVentana || 776 + MAPA_SOBRE_ALTA, altoCabecera);
 
-  // Ajustado durante el render y no en un efecto: la hoja tiene que salir ya
-  // cerrada en el mismo dibujado en que aparece la señal, sin un cuadro
-  // intermedio con la hoja abierta tapando el mapa.
+  // Ajustados durante el render y no en un efecto: la hoja tiene que salir ya en su
+  // altura en el mismo dibujado en que aparece la señal o la vista.
   const [senalAplicada, setSenalAplicada] = useState(senalCerrar);
   if (senalCerrar !== senalAplicada) {
     setSenalAplicada(senalCerrar);
-    if (senalCerrar != null) setExpandido(false);
+    if (senalCerrar != null) setNivel("baja");
   }
-
-  // Abrir una vista abre la hoja. Ajustado durante el render y no en un efecto,
-  // por lo mismo que la señal de cerrar: el formulario tiene que aparecer con la
-  // hoja ya arriba, sin un cuadro intermedio con la hoja abajo.
   const hayVista = vista != null;
   const [vistaAplicada, setVistaAplicada] = useState(hayVista);
+  const [nivelAntesDeVista, setNivelAntesDeVista] = useState<NivelHoja>("media");
   if (hayVista !== vistaAplicada) {
     setVistaAplicada(hayVista);
-    if (hayVista) setExpandido(true);
+    if (hayVista) {
+      setNivelAntesDeVista(nivel === "alta" ? "media" : nivel);
+      setNivel("alta");
+    } else setNivel(nivelAntesDeVista);
+  }
+  // Dos alturas que valen (dueño, 2026-11-30): cerrada y abierta (78 %), o con una vista encima
+  // —lo que antes era pantalla completa— cerrada y alta.
+  const niveles = nivelesDe(hayVista);
+  // No en el dibujado en que la vista cambia: ahí manda la altura de antes (arriba), y esto la
+  // pisaba con la abierta (revisión 2026-12-01).
+  if (hayVista === vistaAplicada && !niveles.includes(nivel) && arrastre == null) {
+    setNivel(niveles[1]);
   }
 
-  const altoSheet = Math.round(altoVentana * ((hayVista ? ALTURA_VH_VISTA : ALTURA_VH) / 100));
-  const colapsadoTranslate = Math.max(altoSheet - altoCabecera, 0);
+  const visible = arrastre ?? alturas[nivel];
 
-  function onPointerDown(e: React.PointerEvent) {
-    activoRef.current = true;
-    movioRef.current = false;
-    inicioY.current = e.clientY;
-    (e.target as HTMLElement).setPointerCapture(e.pointerId);
+  // Los controles del mapa siguen al borde también mientras se arrastra, sin volver a
+  // dibujar la pantalla: leen esta variable.
+  useEffect(() => {
+    document.documentElement.style.setProperty("--alto-hoja", `${visible}px`);
+  }, [visible]);
+  useEffect(() => {
+    if (arrastre == null) onAltura?.(alturas[nivel]);
+  }, [arrastre, nivel, alturas.baja, alturas.media, alturas.alta, onAltura]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const onPointerDown = useCallback(
+    (e: React.PointerEvent) => {
+      if (e.button !== 0) return;
+      inicio.current = { y: e.clientY, x: e.clientX, nivel, dy: 0, movio: false, id: e.pointerId };
+    },
+    [nivel],
+  );
+
+  /** Desde el contenido también se arrastra, pero solo con la lista arriba del todo: si no,
+   *  el gesto es para bajar por la lista. */
+  function onPointerDownContenido(e: React.PointerEvent<HTMLDivElement>) {
+    if (e.currentTarget.scrollTop <= 0) onPointerDown(e);
   }
 
   function onPointerMove(e: React.PointerEvent) {
-    if (!activoRef.current) return;
-    const delta = e.clientY - inicioY.current;
-    if (Math.abs(delta) > 4) movioRef.current = true;
-    if (!movioRef.current) return;
-    setArrastrando(true);
-    const base = expandido ? 0 : colapsadoTranslate;
-    setOffsetArrastre(clamp(base + delta, 0, colapsadoTranslate));
+    const i = inicio.current;
+    if (!i) return;
+    const dy = e.clientY - i.y;
+    if (!i.movio) {
+      // Un toque o un deslizamiento de lado (el carrusel de pedidos) no mueven la hoja.
+      if (Math.abs(dy) < UMBRAL_ARRASTRE || Math.abs(dy) < Math.abs(e.clientX - i.x)) return;
+      i.movio = true;
+      hojaRef.current?.setPointerCapture(i.id);
+    }
+    i.dy = dy;
+    setArrastre(clamp(alturas[i.nivel] - dy, alturas.baja, alturas.alta));
   }
 
   function onPointerUp() {
-    if (!activoRef.current) return;
-    activoRef.current = false;
-    if (movioRef.current) {
-      setExpandido(offsetArrastre < colapsadoTranslate / 2);
-    }
-    // Sin arrastre real fue un toque, y un toque en la cabecera NO abre la
-    // hoja: ahí adentro están los botones de la parada, y abrirla al soltar el
-    // dedo taparía el mapa cada vez que el conductor marca una entrega. Para eso
-    // está el tirador.
-    setArrastrando(false);
-    setOffsetArrastre(0);
+    const i = inicio.current;
+    inicio.current = null;
+    // Solo `movio` (y no `arrastre` del dibujado): con un movimiento y el soltar en la misma
+    // tarea, `arrastre` todavía no se veía y la hoja quedaba trabada (revisión 2026-12-01).
+    if (!i?.movio) return;
+    // Como Uber: más de 40 px hacia un lado pasa a la altura de al lado (alturas-hoja.ts).
+    setNivel(nivelAlSoltar(i.nivel, i.dy, niveles));
+    setArrastre(null);
+    ultimoArrastre.current = Date.now();
   }
 
-  const translateY = arrastrando ? offsetArrastre : expandido ? 0 : colapsadoTranslate;
+  /** El tirador con un toque recorre las tres alturas. El clic que llega justo después de un
+   *  arrastre no cuenta. */
+  function tocarTirador() {
+    if (Date.now() - ultimoArrastre.current < 300) return;
+    setNivel((n) => nivelAlTocar(n, niveles));
+  }
 
   return (
+    <NivelHojaContexto.Provider value={nivel}>
     <div
+      ref={hojaRef}
       className={`fixed inset-x-0 bottom-0 z-hoja flex flex-col ${HOJA}`}
       style={{
-        height: altoSheet > 0 ? `${altoSheet}px` : `${ALTURA_VH}vh`,
-        transform: `translateY(${translateY}px)`,
-        transition: arrastrando ? "none" : "transform 0.25s ease-out",
+        height: `${alturas.alta}px`,
+        transform: `translateY(${alturas.alta - visible}px)`,
+        // La curva de llegada de motion-studio (suave, sin rebote), algo más larga que antes.
+        transition: arrastre != null ? "none" : "transform 0.3s var(--ease-llegada)",
       }}
+      onPointerMove={onPointerMove}
+      onPointerUp={onPointerUp}
+      onPointerCancel={onPointerUp}
     >
-      <div ref={cabeceraRef} className="shrink-0">
-        {/* El tirador es lo único que abre y cierra con un toque: es la zona sin
-            contenido, así que tocarla no puede querer decir otra cosa. */}
-        <div
-          onPointerDown={onPointerDown}
-          onPointerMove={onPointerMove}
-          onPointerUp={onPointerUp}
-          onPointerCancel={onPointerUp}
-          onClick={() => {
-            if (!movioRef.current) setExpandido((v) => !v);
-          }}
-          className="flex cursor-grab justify-center px-4 pb-1 pt-2.5 active:cursor-grabbing"
-          style={{ touchAction: "none" }}
-          role="button"
-          tabIndex={0}
-          aria-label={expandido ? "Cerrar panel" : "Abrir panel"}
+      <div ref={cabeceraRef} className={`shrink-0 ${HOJA_CABECERA} has-[[data-acciones]]:shadow-none`} onPointerDown={onPointerDown} style={{ touchAction: "pan-x" }}>
+        <button
+          type="button"
+          onClick={tocarTirador}
+          className="flex w-full cursor-grab justify-center pb-1 pt-2.5 active:cursor-grabbing"
+          aria-label={nivel === "alta" ? "Bajar panel" : "Subir panel"}
         >
-          <div className={TIRADOR} />
-        </div>
-        {/* El aire de abajo no es decorativo: con la hoja cerrada, este bloque
-            queda al ras del borde inferior de la pantalla, así que lo último que
-            hay acá —los botones de la parada— terminaba pegado al borde y, en un
-            teléfono con barra de gestos, debajo de ella. De ahí el piso por
-            safe-area, y los 20 px de base para que tampoco quede apretado en los
-            que no la tienen.
-            Va DENTRO de lo que mide cabeceraRef, así que el alto cerrado y los
-            botones flotantes del mapa se corren solos. */}
-        <div className="px-4 pb-[max(1.25rem,env(safe-area-inset-bottom))]">{cabecera}</div>
+          <span className={TIRADOR} />
+        </button>
+        {/* El aire de abajo no es decorativo: en baja, este bloque queda al ras del borde de
+            la pantalla, y en un teléfono con barra de gestos lo último quedaba debajo de ella. */}
+        <div className="px-4 pb-[max(0.875rem,env(safe-area-inset-bottom))]">{cabecera}</div>
       </div>
 
-      <div className="relative min-h-0 flex-1 border-t border-divider">
-        <div className="h-full overflow-y-auto px-4 pb-8 pt-3">{children}</div>
-        {/* La vista tapa el contenido, no lo desmonta: al volver, la lista de
-            pedidos está donde el conductor la dejó. Opaca y con su propio scroll
-            adentro. */}
-        {vista ? (
-          <div className="absolute inset-0 z-10 flex flex-col bg-card">{vista}</div>
-        ) : null}
+      {/* La hoja mide siempre la alta y baja con translateY: abierta, sus últimos (alta − abierta)
+          px quedan bajo el borde de la pantalla. Sin este relleno, lo último de la lista no se
+          alcanzaba (el botón de «Recalcular ruta», recorrido del 01-12). */}
+      <div
+        className="min-h-0 flex-1 overflow-y-auto px-4 pt-3"
+        style={{ paddingBottom: `calc(2rem + ${ocultoBajoElBorde(alturas, nivel)}px)` }}
+        onPointerDown={onPointerDownContenido}
+      >
+        {children}
       </div>
+
+      {vista ? (
+        <div
+          className="animate-cascada absolute inset-x-0 bottom-0 flex flex-col overflow-hidden bg-background"
+          style={{ top: ALTO_TIRADOR }}
+        >
+          {vista}
+        </div>
+      ) : null}
     </div>
+    </NivelHojaContexto.Provider>
   );
 }

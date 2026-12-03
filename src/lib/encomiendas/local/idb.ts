@@ -180,6 +180,12 @@ function abrir(): Promise<IDBDatabase> {
         base.close();
         basePromesa = null;
       };
+      // El navegador puede cerrarla solo (Android sin memoria, el almacenamiento borrado): sin
+      // esto quedaba guardada una conexión muerta y toda operación fallaba hasta recargar (el
+      // escáner tomaba cada etiqueta por «no está en los pedidos de hoy»). La próxima reabre.
+      base.onclose = () => {
+        if (basePromesa === promesa) basePromesa = null;
+      };
       resolve(base);
     };
 

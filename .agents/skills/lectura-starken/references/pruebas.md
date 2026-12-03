@@ -11,7 +11,7 @@ Las reglas generales están en `pruebas/README.md`. Aquí va solo lo de este tem
 | `etiqueta-en-el-telefono.test.mjs` | `leerFotoEtiqueta` real en una APK simulada (puente de Capacitor como ML Kit, `fetch` que anota): la etiqueta se lee sin red y sin ML Kit no cae a la nube (spec 021) |
 | `carga.test.mjs` | almacén real (`fake-indexeddb`): `crearDesdeGuia` sin duplicar, «PARADA n de N», bultos sin duplicar, OF fuera del día, dirección distinta, no pisar lo escrito, cobros, `sinEtiquetaEscaneada`, `cambiarDireccion` |
 | `listo-para-terreno.test.mjs` | spec 017: E4 (la OF confirmada corrige), `avanceCarga`, E11 (mejor lectura de una OF repetida) |
-| `paquete.test.mjs` | `ofValida` / `ofDistinta` / `formatoOf`, la referencia, `buscarPorOf` y las fotos del paquete |
+| `paquete.test.mjs` | `ofValida` / `ofDistinta` / `formatoOf`, la referencia y las fotos del paquete (la búsqueda, en `buscar-pedidos.test.mjs`) |
 | `privacidad.test.mjs` · `arquitectura.test.mjs` | las rutas de API sin `console.*`; `servidor.ts` y `vision.ts` con `server-only` (A5); cada host en `docs/PRIVACIDAD.md` (A10) |
 
 ## Patrones (copiar de los archivos de arriba)

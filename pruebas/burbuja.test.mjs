@@ -39,11 +39,9 @@ const ids = (filas) => filas.map((f) => f.map((b) => b.id));
 
 test("botonesDeParada: en la parada, siempre entregado · llamar · no se entrega (el dueño, 2026-11-06)", () => {
   assert.deepEqual(ids(botonesDeParada(parada(), "en_parada")), [["entregado", "llamar", "no_se_pudo"]]);
-  // Sin teléfono, el del medio escanea la etiqueta; abajo, escribirlo a mano.
-  assert.deepEqual(ids(botonesDeParada(parada({ telefono: null }), "en_parada")), [
-    ["entregado", "escanear", "no_se_pudo"],
-    ["telefono"],
-  ]);
+  // Sin teléfono, el del medio escanea la etiqueta. «Ingresar teléfono» salió (dueño,
+  // 2026-11-30, spec 050): el teléfono se corrige en Editar pedido.
+  assert.deepEqual(ids(botonesDeParada(parada({ telefono: null }), "en_parada")), [["entregado", "escanear", "no_se_pudo"]]);
   assert.deepEqual(ids(botonesDeParada(parada(), "salidas")), [["pendiente"], ["no_entregado"], ["volver"]]);
 });
 
@@ -55,11 +53,12 @@ test("botonesDeParada: entregado en verde, no se entrega en rojo, el del medio r
   assert.deepEqual([entregado.escribe, llamar.escribe, noSeEntrega.escribe], [true, false, false]);
 });
 
-test("botonesDeParada: escanear y teléfono necesitan ARES; las salidas dicen su consecuencia", () => {
+test("botonesDeParada: escanear necesita ARES; las salidas, solo su nombre (dueño, 2026-12-02)", () => {
   const sinTelefono = botonesDeParada(parada({ telefono: null }), "en_parada").flat();
-  assert.deepEqual(sinTelefono.filter((b) => b.abreAres).map((b) => b.id), ["escanear", "telefono"]);
+  assert.deepEqual(sinTelefono.filter((b) => b.abreAres).map((b) => b.id), ["escanear"]);
   const salidas = botonesDeParada(parada(), "salidas").flat();
-  assert.ok(salidas.filter((b) => b.id !== "volver").every((b) => b.detalle), "la consecuencia va escrita");
+  assert.deepEqual(salidas.map((b) => b.texto), ["Dejar como pendiente", "Descartar por hoy", "Volver"]);
+  assert.ok(salidas.every((b) => !("detalle" in b)), "sin la consecuencia escrita debajo");
 });
 
 test("estadoDeParada: horario pedido, confirmado o sin respuesta (con ícono y texto)", () => {

@@ -14,7 +14,9 @@ import { anonimizarEtiqueta } from "@/lib/encomiendas/lectura/etiqueta/anonimiza
 import { formatoOf } from "@/lib/encomiendas/paquete";
 import { leerFotoEtiquetaDoble } from "@/lib/encomiendas/local/lectura-cliente";
 
-type Prueba = { texto: string; leido: LecturaEtiqueta; formato: FormatoEtiqueta; distintos: string[] } | { texto: null };
+type Prueba =
+  | { texto: string; leido: LecturaEtiqueta; formato: FormatoEtiqueta; distintos: string[]; renglones?: { texto: string; x: number; y: number; ancho: number; alto: number }[] | null }
+  | { texto: null };
 
 const NOMBRES: Record<string, string> = {
   ofImpresa: "OF impresa",
@@ -69,7 +71,7 @@ export function ProbarEtiqueta({ enApp }: { enApp: boolean }) {
       const leida = await leerFotoEtiquetaDoble(archivo);
       setPrueba(
         leida
-          ? { texto: leida.texto, leido: leida.lectura, formato: formatoEtiqueta(leida.texto), distintos: leida.distintos }
+          ? { texto: leida.texto, leido: leida.lectura, formato: formatoEtiqueta(leida.texto), distintos: leida.distintos, renglones: leida.renglones }
           : { texto: null },
       );
     } catch {
@@ -81,8 +83,15 @@ export function ProbarEtiqueta({ enApp }: { enApp: boolean }) {
   }
 
   /** Se muestra antes de copiar: el que lo manda ve que no quedó ningún dato. */
-  async function copiarAnonimizado(texto: string) {
-    const sinDatos = anonimizarEtiqueta(texto);
+  async function copiarAnonimizado(texto: string, renglones?: { texto: string; x: number; y: number; ancho: number; alto: number }[] | null) {
+    // Con las cajas de cada renglón (APK 1.17.0), para sumar casos de prueba por posición
+    // (posicion.ts): «texto ⟦x,y,ancho,alto⟧». Las cajas no son datos de nadie.
+    const sinDatos = renglones?.length
+      ? anonimizarEtiqueta(renglones.map((r) => r.texto).join("\n"))
+          .split("\n")
+          .map((l, i) => `${l} ⟦${renglones[i].x},${renglones[i].y},${renglones[i].ancho},${renglones[i].alto}⟧`)
+          .join("\n")
+      : anonimizarEtiqueta(texto);
     setAnonimo(sinDatos);
     try {
       await navigator.clipboard.writeText(sinDatos);
@@ -150,7 +159,7 @@ export function ProbarEtiqueta({ enApp }: { enApp: boolean }) {
 
           <button
             type="button"
-            onClick={() => void copiarAnonimizado(prueba.texto)}
+            onClick={() => void copiarAnonimizado(prueba.texto, prueba.renglones)}
             className="flex h-11 w-full items-center justify-center gap-2 rounded-full bg-brand text-sm font-semibold text-brand-foreground"
           >
             {copiado ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}

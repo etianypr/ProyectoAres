@@ -1,0 +1,171 @@
+/* ARES · tema «Plano» del conductor (tema-dashund.css) y del panel (globals.css).
+   Cambia un color aquí y cambia en todas las pantallas. */
+:root {
+  --fondo: #f4f0ec;
+  --texto: #221a15;
+  --tarjeta: #fdfbf9;
+  --borde: #e6ddd5;
+  --separador: #d9cfc6;
+  --divisor: #ece4dd;
+  --apagado: #6b5f57;
+  --superficie: #ebe3dc;
+  --borde-fuerte: #bfb1a5;
+  --rotulo: #4a3f38;
+  --marca: #c4491a;
+  --marca-oscura: #9e3912;
+  --marca-suave: #fff4ef;
+  --marca-anillo: rgba(196, 73, 26, 0.22);
+  --naranja-mapa: #d4531a;
+  --central: #221a15;
+  --ok: #0f6b45;
+  --ok-fondo: #e3f1ea;
+  --ok-borde: #a9d2b9;
+  --aviso: #7a5200;
+  --aviso-fondo: #fdf3d9;
+  --peligro: #b3261e;
+  --peligro-fondo: #fbe7e4;
+  --cobro: #5f4100;
+  --cobro-fondo: #fbe38e;
+  --cobro-borde: #d9b443;
+  --pin: #8a7d74;
+  --auto: #2f56c9;
+  --sombra-flotante: 0 2px 6px rgba(34, 26, 21, 0.14), 0 6px 18px rgba(34, 26, 21, 0.1);
+  --sombra-hoja: 0 -8px 30px rgba(34, 26, 21, 0.14);
+  --sombra-tarjeta: 0 1px 2px rgba(34, 26, 21, 0.06), 0 10px 30px rgba(34, 26, 21, 0.1);
+}
+
+/* Panel del jefe: los mismos nombres, otros valores. */
+.panel {
+  --fondo: #eff1f5;
+  --texto: #0f1626;
+  --tarjeta: #ffffff;
+  --borde: #ced5e0;
+  --separador: #ced5e0;
+  --divisor: #e7ebf2;
+  --apagado: #5c667a;
+  --superficie: #ececef;
+  --rotulo: #48484d;
+  --marca: #c2410c;
+  --marca-oscura: #9a3412;
+  --marca-suave: #fff1e8;
+  --info: #0c3f9b;
+  --info-fondo: #e8eefa;
+  --violeta: #5b3aa8;
+  --violeta-fondo: #ece8f8;
+}
+
+.app, .panel { font-family: Manrope, system-ui, sans-serif; color: var(--texto); }
+.app *, .panel * { box-sizing: border-box; }
+.mono { font-family: "IBM Plex Mono", ui-monospace, monospace; font-variant-numeric: tabular-nums; }
+
+/* Pantalla de teléfono 390 × 844 */
+.pantalla { position: relative; width: 390px; height: 844px; overflow: hidden; background: var(--fondo); }
+.capa { position: absolute; inset: 0; }
+
+/* Íconos (trazo, como lucide) */
+.i { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.i-s { width: 16px; height: 16px; }
+.i-xs { width: 14px; height: 14px; }
+
+/* Botones (botones.ts) */
+.btn { display: flex; width: 100%; height: 48px; align-items: center; justify-content: center; gap: 8px; border-radius: 999px; border: 0; font: 600 15px Manrope, sans-serif; text-decoration: none; cursor: pointer; }
+.btn-principal { background: var(--marca); color: #fff; box-shadow: 0 6px 16px rgba(196, 73, 26, 0.3); }
+.btn-secundario { background: var(--tarjeta); color: var(--texto); border: 1px solid var(--separador); }
+.btn-marca { background: var(--tarjeta); color: var(--marca); border: 1px solid var(--separador); }
+.btn-ok { background: var(--ok); color: #fff; box-shadow: 0 6px 16px rgba(15, 107, 69, 0.25); }
+.btn-peligro { background: var(--peligro); color: #fff; box-shadow: 0 6px 16px rgba(179, 38, 30, 0.25); }
+.btn-suave-peligro { background: var(--peligro-fondo); color: var(--peligro); }
+.btn-texto { background: transparent; color: var(--marca); height: 44px; }
+.btn-chico { height: 40px; font-size: 14px; }
+.btn-ico { display: flex; width: 44px; height: 44px; flex: none; align-items: center; justify-content: center; border-radius: 999px; border: 0; background: transparent; color: var(--apagado); }
+.btn-redondo { display: flex; width: 44px; height: 44px; flex: none; align-items: center; justify-content: center; border-radius: 999px; border: 0; background: var(--tarjeta); color: var(--texto); box-shadow: var(--sombra-flotante); }
+.pildora { display: inline-flex; height: 44px; align-items: center; justify-content: center; gap: 6px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--separador); background: var(--tarjeta); color: var(--marca); font: 600 14px Manrope, sans-serif; }
+
+/* Hoja del día (superficies.ts) */
+.hoja { position: absolute; left: 0; right: 0; bottom: 0; background: var(--tarjeta); border-radius: 26px 26px 0 0; box-shadow: var(--sombra-hoja); padding: 0 16px 20px; }
+/* Tres alturas de hoja (como Uber): baja = parada + acciones · media = parada completa + inicio de la lista · alta = todo, deja ver 68 px de mapa */
+.hoja-baja { height: 184px; }
+.hoja-media { height: 480px; }
+.hoja-alta { height: 776px; }
+
+/* Número de parada: cuadrado con esquinas redondeadas y sombra */
+.num-parada { width: 44px; height: 44px; flex: none; border-radius: 14px; background: var(--marca); color: #fff; display: flex; align-items: center; justify-content: center; font: 700 18px "IBM Plex Mono", monospace; box-shadow: 0 4px 12px rgba(196, 73, 26, 0.3); }
+.num-parada-ok { background: var(--ok); box-shadow: 0 4px 12px rgba(15, 107, 69, 0.28); }
+.num-chico { width: 30px; height: 30px; border-radius: 9px; font-size: 13px; box-shadow: 0 3px 8px rgba(196, 73, 26, 0.3); }
+/* Ícono en cuadrado de color (filas de formulario y opciones) */
+.icono-tile { width: 36px; height: 36px; flex: none; border-radius: 10px; background: var(--marca-suave); color: var(--marca); display: flex; align-items: center; justify-content: center; }
+.tirador { width: 40px; height: 6px; border-radius: 999px; background: var(--separador); margin: 10px auto 6px; }
+.titulo-hoja { margin: 0; font: 800 24px/1.15 Manrope, sans-serif; letter-spacing: -0.01em; }
+/* Cabecera blanca de hoja sobre fondo crema (mismo patrón que Editar pedido) */
+.hoja-cabecera { margin: 0 -16px; padding: 0 16px 14px; background: var(--tarjeta); border-radius: 26px 26px 0 0; box-shadow: 0 1px 0 var(--divisor); }
+.seccion { margin: 20px 0 8px; font: 600 12px Manrope, sans-serif; letter-spacing: 0.08em; text-transform: uppercase; color: var(--apagado); }
+
+/* Pantalla completa (ventana) */
+.ventana { position: absolute; inset: 0; display: flex; flex-direction: column; background: var(--fondo); }
+.ventana-cabecera { display: flex; align-items: center; gap: 4px; padding: 12px 8px 8px 16px; }
+.ventana-titulo { flex: 1; margin: 0; font: 600 18px Manrope, sans-serif; }
+.ventana-cuerpo { flex: 1; overflow: hidden; display: flex; flex-direction: column; gap: 12px; padding: 4px 16px 16px; }
+.ventana-pie { background: var(--tarjeta); box-shadow: 0 -1px 0 var(--divisor), 0 -8px 24px rgba(34, 26, 21, 0.06); padding: 12px 16px 20px; display: flex; flex-direction: column; gap: 8px; }
+/* Pantallas completas: cabecera y pasos en blanco, contenido sobre crema */
+.ventana > .ventana-cabecera { background: var(--tarjeta); }
+.ventana > nav { background: var(--tarjeta); box-shadow: 0 1px 0 var(--divisor); }
+.ventana > nav + .ventana-cuerpo { padding-top: 16px; }
+/* Ventana como hoja en el nivel más alto (hoja-alta): deja ver 68 px de mapa arriba */
+.ventana-hoja { inset: auto 0 0 0; height: 776px; border-radius: 26px 26px 0 0; overflow: hidden; box-shadow: var(--sombra-hoja); }
+.hoja-asa { flex: none; background: var(--tarjeta); padding: 10px 0 4px; }
+.hoja-asa::after { content: ""; display: block; width: 40px; height: 6px; border-radius: 999px; background: var(--separador); margin: 0 auto; }
+.ventana-hoja > .ventana-cabecera { padding-top: 4px; }
+
+/* Listas y tarjetas */
+.lista { background: var(--tarjeta); border-radius: 18px; box-shadow: 0 0 0 1px var(--borde), 0 1px 2px rgba(34, 26, 21, 0.05); overflow: hidden; }
+.fila { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-top: 1px solid var(--divisor); }
+.fila:first-child { border-top: 0; }
+.tarjeta { background: var(--tarjeta); border-radius: 18px; box-shadow: 0 0 0 1px var(--borde), 0 1px 2px rgba(34, 26, 21, 0.05); padding: 12px; }
+.texto-1 { font: 500 14px/1.35 Manrope, sans-serif; }
+.texto-2 { font: 400 12px/1.35 Manrope, sans-serif; color: var(--apagado); }
+.apagado { color: var(--apagado); }
+.marca { color: var(--marca); }
+
+/* Fichas y avisos */
+.chip { display: inline-flex; align-items: center; gap: 4px; border-radius: 999px; padding: 4px 10px; font: 600 12px Manrope, sans-serif; white-space: nowrap; }
+.chip-aviso { background: var(--aviso-fondo); color: var(--aviso); }
+.chip-ok { background: var(--ok-fondo); color: var(--ok); }
+.chip-peligro { background: var(--peligro-fondo); color: var(--peligro); }
+.chip-marca { background: var(--marca-suave); color: var(--marca); }
+.chip-gris { background: var(--superficie); color: var(--apagado); }
+/* Fichas sólidas (relucientes, como el botón Confirmar): color lleno, texto blanco y sombra del mismo color */
+.chip-solido { background: var(--marca); color: #fff; box-shadow: 0 3px 8px rgba(196, 73, 26, 0.3); }
+.chip-solido-ok { background: var(--ok); color: #fff; box-shadow: 0 3px 8px rgba(15, 107, 69, 0.28); }
+.chip-solido-peligro { background: var(--peligro); color: #fff; box-shadow: 0 3px 8px rgba(179, 38, 30, 0.28); }
+/* Ficha neutra sin relleno (estado sin acción, p. ej. Sin visitar) */
+.chip-contorno { background: transparent; color: var(--apagado); box-shadow: inset 0 0 0 1.5px var(--borde-fuerte); }
+/* Fila destacada sin pastel: fondo blanco + barra de color a la izquierda */
+.fila-destacada { background: var(--tarjeta); box-shadow: inset 4px 0 0 var(--marca); }
+.caja-aviso { display: flex; gap: 8px; align-items: flex-start; border-radius: 12px; padding: 8px 12px; background: var(--aviso-fondo); color: var(--aviso); font: 500 14px/1.35 Manrope, sans-serif; }
+.caja-peligro { display: flex; gap: 8px; align-items: flex-start; border-radius: 12px; padding: 8px 12px; background: var(--peligro-fondo); color: var(--peligro); font: 500 14px/1.35 Manrope, sans-serif; }
+.ficha { display: flex; flex-direction: column; justify-content: center; width: 96px; height: 36px; border-radius: 8px; padding: 0 8px; font: 600 10px/1.1 Manrope, sans-serif; letter-spacing: 0.04em; }
+
+/* Campos (ui/campo.tsx) */
+.campo { display: flex; flex-direction: column; justify-content: center; min-height: 52px; border: 1px solid var(--separador); border-radius: 14px; background: var(--tarjeta); padding: 6px 14px; }
+.campo-etiqueta { font: 600 12px Manrope, sans-serif; color: var(--apagado); }
+.campo-valor { font: 500 16px Manrope, sans-serif; color: var(--texto); }
+.campo-vacio { font: 500 16px Manrope, sans-serif; color: rgba(107, 95, 87, 0.55); }
+.campo-aviso { border-color: rgba(122, 82, 0, 0.6); }
+
+/* Cámara */
+.camara { position: absolute; inset: 0; background: #1b1714; }
+.barra-camara { display: flex; align-items: center; gap: 8px; padding: 12px 8px 12px 16px; background: rgba(0, 0, 0, 0.6); color: #fff; }
+
+/* Mapa: pines */
+.pin { position: absolute; transform: translate(-50%, -100%); display: flex; flex-direction: column; align-items: center; }
+.pin-cuerpo { display: flex; align-items: center; justify-content: center; gap: 2px; min-width: 26px; height: 26px; padding: 0 7px; border-radius: 999px; border: 2px solid #fdfbf9; background: var(--pin); color: #fff; font: 600 11.5px "IBM Plex Mono", monospace; box-shadow: 0 3px 4px rgba(34, 26, 21, 0.28); }
+.pin-punta { width: 0; height: 0; margin-top: -2px; border-left: 6px solid transparent; border-right: 6px solid transparent; border-top: 7px solid var(--pin); }
+.pin-activo .pin-cuerpo { min-width: 32px; height: 32px; background: var(--naranja-mapa); font-size: 13px; }
+.pin-activo .pin-punta, .pin-naranja .pin-punta { border-top-color: var(--naranja-mapa); }
+.pin-naranja .pin-cuerpo { background: var(--naranja-mapa); }
+.pin-hecho .pin-cuerpo { background: var(--ok); }
+.pin-hecho .pin-punta { border-top-color: var(--ok); }
+.pin-central .pin-cuerpo { min-width: 32px; height: 32px; background: var(--central); font: 800 14px Manrope, sans-serif; }
+.pin-central .pin-punta { border-top-color: var(--central); }
+.pin-cerca .pin-cuerpo { background: #fdfbf9; color: var(--naranja-mapa); border-color: var(--naranja-mapa); }
+.pin-cerca .pin-punta { border-top-color: var(--naranja-mapa); }

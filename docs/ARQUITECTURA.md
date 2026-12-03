@@ -9,7 +9,7 @@ módulos en detalle: `docs/CLASES.md`; producto y reglas: `AGENTS.md`. Estado: c
 flowchart LR
   subgraph TEL["Teléfono · APK Android o navegador · /conductor"]
     UI["pantalla.tsx + hooks"] --> LOCAL["lib/encomiendas/local"] --> IDB[("IndexedDB<br/>pedidos · rutas · cola · dias · fotos · propuestas")]
-    UI --> NAT["lib/nativo"] --> PLUG["android/ · plugin Telefono<br/>llamar · pantalla<br/>texto de fotos (ML Kit) · escáner de Google<br/>plugin Burbuja: la parada sobre Google Maps (spec 020)<br/>plugin EscanerVivo: cámara debajo de la WebView + ML Kit por cuadro (spec 028; LectorCuadros, uno o dos a la vez)<br/>y recuadros por encargo y flechas a lo que falta al barrer la nómina (MarcasEscaner, spec 036)"]
+    UI --> NAT["lib/nativo"] --> PLUG["android/ · plugin Telefono<br/>llamar · pantalla<br/>texto de fotos (ML Kit)<br/>plugin Burbuja: la parada sobre Google Maps (spec 020)<br/>plugin EscanerVivo: cámara debajo de la WebView + ML Kit por cuadro (spec 028; LectorCuadros, uno o dos a la vez)<br/>y recuadros por encargo y flechas a lo que falta al barrer la nómina (MarcasEscaner, spec 036)"]
     PLUG -- "intent: el punto y su punto de paso" --> GMAPS["app Google Maps (guía)"]
     SW["sw.js · caché de /conductor"]
   end
@@ -68,7 +68,9 @@ dos, según Google) es la esquina, de `esquinas-arica.ts` (los cruces de OpenStr
 
 **APK (spec 015).** Capacitor abre la web publicada (`capacitor.config.ts`, `server.url` =
 `…vercel.app/conductor`): cada deploy le llega solo. Lo nativo está en `android/` (plugin propio
-`Telefono`, `Burbuja` y `EscanerVivo` en Java, y el escáner de Google, ML Kit) y la web lo usa solo a través de
+`Telefono`, `Burbuja`, `EscanerVivo` y `Narrador` (desde la APK 1.18.0: la voz de Android, solo
+voces instaladas) en Java, con ML Kit; el plugin del escáner de Google queda en la APK 1.16 pero la web
+ya no lo usa desde el 2026-12-02) y la web lo usa solo a través de
 `src/lib/nativo/`, que fuera de la APK cae a lo de la web (`tel:`,
 Screen Wake Lock, Google Maps por enlace). ARES no guía (spec 020): los km de la parada abren la
 app Google Maps y encima queda la burbuja (`BurbujaServicio`, servicio en primer plano
@@ -79,8 +81,11 @@ burbuja en curso, `WebViewAres` impide que la WebView congele la página atrás 
 minuto y los toques no se guardaban); la web lo atiende con las mismas funciones de la tarjeta (`botones-parada.ts`).
 Contrato: `specs/020-burbuja-google-maps/contracts/burbuja.md`.
 `public/sw.js` guarda páginas y estáticos de `/conductor` (red primero, caché
-sin señal) para abrir la ruta en modo avión; sin nada guardado se ve
-`capacitor/www/sin-senal.html`. Reinstalar hace falta solo si cambia `android/`; entonces
+sin señal) para abrir la ruta en modo avión. En frío sin conexión la WebView manda la página a la red
+mientras despierta al service worker, esa falla llega primero y la APK muestra
+`capacitor/www/sin-senal.html`, que reintenta sola una vez (APK 1.18.0; `errorPath` le pasa la dirección
+de vuelta en `?volver=`) y entonces abre la copia; sin copia, el service worker responde la misma
+pantalla «Sin conexión» con «Reintentar» (ensayo 2026-12-03). Reinstalar hace falta solo si cambia `android/`; entonces
 `APK_VERSION_MINIMA` y `APK_URL` (Vercel) hacen que la app lo avise.
 
 ## 2. Datos
@@ -181,7 +186,10 @@ Es el mismo componente en el menú, «No se pudo abrir tu ruta» y la cuenta sin
 (`(conductor)/cerrar-sesion.tsx`, `local/salida.ts`).
 
 **Service worker (`public/sw.js`).** Guarda solo el cascarón (páginas `/conductor/*` y `/_next/static/`,
-que incluye la red de calles y MapLibre, y desde la spec 047 el worker de MapLibre, red primero); las
+que incluye la red de calles y MapLibre, y desde la spec 047 el worker de MapLibre, red primero: el
+`Worker` que crea MapLibre no pasa por el service worker, así que la página lo lee con fetch y lo
+entrega como blob, `lib/geo/worker-mapa.ts`). Una redirección de Next que llega como 200
+(`__next-page-redirect`, por `loading.tsx`) no se guarda, y un 5xx del servidor no tapa la copia; las
 teselas del mapa son de otro origen y no las guarda: las guarda la página (abajo). Al activarse no borra
 `ares-mapa-*`. Cada copia lleva el día de su último uso
 (`x-ares-usado`) y lo que no se usó en 30 días se borra una vez al día; la página de inicio nunca
@@ -261,7 +269,7 @@ src/
 │   ├── comun/                    fechas · format · forms · utils · uuid · deslizar · telefono · periodo · periodo-servidor
 │   ├── encomiendas/              catalogos · estados · pago · periodos · config · paquete · contrato-whatsapp · lectura/ (guía, etiqueta, código de barras)
 │   │   └── local/                idb · almacen/ (lecturas, pedidos, ruta, terreno…) · generar-ruta/ (partida, ubicar-pedidos, red-del-dia, estrategias, horarios, pesos, avisos, cambiar-propuesta…) · planificar · replanificar · sumar-a-ruta · reubicar · corregir-direcciones · ubicar-carga · cargar-lineas · fecha-del-dia (sin uso desde G5) · enviar · sincronizar-whatsapp
-│   ├── geo/                      coordenada · trazado · hacia-parada (km a la parada activa por su tramo, spec 020) · desvio (cuándo trazar de nuevo desde el auto, spec 047) · mapa-guardado/ (protocolo ares-mapa:// con Cache Storage y descarga de la caja de Arica, spec 047) · plus-code · openrouteservice (MCP) · estilo-mapa (OpenFreeMap "Liberty" con edificios planos y el worker de MapLibre, que copia scripts/copiar-worker-mapa.mjs a public/) · matriz (distancias por calle con ORS, por bloques, en memoria) · ors/ (cliente · direcciones: línea del día y sus tramos por parada, sin reversa en calles estrechas · vuelta: tipo de calle) · acceso (la calle por donde se llega a una parada pegada a una troncal) · teselas (las calles de las teselas de OpenFreeMap) · geocoding/ (consulta · calles · calles-arica generado · lugares + lugares-calles generado y poblaciones + poblaciones-arica generado del plano municipal: calles repetidas, spec 035 · referencias · dos-calles (vale la que tiene el número, spec 048) · esquinas + esquinas-arica generado («X con Y», spec 049) · calle-repetida · google · nominatim · sugerir · codigo · completar-numero · ubicar) · direccion-ia/ (contrato · servidor · cliente: corregir con IA, spec 018) · red/ (spec 031: red-arica generado · codigo · grafo · pegar · caminos · tiempos · matriz-con-rumbo · trazado-propio · desde-el-auto (spec 047) · medir) · ruta-por-calles (la puerta al trazado: la red propia y, si falta, ORS)
+│   ├── geo/                      coordenada · trazado · hacia-parada (km a la parada activa por su tramo, spec 020) · desvio (cuándo trazar de nuevo desde el auto, spec 047) · mapa-guardado/ (protocolo ares-mapa:// con Cache Storage y descarga de la caja de Arica, spec 047) · plus-code · openrouteservice (MCP) · estilo-mapa (OpenFreeMap "Liberty" con edificios planos y el worker de MapLibre, que copia scripts/copiar-worker-mapa.mjs a public/) · worker-mapa (ese worker leído de la copia como blob, para que arranque sin conexión) · matriz (distancias por calle con ORS, por bloques, en memoria) · ors/ (cliente · direcciones: línea del día y sus tramos por parada, sin reversa en calles estrechas · vuelta: tipo de calle) · acceso (la calle por donde se llega a una parada pegada a una troncal) · teselas (las calles de las teselas de OpenFreeMap) · geocoding/ (consulta · calles · calles-arica generado · lugares + lugares-calles generado y poblaciones + poblaciones-arica generado del plano municipal: calles repetidas, spec 035 · referencias · dos-calles (vale la que tiene el número, spec 048) · esquinas + esquinas-arica generado («X con Y», spec 049) · calle-repetida · google · nominatim · sugerir · codigo · completar-numero · ubicar) · direccion-ia/ (contrato · servidor · cliente: corregir con IA, spec 018) · red/ (spec 031: red-arica generado · codigo · grafo · pegar · caminos · tiempos · matriz-con-rumbo · trazado-propio · desde-el-auto (spec 047) · medir) · ruta-por-calles (la puerta al trazado: la red propia y, si falta, ORS)
 │   ├── rutas/orden-paradas/      exacto · construccion · mejora · perturbacion · descarga · con-horarios · sin-congelar · con-rumbo · con-rumbo-jugadas · con-rumbo-busqueda · descarga-con-rumbo (spec 031)
 │   ├── whatsapp/                 meta · correlacion
 │   ├── conductores/              vencimientos

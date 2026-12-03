@@ -20,11 +20,11 @@ Es lo más importante del proyecto: todo cambio en la app del conductor se mide 
 
 1. **Cargar la guía.** El conductor saca 3 o 4 fotos de su guía de despacho, según cuántos
    paquetes traiga. Con eso la app sabe la OF y la dirección de cada pedido, y los ubica.
-2. **Intentar resolver los ⚠ de la guía.** Una dirección en duda (sin ubicar, una calle que existe
-   en dos o más lugares, o sin el número) se intenta resolver **antes** de
-   armar la ruta: el conductor elige el lugar o llama al receptor (el teléfono se consulta en
-   Infologistic). Si no se resuelve, por ejemplo porque no contesta, la ruta se arma igual y el
-   pedido sigue con ⚠ (ver "Pedidos con problemas").
+2. **Resolver los ⚠ de la guía.** Una dirección en duda (sin ubicar, una calle que existe
+   en dos o más lugares, o sin el número) se resuelve **antes** de armar la ruta: el conductor
+   elige el lugar o llama al receptor (el teléfono se consulta en Infologistic). Desde la spec 050
+   (dueño, 2026-11-30) «Cargar guía» no deja seguir mientras quede una («Resuelve N direcciones
+   para seguir»), y si la app se cierra a medias vuelve a abrir en «Listo».
 3. **Armar la ruta,** con los criterios de "Rutas" (bultos, km, tiempo, éxito por parada y
    ganancia).
 4. **Cargar el auto.** Para ordenar los paquetes en el auto según la ruta, el conductor pasa por
@@ -51,8 +51,8 @@ comparten layout: el panel del jefe (escritorio) y la app del conductor (APK And
 - Teléfono: IndexedDB `dashund-encomiendas` v8 (la siguiente versión libre es la v9). Mapa:
   MapLibre + OpenFreeMap.
 - APK: Capacitor 8, paquete `cl.dashund.ares`. Abre `https://proyecto-ares-five.vercel.app/conductor`,
-  así que cada deploy le llega solo. Lo nativo está en `android/` (plugins `Telefono`, `Burbuja` y
-  `EscanerVivo`, ML Kit) y la web lo usa solo a través de `src/lib/nativo/`.
+  así que cada deploy le llega solo. Lo nativo está en `android/` (plugins `Telefono`, `Burbuja`,
+  `EscanerVivo` y `Narrador`, ML Kit) y la web lo usa solo a través de `src/lib/nativo/`.
 - Proveedores: OpenRouteService (respaldo de la matriz y el trazado: la ruta se arma con la red de
   calles propia, spec 031), Google Geocoding (número de casa) y OSM/Nominatim
   (calles y lugares),
@@ -121,6 +121,7 @@ npm run mcp              # servidor MCP geo (stdio)
 npm run calles           # regenera los catálogos de calles, lugares y esquinas de Arica desde OSM
 npm run red              # regenera la red de calles de Arica desde OSM (una consulta a Overpass, gratis)
 npm run medir            # mide el armado con la red propia sobre el día de prueba (sin red ni cupo)
+npm run medir:lectura    # mide los escáneres (etiqueta y nómina) con lecturas simuladas (sin teléfono ni red)
 npm run sondear          # mide los buscadores de direcciones (gasta 27 consultas de Google y 27 de ORS)
 ```
 
@@ -207,10 +208,19 @@ enlaces: en un clon nuevo, `node scripts/enlazar-skills.mjs` los crea.
   - Tipografía: Manrope, más IBM Plex Mono solo para OF, km y horas.
   - Ningún estado depende solo del color.
   - Nada de degradados, neón, Inter/Roboto ni tarjetas con franja lateral.
-  - Botones de `_componentes/botones.ts` (48 px; los redondos del mapa y los de ícono, 44 px),
-    pantalla completa, hoja y tirador de `_componentes/superficies.ts`, capas con nombre
+  - Botones de `_componentes/botones.ts` (48 px; 44 dentro de una tarjeta; los de ícono, 48 × 48;
+    los redondos del mapa, 44), fichas sólidas de `fichas.ts` (color lleno, texto blanco y sombra
+    del mismo color; lo neutro, con contorno; las suaves, solo en las filas de una lista larga,
+    como la ruta propuesta), el número de parada (`num-parada.tsx`), y
+    pantalla completa, hoja, cabecera blanca, tarjetas y listas de `_componentes/superficies.ts`.
+    La hoja tiene dos alturas, como antes del rediseño: cerrada (la cabecera medida: la parada con
+    su foto, OF, pago y botones) y abierta (78 %). La alta (alto visible − 68) es solo para lo que
+    antes era pantalla completa: Editar y Nuevo pedido, Cargar guía y Cerrar día (dueño, 2026-11-30;
+    spec 050, `_hooks/alturas-hoja.ts`, `ventana-hoja.tsx`); escaneando la nómina, toda la altura
+    (`completa`). Capas con nombre
     (`z-mapa` … `z-bloqueo`) y radios de la escala (`full`, `2xl`, `xl`, `rounded-t-hoja`,
-    `rounded-campo`), en `globals.css`. Grises y sombras con los tokens (`surface`,
+    `rounded-campo`, `rounded-tarjeta`), en `globals.css`. Referencia visual:
+    `specs/050-rediseno-conductor/diseno/`. Grises y sombras con los tokens (`surface`,
     `border-strong`, `shadow-*`), sin hex sueltos, y letra de 12 px como mínimo (spec 041).
 - Lenguaje de pantalla del conductor (dueño, 2026-11-15: «más profesional, como una aplicación
   corporativa de transportes»; referencia: Spoke y Google Maps):
@@ -267,18 +277,21 @@ y un agente no debe "corregir".
   2026-11-27, spec 049). Son cinco, y no se agregan otros sin preguntar:
   - **Al leer la guía, antes de armar la ruta:** **sin ubicar** (sin punto: el estado de todo pedido
     que no se pudo ubicar), **calle repetida** (el nombre está en dos o más lugares de Arica) y
-    **solo la calle** (sin el número). Ver "Direcciones en Arica". Si no se resuelve, el pedido entra
-    igual a la ruta, con la primera opción y con ⚠. La app avisa **dos paradas antes** de llegar a
-    él, para confirmar antes de gastar combustible y tiempo en ir.
+    **solo la calle** (sin el número). Ver "Direcciones en Arica". Se resuelven todos en «Cargar
+    guía» (spec 050, `lugarPorResolver`): no se sale de «Listo» mientras quede uno, y sin ruta con
+    alguno pendiente la app vuelve a abrir ahí (`vuelveAListo`). *En curso en la 050:* quitar el
+    aviso dos paradas antes y «Por resolver» del reparto.
   - **Al armar la ruta:** **parada lejana** (muy lejos de las demás) y **horario** (no lo alcanza).
   - **No son ⚠** (no suman en «Por resolver» ni avisan antes):
-    - la dirección de la etiqueta distinta de la de la guía: se ofrece al escanear («Usar dirección
-      de la etiqueta» / «Mantener la de la guía») y la decisión queda en el pedido
-      (`Pedido.direccionEtiqueta`). Pendiente del dueño: cuándo sale y su mensaje;
+    - la dirección de la etiqueta distinta de la de la guía: al escanear sale solo la selección
+      entre las dos, la leída y la de la guía, sin mensaje (dueño, 2026-12-01;
+      `_componentes/elegir-direccion.tsx`), y la decisión queda en el pedido
+      (`Pedido.direccionEtiqueta`);
     - el paquete que no está en la guía: «Agregar como pedido» lo deja como cualquier otro;
     - el pedido sin OF (dueño, 2026-11-16: la OF es solo el id; en pantalla, «OF» sola);
     - «Aproximada»: ya no existe (ver "Direcciones en Arica");
-    - los bultos sin escanear: van en «Faltan» y, si no vienen en el auto, en «No entregados».
+    - los bultos sin escanear: cuentan en el contador de la carga y, si no vienen en el auto, van
+      a «No entregados».
   - Los ⚠ quedan en el pedido (`Pedido.problemas`, spec 022) y se resuelven arriba de su
     formulario: elegir el lugar entre las opciones guardadas (sin volver a buscar) o «Mantener en
     ruta» (lejana, horario). En las listas se leen «Sin ubicar», «Calle repetida», «Solo la calle» o
@@ -288,18 +301,17 @@ y un agente no debe "corregir".
 - **Escaneo de la etiqueta de Starken (spec 005).** Tiene dos partes que no se mezclan: el código
   de barras dice *qué paquete es* y la foto de la etiqueta dice *a quién va*. Se escanea al cargar
   el auto y también desde la parada, cuando le falta el teléfono.
-  - **Escáner en vivo (spec 028, APK 1.6.0).** Los dos escáneres tienen un riesgo en el teléfono
-    del conductor (auditoría, 2026-11-10). Con la cámara en vivo, ARES se traba 1 a 5 s en cada
-    redibujo y puede cerrarse (ANR). Con el de Google, Android cierra ARES por memoria en 5 de 7
-    escaneos y el código se pierde. Por eso queda en vivo, como lo dejó el dueño, y Diagnóstico
-    → «Cargar vehículo con el escáner de Google» es la salida si la cámara se traba
-    (`usarEscanerVivo`). La cámara de ARES queda abierta
+  - **Escáner en vivo (spec 028, APK 1.6.0).** Es el único escáner de etiquetas: el de Google
+    (Android cerraba ARES por memoria en 5 de 7 escaneos) salió por completo, con su pantalla, la
+    foto y el texto pegado (dueño, 2026-12-02: «quiero eliminarlo por completo»). Sin cámara (sin
+    permiso, fuera de la APK) se usa «Ingresar OF» en la misma pantalla; la cámara no se vuelve a
+    pedir hasta reabrir el escáner (`use-camara-viva.ts`). La cámara de ARES queda abierta
     debajo de la pantalla y lee el código y el texto de cada etiqueta con ML Kit, sin toques ni red.
-    Un dato vale cuando sale igual en ≥ 2 cuadros (`votos.ts`) y al pedido va solo lo firme. Suena
+    Un dato vale cuando sale igual en ≥ 2 cuadros (`votos.ts`; el teléfono, con 2 votos de ventaja sobre otro número: dueño, 2026-12-01) y al pedido va solo lo firme. Suena
     un tic que sube por cada dato firme, el de pedido leído al quedar completa y dos notas que bajan
     cuando hay algo que decidir (otra dirección, fuera de la guía), que pausa la lectura ahí mismo
     (sonidos «Marimba», elegidos por el dueño). Desde la
-    parada sigue la foto.
+    parada se abre el mismo escáner, con el paquete que se espera (C11).
     - **Contra la traba** (fotos del dueño, 2026-11-25: «la cámara se congelaba a ratos» desde la
       segunda etiqueta): la pantalla del día se quita del todo (`camara-sola`), se redibuja solo lo
       que cambió a la vista y el día se recarga agrupado. Con la APK 1.13.0 la foto del paquete sale
@@ -309,8 +321,7 @@ y un agente no debe "corregir".
       monto impreso queda «Leída» con «monto por revisar». La salida de la cámara se mide con el
       reloj de los cuadros (una traba no la cierra) y una etiqueta cerrada a medias se sigue
       leyendo si su código vuelve.
-  - **Código de barras.** Con una APK anterior, o sin permiso de cámara, lo lee el escáner de
-    Google, que se abre solo al entrar; fuera de la APK se escribe la OF. Es un Code 128 de 26 dígitos que empieza con 92: los dígitos 15 a
+  - **Código de barras.** Lo lee el escáner en vivo; sin cámara se escribe la OF. Es un Code 128 de 26 dígitos que empieza con 92: los dígitos 15 a
     23 son la OF y los 24 a 26, el bulto. Cualquier otro número se toma como una OF escrita a mano.
   - La OF sale solo del código o de lo que escribe el conductor, nunca del texto ni de la IA: es la
     llave que une la etiqueta, el pedido y la parada, y un dígito mal leído enlazaría otro paquete.
@@ -319,28 +330,47 @@ y un agente no debe "corregir".
     Escanear dos veces el mismo bulto no lo duplica: el código trae su número y es la misma caja.
   - **La OF escrita a mano** (código dañado) suma un bulto cada vez que se escribe, con el primer
     número libre, y cuenta para «Cargar vehículo». Si después se lee la etiqueta de esa caja (foto o
-    texto) con su número, ese número reemplaza al provisorio. Más bultos escaneados que los que se
+    texto) con su número, ese número reemplaza al provisorio. Un código de barras de esa OF con su
+    bulto es otra caja y se cuenta (dueño, 2026-12-01; si era la misma caja, «−1 bulto»). Más bultos escaneados que los que se
     sabían suben el total del envío (dueño, spec 027).
   - Si la OF no está en el día: «Este paquete no está en los pedidos de hoy» y el botón «Agregar
     como pedido». En el escáner en vivo esa etiqueta se sigue leyendo (sin pasar a otra caja), y
     el pedido nuevo se abre con lo firme (nombre, teléfono, dirección si se leyó clara, pago);
     al guardarlo quedan su bulto y la foto, y se vuelve a cargar el vehículo (dueño, 2026-11-25).
+    Ese paquete en la mano nunca queda sin poder guardarse (dueño, 2026-12-02): si ningún mapa
+    conoce su dirección o no hay conexión, entra Sin ubicar y se corrige en «Pedidos fuera de la
+    ruta»; con lugares para elegir, se elige (`_hooks/paquete-en-mano.ts`). Guardado o cerrado, se
+    vuelve al escáner con lo que pasó a la vista. Un Nuevo pedido a mano sigue pidiendo un lugar.
   - Al cargar el auto, un contador muestra los escaneados sobre el total. Los de la guía que quedan
-    sin escanear son los que faltan, y hay que avisarle a Starken.
+    sin escanear son los que faltan, y hay que avisarle a Starken. No se listan (dueño, 2026-12-01:
+    «es inútil»): en la hoja va «Buscar OF o dirección», que busca entre todos los pedidos del día
+    y, si no está, agrega la dirección elegida a la ruta (como Spoke) o abre Nuevo pedido con la OF.
   - **Foto de la etiqueta.** Completa el destinatario, el teléfono (+569), el POR PAGAR con su monto
     (nunca se supone $0; un «$0» impreso sin POR PAGAR sí es «no se cobra», dueño 2026-11-08; la OF
     impresa bajo «Total Monto O.F.» no es el monto, dueño 2026-11-26). En el escáner en vivo, ✎
-    junto al teléfono lo corrige a mano y lo leído después no lo pisa (ML Kit confunde 0/9, 9/3). La lee ML Kit en el teléfono, sin IA ni red (spec 021), así que el botón
-    está solo en la APK; fuera de ella se pega el texto. **Manda la precisión sobre la rapidez**
-    (dueño, 2026-11-08): se lee dos veces, a 2400 y 1600 px; lo que no coincide queda por revisar, y
-    la dirección se compara con la guía solo si se lee clara («DIRECCIÓN: …» en su renglón). La descripción del paquete se elige con
-    tres toques (tipo, tamaño y color).
+    junto al teléfono lo corrige a mano y lo leído después no lo pisa nunca, tampoco al volver a leer
+    la etiqueta (ML Kit confunde 0/9, 9/3; `Pedido.telefonoAMano`, dueño 2026-12-01; igual el
+    teléfono escrito en el formulario o en «Cargar guía»). La lee ML Kit en el teléfono, sin IA ni
+    red (spec 021), de los cuadros de la cámara en vivo. **Manda la precisión sobre la rapidez**
+    (dueño, 2026-11-08): lo que no coincide queda por revisar, y la dirección se compara con la
+    guía solo si se lee clara («DIRECCIÓN: …» en su renglón). La foto suelta, leída dos veces a
+    2400 y 1600 px, queda solo en Diagnóstico → «Probar etiqueta». La descripción del paquete se
+    elige con tres toques (tipo, tamaño y color) en el formulario del pedido.
     El lector (`lectura/etiqueta/`) separa la zona del destinatario de la del remitente y no cruza
     renglones; un formato nuevo se suma en `formatos.ts` con su caso de prueba, sacado con
-    Diagnóstico → «Probar etiqueta» → «Copiar anonimizado».
+    Diagnóstico → «Probar etiqueta» → «Copiar anonimizado» (con la APK 1.17.0, con la caja de cada
+    renglón). Los formatos de hoy están congelados (`etiqueta-dorada.test.mjs`): lo nuevo va por
+    delante de `leerEtiqueta` (`posicion.ts`: dos columnas en orden y, con la caja del código, solo
+    el texto de su etiqueta) o por detrás (votos: un cuadro con el teléfono en duda no vota), y lo
+    que queda por revisar no se guarda solo en el pedido (dueño, 2026-12-01).
     *Pendiente:* ~50 etiquetas reales en terreno (spec 005, T030).
   - Si la foto trae una OF distinta de la del código, no se usa: es la etiqueta de otro paquete. Lo
-    ya cargado no se pisa, salvo con una foto cuya OF coincide con la del código.
+    ya cargado no se pisa, salvo con una foto cuya OF coincide con la del código. En el escáner en
+    vivo, un cuadro cuya OF impresa difiere en más de 2 dígitos de la del código es de la caja
+    vecina y su texto no cuenta; 1 o 2 son mala lectura y cuentan (dueño, 2026-12-01). Eso vale con el
+    texto recortado por posición (APK 1.17.0, caja derecha); sin posición (APK anterior, etiqueta de
+    costado) o en un cuadro sin código, el texto vota solo con la OF exacta impresa: las cajas
+    vecinas de una guía difieren en 1 o 2 dígitos (dueño, 2026-12-02; `npm run medir:lectura`).
   - Si la dirección de la etiqueta no coincide con la de la guía, no se cambia sola: se ofrece y el
     conductor elige cuál vale; la elección queda en el pedido (`direccionEtiqueta`, spec 049). No es ⚠.
   - No se extrae RUT, remitente, correo ni cuenta corriente. La foto queda como foto del paquete,
@@ -408,6 +438,15 @@ y un agente no debe "corregir".
   `_mapa/camara.ts`). Los nombres de calle van encima de la línea, en negrita, casi negros y con
   borde blanco (Liberty los trae grises con halo transparente: sobre la línea no se leían; dueño,
   2026-11-27, `resaltarCalles`).
+  - **Narrador** (dueño, 2026-12-02: «va sin voz la navegación, pero esto es un narrador para
+    tener en mente la dirección»; APK 1.18.0): al cerrar una parada dice solo «{dirección} para
+    {nombre}» de la que sigue, a 1,25 (`_hooks/frase-narrador.ts`, `lib/nativo/narrador.ts`,
+    `NarradorPlugin.java`). Solo voces instaladas en el teléfono: una «por internet» sacaría la
+    dirección y el nombre. Se enciende y se elige la voz en Menú → Accesibilidad. No es guía: no
+    se le suman indicaciones.
+  - **Al cerrar una parada** (dueño, 2026-12-02: «dopamina al conductor»), un sello que rebota
+    (✓ verde, ↻ ámbar, ✕ roja) y su sonido de marimba: entregado sube, pendiente «toc-toc»,
+    descartado dos notas que bajan (`sello-resultado.tsx`, `lib/comun/sonidos-parada.ts`).
   - Si el auto se sale de la línea (> 40 m en 2 lecturas), se traza otra desde él con la red propia,
     con su rumbo y sin consultas (`geo/desvio.ts`, `geo/red/desde-el-auto.ts`); vive en memoria.
   - **Terreno 2026-11-29** (dueño: «los giros no eran tan precisos», «el cálculo de la nueva ruta es

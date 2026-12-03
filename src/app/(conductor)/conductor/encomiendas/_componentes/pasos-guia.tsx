@@ -1,18 +1,19 @@
 "use client";
 
 // Los tres pasos de «Cargar guía» bajo el título (dueño, 2026-11-13, maqueta A):
-// Fotos · Revisar · Listo. La raya de color marca los hechos y el actual; además
-// del color, el hecho lleva ✓ y el actual va en negrita (ningún estado solo por color).
-// Versión simple (dueño, 2026-11-14): el paso se toca para volver a él, en vez de
-// los enlaces «Más fotos» y «‹ n líneas».
+// Fotos · Revisar · Listo. Spec 050 (diseño del dueño): una raya de 4 px y un círculo de
+// 20 px por paso; el hecho lleva ✓ y el actual va en negrita, además del color (ningún
+// estado solo por color). «Listo» no lleva ✓ antes de tiempo. El paso hecho se toca para
+// volver a él (dueño, 2026-11-14).
 
-import { Check, CircleHelp, X } from "lucide-react";
+import { CircleHelp, X } from "lucide-react";
 import { cn } from "@/lib/comun/utils";
 import { BOTON_ICONO } from "./botones";
+import { TITULO_VENTANA } from "./ventana-hoja";
 
 const PASOS = ["Fotos", "Revisar", "Listo"] as const;
 
-function PasosGuia({
+export function PasosGuia({
   actual,
   puede,
   onIr,
@@ -23,7 +24,7 @@ function PasosGuia({
   onIr?: (paso: 1 | 2) => void;
 }) {
   return (
-    <ol className="flex gap-1.5 px-4 pb-2" aria-label="Pasos">
+    <ol className="grid grid-cols-3 gap-2 px-4 pb-4" aria-label="Pasos">
       {PASOS.map((nombre, i) => {
         const n = (i + 1) as 1 | 2 | 3;
         const hecho = n < actual;
@@ -31,31 +32,38 @@ function PasosGuia({
         const tocable = n !== 3 && n !== actual && onIr != null && Boolean(puede?.[n]);
         const contenido = (
           <>
-            {hecho ? <Check aria-label="hecho" className="h-3.5 w-3.5" /> : <span className="font-bold tabular-nums">{n}</span>}
-            {nombre}
+            <span className={cn("h-1 rounded-full", hecho || esActual ? "bg-brand" : "bg-separator")} />
+            <span
+              className={cn(
+                "flex items-center gap-1.5 text-[13px]",
+                hecho ? "font-semibold text-brand" : esActual ? "font-bold text-foreground" : "font-medium text-muted",
+              )}
+            >
+              <span
+                className={cn(
+                  "inline-flex h-5 w-5 items-center justify-center rounded-full text-[11px] font-bold",
+                  hecho || esActual ? "bg-brand text-brand-foreground" : "text-muted shadow-[inset_0_0_0_1.5px_var(--border-strong)]",
+                )}
+              >
+                {hecho ? <span aria-label="hecho">✓</span> : n}
+              </span>
+              {nombre}
+            </span>
           </>
         );
         return (
-          <li
-            key={nombre}
-            aria-current={esActual ? "step" : undefined}
-            className={cn(
-              "flex-1 border-t-[3px] text-xs",
-              hecho || esActual ? "border-brand text-brand" : "border-divider text-muted",
-              esActual ? "font-bold" : "font-medium",
-            )}
-          >
+          <li key={nombre} aria-current={esActual ? "step" : undefined}>
             {tocable ? (
               <button
                 type="button"
                 onClick={() => onIr(n)}
                 aria-label={`Ir a ${nombre}`}
-                className="flex w-full items-center gap-1 pb-1.5 pt-1 text-left active:opacity-60"
+                className="flex w-full flex-col gap-2 text-left active:opacity-60"
               >
                 {contenido}
               </button>
             ) : (
-              <span className="flex items-center gap-1 pb-1.5 pt-1">{contenido}</span>
+              <span className="flex flex-col gap-2">{contenido}</span>
             )}
           </li>
         );
@@ -64,42 +72,33 @@ function PasosGuia({
   );
 }
 
-/** La cabecera de «Cargar guía»: el título, la Ayuda, cerrar y los pasos. Pinta su
- *  fondo: con la cámara en vivo la ventana es transparente (spec 034). */
+/** La fila de arriba de «Cargar guía»: el título, la Ayuda y cerrar. */
 export function CabeceraGuia({
   onAyuda,
   onCerrar,
   ocupado,
-  ...pasos
 }: {
   onAyuda: () => void;
   onCerrar: () => void;
-  /** Ubicando direcciones: no se puede cerrar. */
+  /** Ubicando direcciones o con ⚠ por resolver: no se puede cerrar. */
   ocupado: boolean;
-} & React.ComponentProps<typeof PasosGuia>) {
+}) {
   return (
-    <div className="bg-background pt-[max(0.75rem,env(safe-area-inset-top))]">
-      <div className="flex items-center gap-2 px-4 pb-2">
-        <h2 className="min-w-0 flex-1 text-lg font-semibold">Cargar guía</h2>
-        <button
-          type="button"
-          onClick={onAyuda}
-          aria-label="Ayuda"
-          className={BOTON_ICONO}
-        >
-          <CircleHelp className="h-5 w-5" />
-        </button>
-        <button
-          type="button"
-          onClick={onCerrar}
-          disabled={ocupado}
-          aria-label="Cerrar"
-          className={BOTON_ICONO}
-        >
-          <X className="h-5 w-5" />
-        </button>
-      </div>
-      <PasosGuia {...pasos} />
-    </div>
+    <>
+      <h2 className={TITULO_VENTANA}>Cargar guía</h2>
+      <button type="button" onClick={onAyuda} aria-label="Ayuda" className={BOTON_ICONO}>
+        <CircleHelp className="h-5 w-5" />
+      </button>
+      <button type="button" onClick={onCerrar} disabled={ocupado} aria-label="Cerrar" className={BOTON_ICONO}>
+        <X className="h-5 w-5" />
+      </button>
+    </>
   );
+}
+
+/** El título grande del paso 1 (spec 050): qué se está haciendo. */
+export function tituloPaso(paso: "fotos" | "pegar", { leyendo, nomina }: { leyendo: boolean; nomina: boolean }): string {
+  if (paso === "pegar") return "Pega el texto de la guía";
+  if (leyendo) return "Leyendo la guía";
+  return nomina ? "Escanea la nómina" : "Fotografía la guía";
 }

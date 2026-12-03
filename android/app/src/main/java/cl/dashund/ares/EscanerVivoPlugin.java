@@ -10,6 +10,8 @@ import android.graphics.Rect;
 import android.graphics.RectF;
 import android.hardware.camera2.CameraCharacteristics;
 import android.hardware.camera2.CaptureRequest;
+import android.os.Handler;
+import android.os.Looper;
 import android.os.VibrationEffect;
 import android.os.Vibrator;
 import android.util.Base64;
@@ -28,6 +30,8 @@ import androidx.camera.core.Camera;
 import androidx.camera.core.CameraInfo;
 import androidx.camera.core.CameraSelector;
 import androidx.camera.core.ExposureState;
+import androidx.camera.core.FocusMeteringAction;
+import androidx.camera.core.MeteringPoint;
 import androidx.camera.core.ImageAnalysis;
 import androidx.camera.core.ImageCapture;
 import androidx.camera.core.ImageCaptureException;
@@ -56,6 +60,7 @@ import com.google.android.gms.tasks.Task;
 import com.google.android.gms.tasks.Tasks;
 import com.google.common.util.concurrent.ListenableFuture;
 import com.google.mlkit.vision.barcode.BarcodeScanner;
+import com.google.mlkit.vision.barcode.BarcodeScannerOptions;
 import com.google.mlkit.vision.barcode.BarcodeScanning;
 import com.google.mlkit.vision.barcode.common.Barcode;
 import com.google.mlkit.vision.common.InputImage;
@@ -71,6 +76,7 @@ import java.io.ByteArrayOutputStream;
 import java.nio.ByteBuffer;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -99,6 +105,20 @@ public class EscanerVivoPlugin extends Plugin {
 
     private ProcessCameraProvider proveedor;
     private Camera camara;
+    /** Reenfocar al centro del recuadro cuando pasa un rato sin ver un código ni texto de etiqueta
+     *  (APK 1.17.0): con el autoenfoque continuo, una etiqueta chica o cerca quedaba borrosa y su
+     *  código no se leía. Si el texto se lee, está enfocada y no se toca (la OF escrita a mano). */
+    private final Handler enfoque = new Handler(Looper.getMainLooper());
+    private static final long SIN_CODIGO_MS = 2000;
+    private static final long CADA_ENFOQUE_MS = 2500;
+    private final Runnable reenfocar = new Runnable() {
+        @Override
+        public void run() {
+            if (camara == null || vista == null || lectura == null) return;
+            if (lectura.msSinNitidez() > SIN_CODIGO_MS) enfocarCentro();
+            enfoque.postDelayed(this, CADA_ENFOQUE_MS);
+        }
+    };
     private ImageCapture captura;
     private PreviewView vista;
     private MarcasEscaner marcas;
@@ -427,7 +447,11 @@ public class EscanerVivoPlugin extends Plugin {
         // alarga la exposición y el texto sale movido (spec 034).
         String exposicion = call.getString("exposicion", "auto");
         boolean corta = "corta".equals(exposicion) || "cortaOscura".equals(exposicion);
-        codigos = BarcodeScanning.getClient();
+        // El código de Starken es Code 128 (y algunos impresos, ITF): buscar solo esos es menos
+        // trabajo por cuadro que todos los tipos (APK 1.17.0; antes, QR, EAN y los demás también).
+        codigos = BarcodeScanning.getClient(new BarcodeScannerOptions.Builder()
+            .setBarcodeFormats(Barcode.FORMAT_CODE_128, Barcode.FORMAT_ITF)
+            .build());
         lector = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS);
         hilo = Executors.newSingleThreadExecutor();
         LectorCuadros lecturaNueva = new LectorCuadros(getContext(), leerCodigos ? codigos : null, lector, hilo, enVuelo, evento -> notifyListeners("cuadro", evento));
@@ -494,6 +518,12 @@ public class EscanerVivoPlugin extends Plugin {
                     }
                 }
                 if ("cortaOscura".equals(exposicion)) unPuntoMenos(camara);
+                // Las etiquetas (con códigos y sin el visor): enfoque al centro al prender y cada vez
+                // que pasa un rato sin ver un código.
+                if (leerCodigos && !visor) {
+                    vista.post(this::enfocarCentro);
+                    enfoque.postDelayed(reenfocar, CADA_ENFOQUE_MS);
+                }
                 JSObject respuesta = new JSObject();
                 respuesta.put("linterna", camara.getCameraInfo().hasFlashUnit());
                 respuesta.put("captura", captura != null || fotoDelCuadro);
@@ -507,6 +537,8 @@ public class EscanerVivoPlugin extends Plugin {
                 // Spec 036: esta APK dibuja las flechas y lee de a `enVuelo` cuadros.
                 respuesta.put("flechas", true);
                 respuesta.put("enVuelo", lecturaNueva.enVuelo());
+                // APK 1.17.0: códigos con su caja y enfoque dirigido.
+                respuesta.put("cajas", true);
                 call.resolve(respuesta);
             } catch (Exception e) {
                 apagar();
@@ -546,8 +578,24 @@ public class EscanerVivoPlugin extends Plugin {
         camara.getCameraControl().setExposureCompensationIndex(indice);
     }
 
+    /** Enfoque y exposición al centro de la vista (donde va el recuadro), por un momento; después
+     *  vuelve el autoenfoque continuo. En el hilo de la pantalla. */
+    private void enfocarCentro() {
+        if (camara == null || vista == null || vista.getWidth() == 0 || vista.getHeight() == 0) return;
+        try {
+            MeteringPoint punto = vista.getMeteringPointFactory().createPoint(vista.getWidth() / 2f, vista.getHeight() / 2f);
+            FocusMeteringAction accion = new FocusMeteringAction.Builder(punto, FocusMeteringAction.FLAG_AF | FocusMeteringAction.FLAG_AE)
+                .setAutoCancelDuration(2, TimeUnit.SECONDS)
+                .build();
+            camara.getCameraControl().startFocusAndMetering(accion);
+        } catch (RuntimeException sinEnfoque) {
+            // Una cámara sin enfoque dirigido sigue con el continuo.
+        }
+    }
+
     /** En el hilo de la pantalla. Deja la WebView como estaba. */
     private void apagar() {
+        enfoque.removeCallbacks(reenfocar);
         fotoDelCuadro = false;
         if (proveedor != null) proveedor.unbindAll();
         proveedor = null;

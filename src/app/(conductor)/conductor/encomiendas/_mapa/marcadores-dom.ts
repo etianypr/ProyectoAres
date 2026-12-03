@@ -172,21 +172,21 @@ export function elementoUbicacion(): HTMLElement {
     <path d="M64 64 L33 10.3 A62 62 0 0 1 95 10.3 Z" fill="#2f56c9" fill-opacity=".18"/>
   </g>
 
-  <!-- Va siempre: es lo que apoya la figura en el pavimento. -->
-  <ellipse cx="64" cy="70" rx="22" ry="18" fill="#0b1020" fill-opacity=".14"/>
+  <!-- La sombra del diseño (spec 050: 0 2px 6px, .25): apoya la figura en el pavimento. -->
+  <defs><filter id="sombra-auto" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="3"/></filter></defs>
+  <circle cx="64" cy="66" r="18" fill="#0b1020" fill-opacity=".25" filter="url(#sombra-auto)"/>
 
   <!-- El disco, centrado en la coordenada. También acostado: al inclinar el
        mapa se convierte en una elipse, que es exactamente lo que hace un
        círculo pintado en el suelo. El borde oscuro apenas se nota, pero es lo
        que lo despega de un pavimento claro. -->
-  <circle cx="64" cy="64" r="20" fill="#fff" stroke="#0b1020" stroke-opacity=".12"/>
-  <circle cx="64" cy="64" r="16" fill="#2f56c9"/>
+  <circle cx="64" cy="64" r="18" fill="#fff"/>
+  <circle cx="64" cy="64" r="14" fill="#2f56c9"/>
 
-  <!-- La flecha del sentido del auto, adentro del disco. Alargada a propósito:
-       a 55° la perspectiva se come el 43% del alto, y una flecha de
-       proporciones normales queda como una raya. -->
-  <g data-flecha style="opacity:0;transition:opacity .3s ease-out">
-    <path d="M64 51.5 L73.5 74.5 L64 69 L54.5 74.5 Z" fill="#fff"/>
+  <!-- La flecha del sentido del auto, adentro del disco: la del diseño (spec 050, un ícono
+       de 16 px), siempre a la vista. -->
+  <g data-flecha style="opacity:1;transition:opacity .3s ease-out">
+    <path d="M64 57 L69.5 70 L64 67 L58.5 70 Z" fill="#fff"/>
   </g>
 </svg>`;
   return el;

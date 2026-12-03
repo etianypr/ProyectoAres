@@ -75,11 +75,19 @@ function sinLoDeAlLado(nombre: string): string {
   return cortes.length ? nombre.slice(0, Math.min(...cortes)).replace(/[\s.,;:()-]+$/, "") : nombre;
 }
 
-/** El nombre sigue abajo solo si venía partido con guion. */
+/** El nombre sigue abajo solo si venía partido con guion. Dos «DESTINATARIO» con nombres distintos
+ *  en el mismo texto son dos etiquetas (la caja vecina entró al cuadro, o dos cajas en una foto):
+ *  no se elige ninguno y queda por revisar, como ya pasa con dos teléfonos (2026-12-01). */
 export function destinatario(lista: Renglon[], zonasDe: Zona[]): string | null {
-  const i = lista.findIndex((r, k) => zonasDe[k] === "destinatario" && CLAVES.destinatario.test(r.comparable));
-  const nombre = i < 0 ? null : valorDe(lista, i, CLAVES.destinatario, (_, partido) => partido, unirNombre);
-  return nombre ? sinLoDeAlLado(nombre) || null : null;
+  const nombres: string[] = [];
+  lista.forEach((r, i) => {
+    if (zonasDe[i] !== "destinatario" || !CLAVES.destinatario.test(r.comparable)) return;
+    const nombre = valorDe(lista, i, CLAVES.destinatario, (_, partido) => partido, unirNombre);
+    const limpio = nombre ? sinLoDeAlLado(nombre) : "";
+    if (limpio) nombres.push(limpio);
+  });
+  const distintos = new Set(nombres.map((n) => comparableDe(n).replace(/[^A-Z]/g, "")));
+  return distintos.size > 1 ? null : (nombres[0] ?? null);
 }
 
 /** La dirección, solo si se lee clara: «DIRECCIÓN: …» al comienzo del renglón y
@@ -104,6 +112,13 @@ const RUT = /^\d{1,2}\.?\d{3}\.?\d{3}-[\dkK]$/;
 
 type Candidato = { e164: string; zona: Zona; trasClave: boolean };
 
+/** ML Kit lee a veces una letra en vez de un dígito al final o en medio de un número («9 1234
+ *  567O»): sin esto quedaban 8 dígitos y se le anteponía un 9, un número equivocado con cara de
+ *  válido (revisión 2026-12-01). Solo pegada a un dígito por delante: «123 Sur» no cambia. */
+const LETRA_POR_DIGITO: Record<string, string> = { O: "0", o: "0", I: "1", l: "1", S: "5" };
+const LETRA_EN_NUMERO = /(?<=\d)[OoIlS](?=\d|[ .-]\d|(?![\p{L}\d]))/gu;
+export const digitosLeidos = (texto: string) => texto.replace(LETRA_EN_NUMERO, (l) => LETRA_POR_DIGITO[l]);
+
 /** Las OF que no pueden pasar por teléfono: la impresa y la del código impreso. */
 export function ofsDelTexto(lista: Renglon[], ofImpresa: string | null): Set<string> {
   const ofs = new Set<string>(ofImpresa ? [ofImpresa] : []);
@@ -124,16 +139,19 @@ function candidatos(lista: Renglon[], zonasDe: Zona[], ofs: Set<string>): Candid
     const zonaClave = pendiente;
     pendiente = null;
     let alguno = false;
-    for (const n of r.texto.matchAll(NUMERO)) {
+    const texto = digitosLeidos(r.texto);
+    for (const n of texto.matchAll(NUMERO)) {
       const crudo = n[0];
       const idx = n.index ?? 0;
       const d = crudo.replace(/\D/g, "");
-      const antes = r.texto.slice(0, idx).trimEnd();
-      if (antes.endsWith("$") || RUT.test(crudo) || /^-[kK]/.test(r.texto.slice(idx + crudo.length))) continue;
+      const antes = texto.slice(0, idx).trimEnd();
+      if (antes.endsWith("$") || RUT.test(crudo) || /^-[kK]/.test(texto.slice(idx + crudo.length))) continue;
       const trasClave = (finClave >= 0 && idx >= finClave) || zonaClave !== null;
       const celular = (d.length === 9 && d.startsWith("9")) || (d.length === 11 && d.startsWith("569"));
       const fijo = (d.length === 9 && d.startsWith("58")) || (d.length === 11 && d.startsWith("5658"));
-      const sinNueve = d.length === 8 && trasClave && !crudo.startsWith("+");
+      // Con una letra corregida no se adivina el 9 que falta: sería un número inventado.
+      const corregido = r.texto.slice(idx, idx + crudo.length) !== crudo;
+      const sinNueve = d.length === 8 && trasClave && !crudo.startsWith("+") && !corregido;
       if (!(celular || fijo || sinNueve) || ofs.has(ofValida(d) ?? "")) continue;
       const t = normalizarTelefono(crudo);
       if (!t.ok) continue;
@@ -189,8 +207,15 @@ function esOf(m: RegExpExecArray | null, ofs: ReadonlySet<string>): boolean {
   return n !== null && (ofs.has(String(n)) || (!m?.[0].includes("$") && n > MONTO_MAXIMO));
 }
 
+/** ¿Una cifra suelta de 1 o 2 dígitos sin «$»? No es plata: un «1» o un «2» bajo POR PAGAR (el
+ *  bulto, una página) daba $1 (2026-12-01). El «0» impreso sí cuenta: es «no se cobra». */
+const sueltaChica = (m: RegExpExecArray | null) => {
+  const n = pesos(m?.[1]);
+  return n !== null && n > 0 && n < 100 && !m?.[0].includes("$");
+};
+
 /** El monto de un renglón, si es plata y no la OF. */
-const plata = (m: RegExpExecArray | null, ofs: ReadonlySet<string>) => (esOf(m, ofs) ? null : pesos(m?.[1]));
+const plata = (m: RegExpExecArray | null, ofs: ReadonlySet<string>) => (esOf(m, ofs) || sueltaChica(m) ? null : pesos(m?.[1]));
 
 /** El número de «Total Monto O.F.» tal como está impreso, 0 incluido (en su
  *  renglón o en el de abajo), o null si no se ve ninguno. `ofs`: las OF de la
@@ -198,9 +223,10 @@ const plata = (m: RegExpExecArray | null, ofs: ReadonlySet<string>) => (esOf(m, 
 export function totalImpreso(lista: Renglon[], ofs: ReadonlySet<string> = new Set()): number | null {
   const i = lista.findIndex((r) => CLAVES.totalMonto.test(r.comparable));
   if (i < 0) return null;
-  const resto = despues(lista[i], CLAVES.totalMonto) ?? "";
+  // «$9.26O»: la letra pegada a un dígito es un dígito, como en el teléfono (digitosLeidos).
+  const resto = digitosLeidos(despues(lista[i], CLAVES.totalMonto) ?? "");
   if (/\d/.test(resto)) return plata(MONTO_EN_SU_RENGLON.exec(resto), ofs);
-  return plata(MONTO_SOLO.exec(lista[i + 1]?.texto ?? ""), ofs);
+  return plata(MONTO_SOLO.exec(digitosLeidos(lista[i + 1]?.texto ?? "")), ofs);
 }
 
 /** «Total Monto O.F.» impreso sin ningún monto en la etiqueta (la Starken temporal,
@@ -211,9 +237,12 @@ export function montoNoImpreso(lista: Renglon[], ofs: ReadonlySet<string> = new 
   const i = lista.findIndex((r) => CLAVES.totalMonto.test(r.comparable));
   if (i < 0 || lista.some((r) => /\$\s*\d/.test(r.texto))) return false;
   const resto = despues(lista[i], CLAVES.totalMonto) ?? "";
-  const enSuRenglon = /\d/.test(resto) && !esOf(MONTO_EN_SU_RENGLON.exec(resto), ofs);
+  // Una cifra suelta de 1 o 2 dígitos tampoco es un monto impreso (`sueltaChica`): si no, la etiqueta
+  // esperaba un monto que nunca llega y no quedaba leída (revisión 2026-12-02).
+  const suyo = MONTO_EN_SU_RENGLON.exec(resto);
+  const enSuRenglon = /\d/.test(resto) && !esOf(suyo, ofs) && !sueltaChica(suyo);
   const abajo = MONTO_SOLO.exec(lista[i + 1]?.texto ?? "");
-  return !enSuRenglon && !(abajo && !esOf(abajo, ofs));
+  return !enSuRenglon && !(abajo && !esOf(abajo, ofs) && !sueltaChica(abajo));
 }
 
 /** Lo que hay que cobrar: «Total Monto O.F.» y, si no está, el $ del renglón de
@@ -223,8 +252,8 @@ export function monto(lista: Renglon[], ofs: ReadonlySet<string> = new Set()): n
   if (total !== null) return total > 0 ? total : null;
   const i = lista.findIndex((r) => CLAVES.porPagar.test(r.comparable));
   if (i < 0) return null;
-  const resto = despues(lista[i], CLAVES.porPagar) ?? "";
-  const n = plata(MONTO_CON_SIGNO.exec(resto) ?? MONTO_SOLO.exec(lista[i + 1]?.texto ?? ""), ofs);
+  const resto = digitosLeidos(despues(lista[i], CLAVES.porPagar) ?? "");
+  const n = plata(MONTO_CON_SIGNO.exec(resto) ?? MONTO_SOLO.exec(digitosLeidos(lista[i + 1]?.texto ?? "")), ofs);
   return n && n > 0 ? n : null;
 }
 

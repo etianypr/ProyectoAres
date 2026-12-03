@@ -259,3 +259,21 @@ test("usar la dirección de la etiqueta la cambia y deja el punto nuevo (o ningu
   assert.deepEqual([sinUbicar.lat, sinUbicar.lng], [null, null], "el punto viejo era de la otra dirección");
   assert.equal(await almacen.cambiarDireccion("no-existe", "X", null), null);
 });
+
+test("el teléfono escrito a mano (✎) no lo pisa una lectura después, ni con la OF confirmada (dueño, 2026-12-01)", async () => {
+  const [p] = await diaDesdeGuia();
+  await almacen.fijarTelefono(p.id, "+56911112222");
+  // La misma etiqueta leída otra vez, con la OF impresa que calza y otro teléfono (ML Kit: 1 por 7).
+  const r = await almacen.aplicarLecturaEtiqueta(HOY, { of: p.of, bulto: null, ofConfirmada: true, telefono: "+56977772222", destinatario: "ANA SOTO" });
+  assert.equal(r.pedido.telefono, "+56911112222");
+  assert.equal(r.pedido.telefonoAMano, true);
+  // El formulario con el mismo número conserva la marca; con otro sin marcar, la quita.
+  const datos = { nombre: r.pedido.nombre, direccion: r.pedido.direccion, lat: r.pedido.lat, lng: r.pedido.lng, notas: null };
+  const igual = await almacen.guardarPedido({ ...datos, telefono: "+56911112222" }, HOY, p.id);
+  assert.equal(igual.telefonoAMano, true);
+  const otro = await almacen.guardarPedido({ ...datos, telefono: "+56933334444" }, HOY, p.id);
+  assert.equal(otro.telefonoAMano, undefined);
+  // Sin la marca, la lectura con la OF confirmada sigue corrigiendo el teléfono, como antes.
+  const leido = await almacen.aplicarLecturaEtiqueta(HOY, { of: p.of, bulto: null, ofConfirmada: true, telefono: "+56955556666" });
+  assert.equal(leido.pedido.telefono, "+56955556666");
+});

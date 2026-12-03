@@ -29,7 +29,7 @@ cambio, el anterior y el siguiente, y si existe, el `quickstart.md` de la spec.
 | 1. Cargar la guía | Cámara, **de a una foto**, 3 o 4 partes → «Leer las fotos juntas» → revisar → «Crear pedidos» | Fotos con `file_upload`. Leer con IA usa Anthropic y **gasta**: pregunta antes. Sin gasto: «Pegar el texto de Google Lens» con un texto inventado |
 | 2. Resolver los ⚠ | Elige el lugar en el mapa o llama al receptor | Igual |
 | 3. Armar la ruta | Un botón; compara propuestas si hay más de una | Usa la matriz de ORS (cupo de 500/día): una vez por recorrido |
-| 4. Cargar el auto | Escanea cada etiqueta (escáner de Google en la APK) | Fuera de la APK se **escribe la OF** |
+| 4. Cargar el auto | Pasa cada etiqueta frente a la cámara (escáner en vivo, solo en la APK) | Fuera de la APK, «Cámara no disponible» → **«Ingresar OF»**; o el puente nativo falso por CDP (`MEMORY.md`) |
 | 5. Recorrer | Burbuja de ARES sobre Google Maps, llamar con un toque, cerrar cada parada | GPS simulado; la burbuja y las llamadas solo existen en la APK |
 | 6. Cerrar el día | Lista de no entregados → cerrar | Igual (en modo prueba no se envía) |
 

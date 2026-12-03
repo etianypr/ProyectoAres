@@ -6,10 +6,11 @@
 // orden de antes, solo en el teléfono (lib/encomiendas/local/reubicar.ts). El
 // trazado gris se rehace en segundo plano: el orden queda al tiro, sin señal.
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { bloquePorId } from "@/lib/encomiendas/config";
 import { formatoOf } from "@/lib/encomiendas/paquete";
 import type { Pedido } from "@/lib/encomiendas/local/almacen";
+import { callarNarrador } from "@/lib/nativo/narrador";
 import {
   leerOrdenPendiente,
   pedirOtraHora,
@@ -58,14 +59,32 @@ export function useReordenar({
 
   const ofrecer = (texto: string, reorden: Reorden) => setReordenado((r) => ({ texto, reorden, n: (r?.n ?? 0) + 1 }));
 
-  async function dejarPendiente(pedidoId: string): Promise<void> {
+  // Un segundo toque mientras se guarda el primero no cuenta: el botón sigue activo mientras se lee
+  // el orden de antes, y el segundo salía como «al final de la ruta», con dos sellos (revisión
+  // 2026-12-02).
+  const dejandoRef = useRef<string | null>(null);
+
+  /** true si quedó guardada (el sello y el narrador solo van entonces). */
+  async function dejarPendiente(pedidoId: string): Promise<boolean> {
+    if (dejandoRef.current === pedidoId) return false;
+    dejandoRef.current = pedidoId;
+    try {
+      return await dejarPendienteUnaVez(pedidoId);
+    } finally {
+      dejandoRef.current = null;
+    }
+  }
+
+  async function dejarPendienteUnaVez(pedidoId: string): Promise<boolean> {
     const ordenAntes = await leerOrdenPendiente(fecha).catch(() => null);
+    const postergado = dia.pedidos.some((p) => p.id === pedidoId && p.postergado);
     const r = await correr(async () => ({ lugar: await dia.dejarParaElFinal(pedidoId) }));
-    if (!r) return;
-    // La parada desaparece de arriba: se dice DÓNDE quedó, con «Deshacer».
+    if (!r) return false;
+    // La parada desaparece de arriba: se dice DÓNDE quedó, con «Deshacer» (también quita el ↻).
     const texto = r.lugar == null ? "Se reintenta al final de la ruta" : `Se reintenta más tarde: posición ${r.lugar} en la ruta`;
-    if (ordenAntes) ofrecer(texto, { ordenAntes });
+    if (ordenAntes) ofrecer(texto, { ordenAntes, postergadoAntes: { id: pedidoId, postergado } });
     retrazar();
+    return true;
   }
 
   /** «Ahora» (spec 023): el aviso nombra la OF, no el número que tenía antes. */
@@ -128,6 +147,8 @@ export function useReordenar({
     const r = reordenado;
     setReordenado(null);
     if (!r) return;
+    // El narrador hablaba de la parada que ya no es la próxima.
+    callarNarrador();
     await correr(() => volverAlOrden(fecha, r.reorden));
     await recargar();
     retrazar();

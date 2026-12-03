@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Desde otra dirección</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./ares.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div class="app pantalla">
+  <div class="capa"><dc-import name="Mapa" escena="pedidos" hint-size="390px,844px"></dc-import></div>
+  <div style="position: absolute; top: 0; left: 0"><dc-import name="Carril" escanear="{{ false }}" resumen="{{ false }}" hint-size="390px,120px"></dc-import></div>
+  <div style="position: absolute; left: 0; bottom: 492px"><dc-import name="Controles" cerca="{{ false }}" hint-size="390px,60px"></dc-import></div>
+
+  <section class="hoja hoja-media" style="display: flex; flex-direction: column; gap: 12px; background: var(--fondo)">
+    <div class="hoja-cabecera"><div class="tirador"></div>
+      <div style="display: flex; gap: 12px; align-items: center; margin-top: 4px">
+        <span class="num-parada" style="font-size: 16px">24</span>
+        <div style="flex: 1; min-width: 0"><h1 class="titulo-hoja">Pedidos listos</h1>
+        <p style="margin: 2px 0 0; display: flex; align-items: center; gap: 6px; font: 600 14px Manrope, sans-serif; color: var(--ok)"><svg class="i i-s" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg>Todos ubicados</p></div>
+      </div>
+    </div>
+    <div class="tarjeta" style="padding: 14px; display: flex; flex-direction: column; gap: 12px">
+    <div style="display: flex; align-items: center; gap: 10px"><span class="icono-tile"><svg class="i i-s" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"></path><circle cx="12" cy="9.5" r="2.5"></circle></svg></span><span style="font: 700 15px Manrope, sans-serif">Punto de partida</span></div>
+    <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; padding: 4px; border-radius: 999px; background: #ebe3dc" role="radiogroup" aria-label="Desde">
+      <button type="button" role="radio" aria-checked="false" style="height: 36px; border: 0; border-radius: 999px; background: transparent; font: 500 13px Manrope, sans-serif; color: #6b5f57">Central</button>
+      <button type="button" role="radio" aria-checked="false" style="height: 36px; border: 0; border-radius: 999px; background: transparent; font: 500 13px Manrope, sans-serif; color: #6b5f57">Mi ubicación</button>
+      <button type="button" role="radio" aria-checked="true" style="height: 36px; border: 0; border-radius: 999px; background: #fdfbf9; box-shadow: 0 1px 3px rgba(34,26,21,.14); font: 600 13px Manrope, sans-serif; color: #221a15">Otra</button>
+    </div>
+    <label class="campo" style="border-color: var(--marca); box-shadow: inset 3px 0 0 var(--marca)"><span class="campo-etiqueta">Dirección de partida</span><input type="text" placeholder="Calle y número" style="border: 0; background: transparent; padding: 0; font: 500 16px Manrope, sans-serif; color: #221a15; outline: none"></label>
+    </div>
+    <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+      <button class="pildora" type="button">Agregar guía</button>
+      <button class="pildora" type="button">Agregar pedido</button>
+    </div>
+    <button class="btn btn-principal" type="button" style="margin-top: auto"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 0 1 15.7-6L21 8M21 3v5h-5M21 12a9 9 0 0 1-15.7 6L3 16M8 16H3v5"></path></svg>Optimizar ruta</button>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

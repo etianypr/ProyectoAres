@@ -12,6 +12,7 @@ import "maplibre-gl/dist/maplibre-gl.css";
 import type { Trazado } from "@/lib/geo/coordenada";
 import { FUENTE_DIA, FUENTE_NAV, FUENTE_PREVIA, agregarLineas, resaltarCalles, linea, soportaWebGL, ajustarEstilo } from "./estilo";
 import { crearMapa } from "./crear-mapa";
+import { prepararWorkerMapa } from "@/lib/geo/worker-mapa";
 import { agruparPorLugar, contenidoGlobo, type LugarMapa } from "./marcadores-dom";
 import { agregarParadas, datosParadas, fuentesDelTema, lugarTocado, ponerParadas } from "./capa-paradas";
 import type { PreviaRuta, PuntoMapa, Ubicacion } from "./tipos";
@@ -19,6 +20,7 @@ import { useCamaraNavegacion } from "./use-camara";
 import { useEncuadrePropuesta } from "./use-encuadre-propuesta";
 import { usePinActiva } from "./use-pin-activa";
 import { useMarcadorConductor } from "./use-marcador-conductor";
+import { crearGestos } from "./gestos";
 
 // Piezas: tipos.ts (lo que recibe), estilo.ts, camara.ts, marcadores-dom.ts
 // (spec 002 T038), capa-paradas.ts (las paradas, dibujadas por el mapa).
@@ -42,6 +44,7 @@ export function RutaMapa({
   onArrastre,
   enfoque = null,
   encuadre = null,
+  reencuadre = 0,
 }: {
   puntos: PuntoMapa[];
   /** Posición GPS actual del conductor (ver useUbicacionActual) — mientras
@@ -78,7 +81,7 @@ export function RutaMapa({
    *  El estado vive en el componente padre porque el botón para retomarlo
    *  también (ver controles-mapa.tsx). */
   siguiendo: boolean;
-  /** Arrastró el mapa a mano: deja de seguirlo hasta que toque "centrar". */
+  /** Movió el mapa a mano (arrastrar, pellizcar, la rueda…): deja de seguirlo hasta que toque «Centrar». */
   onArrastre: () => void;
   /** Una parada cercana que el conductor tocó en su lista (spec 023): el mapa va
    *  a ella. `clave` cambia en cada toque, para volver aunque sea la misma. */
@@ -86,6 +89,9 @@ export function RutaMapa({
   /** Lo que tapan el carril de arriba y la hoja cerrada (px). Con una parada
    *  activa, seguir encuadra el auto y la parada (dueño, 2026-11-16; camara.ts). */
   encuadre?: { arriba: number; abajo: number } | null;
+  /** Cada toque de «Centrar»: con la ruta propuesta (spec 050, O7) la encuadra entera otra vez y,
+   *  siguiendo, vuelve a entrar al modo navegación aunque ya estuviera (2026-12-02). */
+  reencuadre?: number;
 }) {
   const contenedorRef = useRef<HTMLDivElement>(null);
   const mapaRef = useRef<MapaGL | null>(null);
@@ -95,6 +101,16 @@ export function RutaMapa({
   // hacer nada y nunca volvían: el mapa quedaba vacío para siempre.
   const [mapaListo, setMapaListo] = useState(false);
   const [soportaMapa] = useState(soportaWebGL);
+  // El worker del mapa se lee de la copia antes de crear el mapa: sin conexión, el que
+  // crea MapLibre no arrancaba (lib/geo/worker-mapa.ts).
+  const [workerListo, setWorkerListo] = useState(false);
+  useEffect(() => {
+    let vigente = true;
+    void prepararWorkerMapa().then(() => vigente && setWorkerListo(true));
+    return () => {
+      vigente = false;
+    };
+  }, []);
 
   const entroModoNavegacionRef = useRef(false);
   /** A qué parada se acomodó la vista por última vez. null = todavía a
@@ -107,15 +123,13 @@ export function RutaMapa({
    *  encuadra igual. */
   const centradoEnMiRef = useRef(false);
   const usuarioMovioRef = useRef(false);
-  // El conductor tiene el dedo en el mapa: el código no toca la vista hasta que
-  // suelte, o el movimiento por GPS pelea con el gesto.
-  const gestoRef = useRef(false);
+  // El conductor tiene el mapa en la mano (dedo, mouse o rueda; gestos.ts): la cámara no toca la
+  // vista hasta que suelte, o el movimiento por GPS corta el gesto.
+  // Una sola vez (no en cada dibujo, que es cada lectura del GPS); es un ref para use-camara.
+  const [gestosRef] = useState(() => ({ current: crearGestos() }));
   const marcadorUbicacionRef = useRef<Marker | null>(null);
   /** El cuadro de animación del punto en curso (ver deslizarMarcador). */
   const cuadroMarcadorRef = useRef<number | null>(null);
-  /** El conductor eligió el zoom con dos dedos: el zoom por velocidad se calla
-   *  hasta que vuelva a entrar al modo navegación. */
-  const zoomManualRef = useRef(false);
   /** Los lugares dibujados: al tocar uno se abre su globo. */
   const lugaresRef = useRef<LugarMapa[]>([]);
   /** Si lo dibujado era una ruta propuesta: al aparecer una, sus puntos entran. */
@@ -124,21 +138,15 @@ export function RutaMapa({
   // que lee la última versión del callback desde un ref en vez de quedarse
   // con la primera.
   const onArrastreRef = useRef(onArrastre);
-  /** Encuadrando el auto y la parada: ahí un pellizco también suelta el mapa. */
-  const encuadrandoRef = useRef(false);
-  const encuadrando = siguiendo && destino != null && encuadre != null;
 
   useEffect(() => {
     onArrastreRef.current = onArrastre;
   }, [onArrastre]);
-  useEffect(() => {
-    encuadrandoRef.current = encuadrando;
-  }, [encuadrando]);
 
   useEffect(() => {
     const contenedor = contenedorRef.current;
     const cuadro = cuadroMarcadorRef;
-    if (!contenedor || mapaRef.current || !soportaMapa) return;
+    if (!contenedor || mapaRef.current || !soportaMapa || !workerListo) return;
 
     // El worker, el mapa guardado sin conexión y el respaldo sin estilo (crear-mapa.ts).
     const mapa = crearMapa(contenedor);
@@ -170,34 +178,42 @@ export function RutaMapa({
         .addTo(mapa);
     });
 
-    // "dragstart" solo lo dispara un arrastre real del usuario, así que sirve
-    // para distinguir "el conductor tomó el control" de un recentrado automático.
-    mapa.on("dragstart", () => {
+    // Cualquier gesto del conductor —arrastrar, pellizcar, la rueda, doble toque, girar— suelta
+    // «Centrar» y el mapa queda donde lo deja, como en Spoke y Google Maps (dueño, 2026-12-02: «si
+    // tienes centrar no puedes hacer zoom ni moverte»; antes el pellizco sin parada y la rueda no lo
+    // soltaban y la cámara deshacía el zoom). MapLibre trae el evento original solo cuando lo movió
+    // una persona: así no se confunde con el movimiento de la cámara.
+    const soltar = () => {
       usuarioMovioRef.current = true;
       onArrastreRef.current();
+    };
+    // Solo «movestart»: el «moveend» de la inercia de un arrastre trae el evento original y llega
+    // también cuando un easeTo la corta, así que tocar «Centrar» justo después de un arrastre lo
+    // volvía a apagar (revisión 2026-12-02). La rueda, cuyo «movestart» no trae el evento, va abajo.
+    mapa.on("movestart", (e) => {
+      if (e.originalEvent) soltar();
     });
 
-    // "Tiene el dedo apoyado" se detecta con los eventos del navegador y no con
-    // los del mapa: cubre de una sola vez el arrastre y el pellizco, y no hay
-    // que adivinar si un "zoomstart" lo disparó el conductor o nuestro propio
-    // acercamiento de entrada (que se autocancelaría).
-    //
-    // Un pellizco NO corta el seguimiento, solo frena el movimiento por código
-    // mientras dura — igual que en Maps: acercar no significa "quiero mirar
-    // otra cosa". Eso lo decide dragstart, arriba.
-    const alTocar = (e: TouchEvent) => {
-      gestoRef.current = true;
-      if (e.touches.length >= 2) zoomManualRef.current = true;
-      // Encuadrando, el zoom lo pone la distancia a la parada: acercar a mano es
-      // «quiero mirar otra cosa», como en Spoke. «Centrar» lo vuelve a encuadrar.
-      if (e.touches.length >= 2 && encuadrandoRef.current) onArrastreRef.current();
+    // Mientras el conductor tiene el mapa en la mano la cámara espera (gestos.ts): cada easeTo
+    // corta el gesto en curso. Con eventos de puntero: dedo, mouse y lápiz por igual.
+    const gestos = gestosRef.current;
+    const alApoyar = (e: PointerEvent) => gestos.apoyar(e.pointerId, e.isPrimary);
+    const alLevantar = (e: PointerEvent) => gestos.levantar(e.pointerId);
+    // La rueda suelta «Centrar» desde el evento del navegador: MapLibre espera 40 ms el primer giro
+    // (¿rueda o trackpad?) y su «movestart» sale sin el evento original (recorrido 2026-12-02).
+    const alRodar = () => {
+      gestos.rodar();
+      soltar();
     };
-    const alSoltar = () => {
-      gestoRef.current = false;
+    const alOcultar = () => {
+      if (document.visibilityState !== "visible") gestos.soltarTodo();
     };
-    contenedor.addEventListener("touchstart", alTocar, { passive: true });
-    contenedor.addEventListener("touchend", alSoltar, { passive: true });
-    contenedor.addEventListener("touchcancel", alSoltar, { passive: true });
+    contenedor.addEventListener("pointerdown", alApoyar, { passive: true, capture: true });
+    contenedor.addEventListener("wheel", alRodar, { passive: true, capture: true });
+    // En captura: un stopPropagation de React (la fila deslizable, la propuesta) no los esconde.
+    window.addEventListener("pointerup", alLevantar, { passive: true, capture: true });
+    window.addEventListener("pointercancel", alLevantar, { passive: true, capture: true });
+    document.addEventListener("visibilitychange", alOcultar);
 
     // Si el contenedor mide 0x0 en el momento exacto de crear el mapa (pasa
     // seguido en Safari/iOS, que asienta el layout un poco más tarde que
@@ -214,16 +230,19 @@ export function RutaMapa({
       clearTimeout(t2);
       window.removeEventListener("resize", onResize);
       window.removeEventListener("orientationchange", onResize);
-      contenedor.removeEventListener("touchstart", alTocar);
-      contenedor.removeEventListener("touchend", alSoltar);
-      contenedor.removeEventListener("touchcancel", alSoltar);
+      contenedor.removeEventListener("pointerdown", alApoyar, { capture: true });
+      contenedor.removeEventListener("wheel", alRodar, { capture: true });
+      window.removeEventListener("pointerup", alLevantar, { capture: true });
+      window.removeEventListener("pointercancel", alLevantar, { capture: true });
+      document.removeEventListener("visibilitychange", alOcultar);
       // Es el MISMO objeto ref, leído al limpiar a propósito: el cuadro en curso.
       if (cuadro.current != null) cancelAnimationFrame(cuadro.current);
       marcadorUbicacionRef.current = null;
       mapa.remove();
       mapaRef.current = null;
     };
-  }, [soportaMapa]);
+    // gestosRef es el mismo objeto siempre (useState): no vuelve a crear el mapa.
+  }, [soportaMapa, gestosRef, workerListo]);
 
   // Marcadores numerados de las paradas. Con una ruta propuesta a la vista se
   // dibujan LAS DE LA PROPUESTA: son otras paradas y en otro orden, y mezclarlas
@@ -281,7 +300,7 @@ export function RutaMapa({
   }, [previa, mapaListo]);
 
   // La ruta propuesta, encuadrada completa (use-encuadre-propuesta.ts).
-  useEncuadrePropuesta({ mapaRef, mapaListo, previa, encuadreInicialRef });
+  useEncuadrePropuesta({ mapaRef, mapaListo, previa, encuadreInicialRef, reencuadre });
 
   // Encuadre de toda la ruta, UNA sola vez: apenas hay paradas que mostrar,
   // para no dejar el mapa clavado en el centro de respaldo (Arica) mientras no
@@ -332,7 +351,8 @@ export function RutaMapa({
     siguiendo,
     encuadre,
     porDelante: geometriaNavegacion,
-    refs: { entroModoNavegacionRef, claveOrientadaRef, usuarioMovioRef, gestoRef, zoomManualRef },
+    recentrar: reencuadre,
+    refs: { entroModoNavegacionRef, claveOrientadaRef, usuarioMovioRef, gestosRef },
   });
   useMarcadorConductor({
     mapaRef,

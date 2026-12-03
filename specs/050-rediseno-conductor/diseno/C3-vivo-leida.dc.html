@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Escáner: leída</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./ares.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div class="app pantalla" style="background: #2b2520">
+  <div class="barra-camara">
+    <h1 style="flex: 1; margin: 0; font: 600 17px Manrope, sans-serif">Cargar vehículo</h1>
+    <span style="padding: 4px 10px; border-radius: 999px; background: rgba(255,255,255,.2); font: 600 13px Manrope, sans-serif">13 de 24</span>
+    <button type="button" aria-label="Encender linterna" style="width: 44px; height: 44px; border: 0; border-radius: 999px; background: transparent; color: #fff; display: flex; align-items: center; justify-content: center"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6c0 2-2 2-2 4v10a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2V10c0-2-2-2-2-4V2h12ZM6 6h12M12 12v.01"></path></svg></button>
+    <button type="button" aria-label="Cerrar" style="width: 44px; height: 44px; border: 0; border-radius: 999px; background: transparent; color: #fff; display: flex; align-items: center; justify-content: center"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"></path></svg></button>
+  </div>
+  <div style="position: absolute; left: 24px; right: 24px; top: 100px; height: 220px; border: 2px solid rgba(255,255,255,.7); border-radius: 16px; overflow: hidden; display: flex; align-items: center; justify-content: center">
+    <div style="width: 78%; height: 78%; background: #f2efe9; border-radius: 4px; transform: rotate(3deg); padding: 12px; display: flex; flex-direction: column; gap: 6px">
+      <div style="height: 26px; background: repeating-linear-gradient(90deg, #221a15 0 2px, #f2efe9 2px 4px, #221a15 4px 5px, #f2efe9 5px 8px)"></div>
+      <div style="height: 6px; width: 60%; background: #b9b1a6"></div>
+      <div style="height: 6px; width: 80%; background: #b9b1a6"></div>
+      <div style="height: 6px; width: 70%; background: #b9b1a6"></div>
+    </div>
+  </div>
+  <section style="position: absolute; left: 0; right: 0; bottom: 0; background: var(--fondo); border-radius: 26px 26px 0 0; padding: 0 16px 24px; display: flex; flex-direction: column; gap: 10px">
+    <div class="hoja-cabecera" style="padding-top: 16px">
+    <div style="display: flex; align-items: center; justify-content: space-between">
+      <p style="margin: 0; display: flex; align-items: center; gap: 12px"><span class="num-parada" style="width: 60px; height: 60px; border-radius: 18px; font-size: 28px">7</span><span style="display: flex; flex-direction: column"><span style="font: 600 12px Manrope, sans-serif; letter-spacing: .06em; color: var(--marca)">PARADA</span><span style="font: 600 18px Manrope, sans-serif; color: var(--apagado)">de 24</span></span></p>
+      <span class="chip chip-ok">✓ Leída</span>
+    </div>
+    <p class="mono" style="margin: 8px 0 0; font-size: 13px; color: #6b5f57">OF 300 000 101</p>
+    </div>
+    <div class="tarjeta" style="padding: 12px 14px; display: flex; align-items: center; justify-content: space-between">
+      <span style="display: flex; align-items: center; gap: 10px; font: 600 15px Manrope, sans-serif"><span class="icono-tile" style="width: 32px; height: 32px"><svg class="i i-s" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 8 12 3 3 8v8l9 5 9-5zM3 8l9 5 9-5M12 13v8"></path></svg></span>Bultos 1 de 2</span>
+      <button class="pildora" type="button" style="height: 40px; color: #221a15">−1 bulto</button>
+    </div>
+    <div class="tarjeta" style="padding: 12px 14px; display: flex; flex-direction: column; gap: 6px; font: 500 15px Manrope, sans-serif">
+      <span style="display: flex; align-items: center; gap: 6px">Nombre Ejemplo<span style="color: #0f6b45">✓</span></span>
+      <span style="display: flex; align-items: center; justify-content: space-between"><span class="mono">+56 9 1234 5678 <span style="color: #0f6b45">✓</span></span><button class="btn-ico" type="button" aria-label="Corregir teléfono" style="width: 40px; height: 40px"><svg class="i i-s" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"></path></svg></button></span>
+      <span style="align-self: flex-start; padding: 4px 10px; border-radius: 8px; background: #fbe38e; border: 1px solid #d9b443; color: #5f4100; font: 800 14px Manrope, sans-serif">POR PAGAR $12.500</span>
+    </div>
+    <button type="button" style="height: 44px; border: 0; background: transparent; font: 600 14px Manrope, sans-serif; color: #c4491a">Ingresar OF</button>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

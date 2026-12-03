@@ -1,26 +1,26 @@
 "use client";
 
-// La parada activa en la cabecera de la hoja: su tarjeta y los botones del paso
-// que toca (sale de pantalla.tsx, spec 002 T037). Es lo único que se mira
-// manejando. Qué botones van y qué dice el estado sale de botones-parada.ts, lo
-// mismo que dibuja la burbuja sobre Google Maps (spec 020): acá solo se les pone
-// ícono y clases.
+// La parada activa en la cabecera de la hoja: su tarjeta y los botones del paso que toca (sale
+// de pantalla.tsx, spec 002 T037). Es lo único que se mira manejando. Qué botones van sale de
+// botones-parada.ts, lo mismo que dibuja la burbuja sobre Google Maps (spec 020): acá solo se les
+// pone ícono y clases.
+//
+// Spec 050 (diseño del dueño, P1, P4, P5, P8, P10, P11): en lo blanco solo la cabecera de la
+// parada (número, dirección y «Navegar», sin lápiz); sobre crema, la tarjeta de la foto con las
+// fichas (o el carrusel con varios pedidos en el punto) y los botones solo con íconos, todo
+// también con la hoja cerrada (dueño, 2026-11-30). Sin el aviso ⚠ dos
+// paradas antes: el reparto ya no lleva ⚠ de dirección (se resuelven en Cargar guía).
 
-import { AlertTriangle, Check, Clock, MapPinOff, PackageCheck, Pencil, Phone, RotateCw, ScanLine, X, type LucideIcon } from "lucide-react";
-import type { Pedido } from "@/lib/encomiendas/local/almacen";
+import { ArrowLeft, ChevronRight, Clock, MapPinOff, PackageCheck, Phone, RotateCw, ScanLine, X, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/comun/utils";
 import type { Parada } from "../_hooks/use-dia-trabajo";
 import type { Fase } from "../_hooks/fase-parada";
-import { botonesDeParada, estadoDeParada, type BotonParada, type ExtraBotones, type IdBoton, type Tono } from "../_hooks/botones-parada";
-import { TarjetaParada } from "./tarjeta-parada";
-import { FranjaConfirmar } from "./franja-confirmar";
-import { tituloAvisoAdelante, type AvisoAdelante } from "../_hooks/aviso-adelante";
-import { lugarSupuesto } from "@/lib/encomiendas/problemas";
-
-import { BOTON_PRINCIPAL, BOTON_RESULTADO } from "./botones";
-
-/** El renglón de estado del receptor, debajo de la dirección. */
-const LINEA_ESTADO = "mt-0.5 flex items-center gap-1 text-xs font-medium";
+import { botonesDeParada, type BotonParada, type ExtraBotones, type IdBoton, type Tono } from "../_hooks/botones-parada";
+import type { AvisoAdelante } from "../_hooks/aviso-adelante";
+import { CabeceraParada, CarruselParada, FotoYFichas } from "./tarjeta-parada";
+import { AccionesHoja } from "./hoja";
+import { BOTON_PRINCIPAL, BOTON_RESULTADO, BOTON_SECUNDARIO, CHICO } from "./botones";
+import { TituloSeccion } from "./fila-campo";
 
 const BORDE = "border border-separator bg-card";
 const CLASE_TONO: Record<Tono, string> = {
@@ -36,7 +36,6 @@ const CLASE_TONO: Record<Tono, string> = {
 const ICONO: Partial<Record<IdBoton, LucideIcon>> = {
   llamar: Phone,
   escanear: ScanLine,
-  telefono: Pencil,
   entregado: PackageCheck,
   no_se_pudo: X,
   pendiente: RotateCw,
@@ -48,147 +47,125 @@ const ICONO: Partial<Record<IdBoton, LucideIcon>> = {
 export function ParadaActiva({
   activa,
   fase,
-  whatsapp,
   guardando,
   faltan,
   onNavegar,
   onBoton,
-  adelante = null,
-  onLlamarA,
-  onVer,
-  juntas = [],
+  grupo,
+  enFoco,
+  onVerPedido,
   extra,
   moverActiva = null,
   onDarPermiso,
 }: {
   activa: Parada;
   fase: Fase;
-  /** false = sin avisos por WhatsApp: no se muestra "Sin respuesta todavía". */
-  whatsapp: boolean;
+  /** false = sin avisos por WhatsApp. Ya no se muestra nada del receptor (spec 050). */
+  whatsapp?: boolean;
   guardando: boolean;
   /** Lo que falta hasta la parada (use-hacia-parada.ts). */
   faltan: { metros: number; segundos: number | null; llegada: number | null } | null;
   /** Navegar con Google Maps y la burbuja (spec 020); sin punto, no hay. */
   onNavegar?: () => void;
   onBoton: (id: IdBoton) => void;
-  /** Un pedido con ⚠ a una o dos paradas (spec 022, US2). */
+  /** Sale con la 050: el reparto no avisa ⚠ de dirección. */
   adelante?: AvisoAdelante | null;
-  /** Llamar a ESE pedido, o abrirlo si no tiene teléfono. */
   onLlamarA?: (parada: Parada) => void;
-  onVer?: (pedido: Pedido) => void;
-  /** Las paradas en el mismo punto (spec 033, misma-dir): «2 paquetes aquí». */
+  /** Las paradas en el mismo punto (spec 033, misma-dir); con el carrusel, `grupo`. */
   juntas?: Parada[];
+  /** La activa y las del mismo punto, en orden (use-parada-en-curso.ts). */
+  grupo?: Parada[];
+  /** La que se ve en el carrusel: a ella van los botones. */
+  enFoco?: Parada;
+  onVerPedido?: (pedidoId: string) => void;
   extra?: ExtraBotones;
   /** Se guardó otra dirección para ESTA parada (spec 033, cambio-dir-ruta). */
   moverActiva?: { onMover: () => void; onSeguir: () => void } | null;
-  /** Falta el permiso de la burbuja: «Sin burbuja · Dar permiso» (spec 033). */
+  /** Falta el permiso de la burbuja: «Sin burbuja · Conceder permiso» (spec 033). */
   onDarPermiso?: () => void;
 }) {
-  // Sin «Contestó» (dueño, 2026-11-20, spec 046): del receptor queda solo el horario que pidió.
-  const receptor = estadoDeParada(activa, whatsapp);
-  const estado = receptor?.icono === "reloj" ? receptor : null;
-  const filas = botonesDeParada(activa, fase, extra);
-  const EstadoIcono = estado ? { reloj: Clock, check: Check, telefono: Phone }[estado.icono] : null;
+  const foco = enFoco ?? activa;
+  const pedidos = (grupo ?? [activa]).map((p) => p.pedido);
+  // «Volver» va aparte, al final y más liviano: la X lleva a elegir una salida y el conductor
+  // necesita a la vista cómo volver a la parada (dueño, 2026-12-02; en la spec 050 había quedado
+  // solo la flecha atrás de Android, que sigue sirviendo). De los bloques, vuelve a las salidas.
+  const todas = botonesDeParada(foco, fase, extra);
+  const esVolver = (f: BotonParada[]) => f.length === 1 && f[0].id === "volver";
+  const volver = todas.find(esVolver)?.[0] ?? null;
+  const filas = todas.filter((f) => !esVolver(f));
 
   return (
-    <div className="space-y-3">
-      {/* Spec 022: dos paradas antes de un pedido con ⚠, para confirmar antes de
-          ir. Va en la cabecera porque manejando es lo único que se mira. */}
-      {adelante ? (
-        <div className="flex items-center gap-2 rounded-xl bg-warn-bg py-1.5 pl-3 pr-1.5 text-warn">
-          <AlertTriangle className="h-4 w-4 shrink-0" />
-          <div className="min-w-0 flex-1 text-xs">
-            <p className="truncate text-sm font-semibold">{tituloAvisoAdelante(adelante)}</p>
-            <p className="truncate">{lugarSupuesto(adelante.parada.pedido) ?? adelante.problema.texto}</p>
-          </div>
-          {/* Spec 035: con la calle en duda, cambiar el lugar sin buscar el pedido (abre su ⚠). */}
-          {adelante.problema.tipo === "calle_repetida" && adelante.parada.pedido.telefono ? (
-            <button
-              type="button"
-              onClick={() => onVer?.(adelante.parada.pedido)}
-              className="flex h-9 shrink-0 items-center rounded-full px-2.5 text-xs font-semibold text-brand active:scale-[0.97]"
-            >
-              Cambiar lugar
-            </button>
-          ) : null}
-          <button
-            type="button"
-            onClick={() =>
-              adelante.parada.pedido.telefono ? onLlamarA?.(adelante.parada) : onVer?.(adelante.parada.pedido)
-            }
-            className="flex h-9 shrink-0 items-center gap-1 rounded-full border border-warn/30 bg-card px-3 text-xs font-semibold active:scale-[0.97]"
-          >
-            {adelante.parada.pedido.telefono ? <Phone className="h-3.5 w-3.5" /> : null}
-            {adelante.parada.pedido.telefono ? "Llamar" : adelante.problema.tipo === "calle_repetida" ? "Cambiar lugar" : "Ver"}
-          </button>
-        </div>
-      ) : null}
-      {moverActiva ? (
-        <FranjaConfirmar texto="Dirección modificada" si="Reordenar parada" no="Mantener orden" onSi={moverActiva.onMover} onNo={moverActiva.onSeguir} />
-      ) : null}
-      <TarjetaParada
-        secuencia={activa.secuencia}
-        pedido={activa.pedido}
-        juntas={juntas.map((p) => p.pedido)}
-        onNavegar={onNavegar}
+    // La parada que sigue entra desde la derecha al cerrar la anterior (dueño, 2026-12-01). Con la
+    // activa como clave: deslizar el carrusel no la anima.
+    <div key={activa.pedido.id} className="animate-entra-parada">
+      <CabeceraParada
+        secuencia={foco.secuencia}
+        pedido={foco.pedido}
         faltan={faltan}
-        estado={
-          estado && EstadoIcono ? (
-            <p
-              className={cn(
-                LINEA_ESTADO,
-                estado.tono === "marca" ? "text-brand" : estado.tono === "ok" ? "text-ok" : "text-muted",
-              )}
-            >
-              <EstadoIcono className="h-3 w-3 shrink-0" />
-              {estado.texto}
-            </p>
-          ) : null
-        }
+        onNavegar={onNavegar}
       />
-
-      {/* «Llámalo antes de bajar» (FR-017) se fue: consejo obvio, la pantalla
-          no lleva instrucciones (dueño, 2026-11-09). Llamar sigue en el botón. */}
-      <div className="space-y-2">
-        {/* Las salidas de la parada, en una sola pantalla. */}
-        {fase === "salidas" ? <p className="text-xs text-muted">Resultado de la parada</p> : null}
-        {fase === "horas" ? <p className="text-xs text-muted">Solicitó otro horario</p> : null}
-        {fase === "juntas" ? <p className="text-xs text-muted">{juntas.length + 1} paquetes aquí</p> : null}
-        {filas.map((fila, i) => (
-          <Fila key={i} fila={fila} guardando={guardando} onBoton={onBoton} />
-        ))}
-      </div>
-      {onDarPermiso ? (
-        <p className="flex items-center gap-1.5 text-xs text-muted">
-          <MapPinOff className="h-3.5 w-3.5 shrink-0" />
-          <span className="min-w-0 flex-1">Sin burbuja</span>
-          <button type="button" onClick={onDarPermiso} className="h-9 shrink-0 rounded-full px-3 text-xs font-semibold text-brand active:bg-background">
-            Conceder permiso
-          </button>
-        </p>
-      ) : null}
+      <AccionesHoja>
+        {/* La foto, la OF y el pago van también con la hoja cerrada (dueño, 2026-11-30: «la
+            viñeta pequeña tiene que tener la foto, la OF, si es por pagar y los botones»). */}
+        {pedidos.length > 1 ? (
+          <CarruselParada pedidos={pedidos} visibleId={foco.pedido.id} onVer={(id) => onVerPedido?.(id)} />
+        ) : (
+          <FotoYFichas pedido={foco.pedido} />
+        )}
+        {moverActiva ? (
+          // P11: la parada quedó en otro lugar de la ruta; mientras se decide, sin los botones.
+          <div className="flex flex-col gap-3 rounded-tarjeta bg-brand-soft p-3.5 shadow-[inset_0_0_0_1px_var(--sombra-marca)]">
+            <p className="flex flex-col gap-0.5">
+              <span className="text-base font-bold">Dirección modificada</span>
+              <span className="text-[13px] font-medium text-muted">La parada quedó en otro lugar de la ruta.</span>
+            </p>
+            <div className="grid grid-cols-2 gap-2">
+              <button type="button" onClick={moverActiva.onSeguir} className={cn(BOTON_SECUNDARIO, CHICO)}>
+                Mantener orden
+              </button>
+              <button type="button" onClick={moverActiva.onMover} className={cn(BOTON_PRINCIPAL, CHICO)}>
+                Reordenar parada
+              </button>
+            </div>
+          </div>
+        ) : (
+          <>
+            {/* Título en frase con su surco, como el formulario (dueño, 2026-12-02: las versalitas
+                chicas «se ven muy inteligencia artificial»). */}
+            {fase === "salidas" ? <TituloSeccion className="mt-1">Resultado de la parada</TituloSeccion> : null}
+            {fase === "horas" ? <TituloSeccion className="mt-1">Solicitó otro horario</TituloSeccion> : null}
+            {fase === "horas" ? (
+              <BloquesHorarios filas={filas} guardando={guardando} onBoton={onBoton} />
+            ) : (
+              filas.map((fila, i) => <Fila key={i} fila={fila} guardando={guardando} onBoton={onBoton} />)
+            )}
+            {volver ? (
+              <button type="button" onClick={() => onBoton(volver.id)} className={cn(BOTON_SECUNDARIO, CHICO)}>
+                <ArrowLeft className="h-4 w-4" />
+                {volver.texto}
+              </button>
+            ) : null}
+          </>
+        )}
+        {onDarPermiso ? (
+          <p className="flex items-center gap-1.5 text-xs text-muted">
+            <MapPinOff className="h-3.5 w-3.5 shrink-0" />
+            <span className="min-w-0 flex-1">Sin burbuja</span>
+            <button type="button" onClick={onDarPermiso} className="h-9 shrink-0 rounded-full px-3 text-xs font-semibold text-brand active:bg-card">
+              Conceder permiso
+            </button>
+          </p>
+        ) : null}
+      </AccionesHoja>
     </div>
   );
 }
 
 function Fila({ fila, guardando, onBoton }: { fila: BotonParada[]; guardando: boolean; onBoton: (id: IdBoton) => void }) {
   const [unico] = fila;
-  if (fila.length === 1 && unico.id === "volver") {
-    return (
-      <button
-        type="button"
-        onClick={() => onBoton("volver")}
-        className="w-full rounded-full py-2 text-sm text-muted active:bg-background"
-      >
-        {unico.texto}
-      </button>
-    );
-  }
-  if (fila.length === 1 && unico.detalle) return <BotonSalida boton={unico} guardando={guardando} onBoton={onBoton} />;
+  if (fila.length === 1 && SALIDA.has(unico.id)) return <BotonSalida boton={unico} guardando={guardando} onBoton={onBoton} />;
   if (fila.length === 1) {
     const Icono = ICONO[unico.id];
-    // Sola en su fila es la acción principal solo si su tono lo dice: "Teléfono a
-    // mano" va debajo de la fila principal, sin competir con ella.
     const clase = unico.tono === "marca" ? BOTON_PRINCIPAL : cn(BOTON_RESULTADO, CLASE_TONO[unico.tono], "w-full");
     return (
       <button disabled={unico.escribe && guardando} onClick={() => onBoton(unico.id)} className={clase}>
@@ -197,29 +174,57 @@ function Fila({ fila, guardando, onBoton }: { fila: BotonParada[]; guardando: bo
       </button>
     );
   }
+  // La fila de la parada (spec 050, diseño del dueño): solo íconos, de 56 px. Verde = pedido
+  // entregado, rojo = no se entrega y el redondo del medio, siempre centrado, llama (naranja claro,
+  // dueño 2026-11-30) o escanea (gris). El nombre de cada uno va en `aria-label`.
+  if (fila.some((x) => x.soloIcono)) {
+    return (
+      <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2.5">
+        {fila.map((boton) => {
+          const Icono = ICONO[boton.id];
+          if (boton.soloIcono) {
+            return (
+              <button
+                key={boton.id}
+                onClick={() => onBoton(boton.id)}
+                aria-label={boton.texto}
+                className={cn(
+                  "flex h-14 w-14 items-center justify-center rounded-full transition-transform active:scale-[0.97]",
+                  boton.id === "llamar" ? "border-2 border-brand bg-brand-soft text-brand" : "border-2 border-separator bg-card text-muted",
+                )}
+              >
+                {Icono ? <Icono className="h-7 w-7" strokeWidth={boton.id === "llamar" ? 1.8 : 2} /> : null}
+              </button>
+            );
+          }
+          const IconoGrande = Icono ?? X;
+          return (
+            <button
+              key={boton.id}
+              disabled={boton.escribe && guardando}
+              onClick={() => onBoton(boton.id)}
+              aria-label={boton.texto}
+              className={cn(
+                "flex h-14 w-full items-center justify-center rounded-full transition-transform active:scale-[0.97] disabled:pointer-events-none disabled:opacity-50",
+                boton.tono === "ok"
+                  ? "bg-ok text-white shadow-[0_6px_16px_var(--sombra-ok)]"
+                  : boton.tono === "peligro"
+                    ? "bg-danger text-white shadow-[0_6px_16px_var(--sombra-peligro)]"
+                    : CLASE_TONO[boton.tono],
+              )}
+            >
+              <IconoGrande className="h-[30px] w-[30px]" strokeWidth={boton.id === "entregado" ? 2.2 : 2.4} />
+            </button>
+          );
+        })}
+      </div>
+    );
+  }
   return (
-    <div
-      className={cn(
-        "grid items-center gap-2",
-        fila.some((x) => x.soloIcono) ? "grid-cols-[1fr_auto_1fr]" : fila.length === 3 ? "grid-cols-3" : "grid-cols-2",
-      )}
-    >
+    <div className={cn("grid items-center gap-2", fila.length === 3 ? "grid-cols-3" : "grid-cols-2")}>
       {fila.map((boton) => {
         const Icono = ICONO[boton.id];
-        return boton.soloIcono ? (
-          <button
-            key={boton.id}
-            onClick={() => onBoton(boton.id)}
-            aria-label={boton.texto}
-            className={cn(
-              "flex h-12 w-12 items-center justify-center rounded-full transition-transform active:scale-[0.97]",
-              // Llamar, en naranja claro con el borde del trazo de su ícono (spec 046).
-              boton.id === "llamar" ? "border-[1.5px] border-brand bg-brand-soft text-brand" : "border-2 border-separator bg-card text-muted",
-            )}
-          >
-            {Icono ? <Icono className="h-5 w-5" strokeWidth={boton.id === "llamar" ? 1.8 : 2} /> : null}
-          </button>
-        ) : (
+        return (
           <button
             key={boton.id}
             disabled={boton.escribe && guardando}
@@ -235,23 +240,56 @@ function Fila({ fila, guardando, onBoton }: { fila: BotonParada[]; guardando: bo
   );
 }
 
-/** Una salida de la parada: la consecuencia escrita al lado, antes de tocar. */
+/** Los bloques horarios (P5): grilla de 2, de 48, en mono. */
+function BloquesHorarios({ filas, guardando, onBoton }: { filas: BotonParada[][]; guardando: boolean; onBoton: (id: IdBoton) => void }) {
+  const bloques = filas.flat();
+  return (
+    <div className="grid grid-cols-2 gap-2">
+      {bloques.map((b, i) => (
+        <button
+          key={b.id}
+          disabled={guardando}
+          onClick={() => onBoton(b.id)}
+          className={cn(
+            BOTON_SECUNDARIO,
+            "font-mono text-[15px] tabular-nums",
+            i === bloques.length - 1 && bloques.length % 2 === 1 && "col-span-2",
+          )}
+        >
+          {b.texto}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+const SALIDA = new Set<IdBoton>(["pendiente", "otra_hora", "no_entregado"]);
+
+/** Una salida de la parada (P4): tarjeta de 56 con su ícono en cuadrado y un chevron. Solo el nombre:
+ *  la consecuencia escrita debajo salió (dueño, 2026-12-02: «está bien con decir dejar como
+ *  pendiente y descartar por hoy»). «Descartar por hoy» va en rojo. */
 function BotonSalida({ boton, guardando, onBoton }: { boton: BotonParada; guardando: boolean; onBoton: (id: IdBoton) => void }) {
+  const descartar = boton.id === "no_entregado";
+  const Icono = boton.id === "pendiente" ? RotateCw : boton.id === "otra_hora" ? Clock : X;
   return (
     <button
       disabled={guardando}
       onClick={() => onBoton(boton.id)}
-      className="flex h-12 w-full items-center gap-2 rounded-full border border-separator bg-card px-4 text-left text-sm font-semibold text-foreground transition-transform active:scale-[0.97] disabled:pointer-events-none disabled:opacity-50"
-    >
-      {boton.id === "pendiente" ? (
-        <RotateCw className="h-4 w-4 shrink-0 text-brand" />
-      ) : boton.id === "otra_hora" ? (
-        <Clock className="h-4 w-4 shrink-0 text-brand" />
-      ) : (
-        <X className="h-4 w-4 shrink-0 text-danger" />
+      className={cn(
+        "flex min-h-14 w-full items-center gap-3 rounded-campo px-3 py-2 text-left transition-transform active:scale-[0.97] disabled:pointer-events-none disabled:opacity-50",
+        descartar ? "bg-danger-bg shadow-[inset_0_0_0_1px_var(--sombra-peligro)]" : "bg-card shadow-[0_0_0_1px_var(--separator)]",
       )}
-      <span className="min-w-0 flex-1">{boton.texto}</span>
-      <span className="shrink-0 text-xs font-medium text-muted">{boton.detalle}</span>
+    >
+      <span
+        className={cn(
+          "flex h-10 w-10 shrink-0 items-center justify-center rounded-xl",
+          boton.id === "pendiente" ? "bg-warn-bg text-warn" : boton.id === "otra_hora" ? "bg-brand-soft text-brand" : "bg-danger text-white",
+        )}
+      >
+        <Icono className="h-5 w-5" />
+      </span>
+      <span className={cn("min-w-0 flex-1 text-[15px] font-semibold", descartar && "text-danger")}>{boton.texto}</span>
+      <ChevronRight className="h-4 w-4 shrink-0 text-muted" />
     </button>
   );
 }

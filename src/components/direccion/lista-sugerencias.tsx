@@ -14,7 +14,7 @@ import { NOMBRE_FUENTE, type SugerenciaDireccion } from "@/lib/geo/geocoding";
  *  Se calculan acá y no dentro del JSX para que el orden sea explícito: si un
  *  resultado tiene dos problemas, el conductor tiene que leer primero el que lo
  *  manda a otra cuadra. */
-function marcasDe(s: SugerenciaDireccion): { texto: string; grave: boolean }[] {
+export function marcasDe(s: SugerenciaDireccion): { texto: string; grave: boolean }[] {
   const marcas: { texto: string; grave: boolean }[] = [];
 
   // El más peligroso primero: el renglón se ve normal —calle correcta, un número

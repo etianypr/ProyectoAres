@@ -57,7 +57,7 @@ Detalle por archivo, ruta de API y proveedor: [references/mapa-de-datos.md](refe
 | Correlación del aviso (código opaco, id local del pedido) | Supabase `encomienda_whatsapp_correlaciones` | Meta ve solo el código | al cierre, al aplicarse o a las 72 h |
 
 No reciben datos de destinatarios: Supabase (solo hechos, cifras y la correlación), OpenFreeMap, el
-escáner de Google y el lector de texto de la APK (ML Kit), el `localStorage` (modo prueba, partida,
+escáner en vivo y el lector de texto de la APK (ML Kit), el `localStorage` (modo prueba, partida,
 GPS simulado, voz) y `public/sw.js` (nunca guarda `/api` ni otros orígenes).
 
 ## Checklists por tipo de cambio

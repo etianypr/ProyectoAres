@@ -16,6 +16,7 @@ import { useBarridoDisponible, useBarridoNomina, type Barrido } from "./use-barr
 export function useBarridoDeGuia({
   alSumar,
   alSobrar,
+  alDudar,
   alVacio,
   guardarYa,
   zona,
@@ -31,6 +32,8 @@ export function useBarridoDeGuia({
   ) => void;
   /** OF entregadas por confirmar que resultaron ser una mala lectura de otra. */
   alSobrar: (ofs: string[]) => void;
+  /** OF entregadas firmes que otra pasada mostró como mala lectura de otra: vuelven a por confirmar. */
+  alDudar: (ofs: string[]) => void;
   /** Se terminó sin leer ninguna OF. */
   alVacio: () => void;
   /** Escribe el borrador al tiro (el celular se está bloqueando). */
@@ -58,9 +61,13 @@ export function useBarridoDeGuia({
     const r = resultadoDelBarrido(b, { fantasmas: ajusteDelBarrido("botarFantasmas") });
     const leido = lineasDelBarrido(r, ultimo.current?.entregadas);
     anotar(b, leido.entregadas);
-    alSobrar(leido.sobran);
+    // Primero se suma y después se sacan las que sobran: `alSumar` escribe la lista entera con lo
+    // que había al empezar, y si iba después devolvía la OF mal leída que se acababa de sacar
+    // (revisión 2026-12-01).
     if (leido.lineas.length > 0) alSumar(leido.lineas, leido.total, leido.porConfirmar, leido.orden);
     else if (Object.keys(leido.entregadas).length === 0) alVacio();
+    alSobrar(leido.sobran);
+    alDudar(leido.dudan);
   }
 
   const barrer = useBarridoNomina(agregar, {

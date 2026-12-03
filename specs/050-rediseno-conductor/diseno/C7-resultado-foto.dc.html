@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Resultado del escaneo</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./ares.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div class="app pantalla">
+  <div class="ventana">
+    <header class="ventana-cabecera">
+      <h1 class="ventana-titulo">Escanear etiqueta</h1>
+      <span class="chip chip-marca">12 de 24</span>
+      <button class="btn-ico" type="button" aria-label="Cerrar"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"></path></svg></button>
+    </header>
+    <div class="ventana-cuerpo" style="gap: 10px">
+      <div style="border-radius: 16px; background: #c4491a; color: #fff; padding: 16px 20px">
+        <div style="font: 500 14px Manrope, sans-serif; opacity: .8">PARADA</div>
+        <div><b style="font: 700 60px/1 Manrope, sans-serif">7</b><span style="font: 500 24px Manrope, sans-serif"> de 24</span></div>
+        <div style="font: 700 24px Manrope, sans-serif; margin-top: 6px">Caja mediana café</div>
+        <div class="mono" style="font-size: 14px; opacity: .9">OF 300 000 101</div>
+      </div>
+      <div class="caja-aviso" style="font-weight: 600">Bultos: 1 de 2 · falta 1</div>
+      <div class="caja-peligro" style="font: 700 16px Manrope, sans-serif">POR PAGAR $12.500</div>
+      <div class="tarjeta" style="display: flex; flex-direction: column; gap: 4px">
+        <span style="font: 600 15px Manrope, sans-serif">Nombre Ejemplo</span>
+        <span class="mono" style="font-size: 14px">+56 9 1234 5678</span>
+        <span class="texto-1 apagado">Pasaje Inventado 1234</span>
+      </div>
+      <button class="btn btn-principal" type="button"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3Z"></path><circle cx="12" cy="13" r="3"></circle></svg>Foto de la etiqueta</button>
+      <button type="button" style="height: 44px; border-radius: 999px; border: 1.5px dashed #d9cfc6; background: transparent; color: #c4491a; font: 600 14px Manrope, sans-serif; display: flex; align-items: center; justify-content: center; gap: 6px"><svg class="i i-s" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="2" width="8" height="4" rx="1"></rect><path d="M16 4h2a2 2 0 0 1 2 2v4M21 14H11M15 10l-4 4 4 4M8 4H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"></path></svg>Completar con el texto de la etiqueta</button>
+      <button type="button" style="height: 44px; border-radius: 999px; border: 1.5px dashed #d9cfc6; background: transparent; color: #c4491a; font: 600 14px Manrope, sans-serif">Describir paquete (tres toques)</button>
+    </div>
+    <footer class="ventana-pie">
+      <button class="btn btn-principal" type="button"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M7 12h10"></path></svg>Escanear siguiente paquete</button>
+    </footer>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

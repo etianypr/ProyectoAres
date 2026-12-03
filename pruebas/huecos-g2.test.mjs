@@ -190,25 +190,6 @@ test("−1 bulto: un escaneo que subió el total se puede quitar; uno normal no"
   assert.deepEqual([deshecha.pedido.bultosEscaneados, deshecha.pedido.bultos], [[1, 2], 2]);
 });
 
-// ------------------------------------------------- volver a cargar
-test("«Volver a cargar» borra la salida mientras no haya ninguna parada cerrada", async () => {
-  const [a] = await guiaDeDos();
-  await almacen.marcarInicioReparto(HOY);
-  assert.ok((await almacen.leerRuta(HOY)).inicioReparto);
-  assert.equal(await almacen.volverACargar(HOY), true);
-  const ruta = await almacen.leerRuta(HOY);
-  assert.equal(ruta.inicioReparto, null);
-  assert.equal(ruta.orden.length, 2, "la ruta queda igual");
-  assert.equal(await almacen.volverACargar(HOY), false, "sin salida no hay nada que volver");
-
-  await almacen.marcarInicioReparto(HOY);
-  const [pedido] = (await almacen.leerPedidos(HOY)).filter((p) => p.id === a.id);
-  await idb.escribir([idb.STORES.pedidos], ({ guardar }) => guardar(idb.STORES.pedidos, { ...pedido, resultado: "entregado" }));
-  assert.equal(await almacen.volverACargar(HOY), false, "con una parada cerrada ya se está repartiendo");
-  assert.ok((await almacen.leerRuta(HOY)).inicioReparto);
-  assert.equal((await almacen.leerCola()).length, 0, "no toca la cola");
-});
-
 // ------------------------------------------------- cancelar con la red propia (spec 031)
 test("Con la red propia: sin cancelar, la misma propuesta y sin ORS; la búsqueda con rumbo se corta al cancelar", async () => {
   const { readFileSync } = await import("node:fs");

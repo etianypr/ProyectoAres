@@ -2,8 +2,8 @@
 // pantalla y, por cada cuadro, los códigos y los renglones de texto que lee ML
 // Kit en el teléfono. Usa el plugin propio `EscanerVivo`
 // (android/…/EscanerVivoPlugin.java). Ni los cuadros ni su texto salen del
-// teléfono. Fuera de la APK, o con una APK anterior a la 1.6.0, no está: quien lo
-// usa sigue con el escaneo de siempre.
+// teléfono. Fuera de la APK, o con una APK anterior a la 1.6.0, no está: la cámara
+// no abre y se ingresa la OF a mano.
 import { Capacitor, registerPlugin, type PluginListenerHandle } from "@capacitor/core";
 import { esApp } from "./entorno";
 
@@ -25,6 +25,11 @@ type RenglonVivo = {
 /** Lo que dio un cuadro de la cámara. */
 export type CuadroVivo = {
   codigos: string[];
+  /** Desde la APK 1.17.0: cada código con su caja, en píxeles del cuadro derecho (antes no viene). */
+  cajasCodigos?: { valor: string; x: number; y: number; ancho: number; alto: number }[];
+  /** Desde la APK 1.17.0: el giro extra con que se leyó el texto (girarTextoVivo). Con giro, las
+   *  cajas del texto y las de los códigos no están en el mismo dibujo. */
+  giroTexto?: number;
   renglones: RenglonVivo[];
   /** Tamaño del cuadro derecho. */
   ancho: number;
@@ -128,33 +133,9 @@ export function escanerVivoDisponible(): boolean {
   return esApp() && Capacitor.isPluginAvailable("EscanerVivo");
 }
 
-// Los dos escáneres tienen su riesgo en el teléfono del conductor (V2430, 4 GB):
-//   · En vivo: cada redibujo de ARES espera a la GPU 1 a 5 s y un toque durante
-//     una traba de más de 8 s cierra la app (ANR, ensayo 2026-11-09).
-//   · El de Google: mientras está abierto, Android cierra ARES por memoria en 5
-//     de 7 intentos (`am_kill … low memory`, 2026-11-10); el código leído se
-//     pierde y ARES se recarga.
-// Queda en vivo, como lo dejó el dueño, y el de Google se elige en Diagnóstico
-// si la cámara en vivo se traba ese día (auditoría del día real, 2026-11-10).
-const CLAVE_CLASICO = "ares.escaner-clasico";
-
-/** ¿El conductor eligió el escáner de Google en Diagnóstico? Por defecto, no. */
-export function escanerClasicoElegido(): boolean {
-  try {
-    return globalThis.localStorage?.getItem(CLAVE_CLASICO) === "si";
-  } catch {
-    return false;
-  }
-}
-
-export function elegirEscanerClasico(elegido: boolean): void {
-  try {
-    if (elegido) globalThis.localStorage?.setItem(CLAVE_CLASICO, "si");
-    else globalThis.localStorage?.removeItem(CLAVE_CLASICO);
-  } catch {
-    // Sin localStorage queda la cámara en vivo.
-  }
-}
+// Es el único escáner de etiquetas: el de Google (que además hacía que Android cerrara
+// ARES por memoria en 5 de 7 intentos, 2026-11-10) salió por completo (dueño, 2026-12-02).
+// Sin cámara, la OF se ingresa a mano en la misma pantalla (escaner-vivo.tsx).
 
 const CLAVE_EXPOSICION = "ares.barrido-exposicion";
 const EXPOSICIONES: ExposicionViva[] = ["auto", "corta", "cortaOscura"];
@@ -224,11 +205,6 @@ export function elegirCamaraDelTelefono(elegida: boolean): void {
  *  visor se sabe recién al prenderla (`CamaraViva.visor`). */
 export function usarVisorVivo(): boolean {
   return escanerVivoDisponible() && !camaraDelTelefonoElegida();
-}
-
-/** ¿«Cargar el auto» y «Escanear la etiqueta» abren la cámara en vivo? */
-export function usarEscanerVivo(): boolean {
-  return escanerVivoDisponible() && !escanerClasicoElegido();
 }
 
 /** Prende la cámara y llama a `alCuadro` con cada cuadro leído. Devuelve qué

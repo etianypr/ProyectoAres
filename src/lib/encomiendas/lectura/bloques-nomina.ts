@@ -2,6 +2,7 @@
 // dígito por dígito (spec 029; piezas, ruido y malas lecturas, 034). Puro. Aparte de
 // barrido-nomina.ts, que lo usa, para no pasar de 400 líneas (A7).
 
+import { otraCasa, otraCasaEnLaMismaCalle } from "./casa-nomina"; // dos casas de una calle: ver ahí
 import { elegirTexto, distancia, parecidos } from "./etiqueta/votos";
 import { VOTOS_POR_PAGAR } from "./lista-flete";
 import { DIGITOS_DEL_PREFIJO, sinOchos } from "./rango-nomina";
@@ -96,7 +97,7 @@ function delMismoBloque(semilla: Lectura, cuadros: Set<number>, lectura: Lectura
   if (!aLoMas(semilla.of, lectura.of, DIGITOS_DE_ERROR)) return false;
   // Salieron en un mismo cuadro: son dos bloques de la hoja.
   for (const c of lectura.cuadros) if (cuadros.has(c)) return false;
-  return !semilla.destino || !lectura.destino || parecidos(semilla.destino, lectura.destino);
+  return !semilla.destino || !lectura.destino || (parecidos(semilla.destino, lectura.destino) && !otraCasaEnLaMismaCalle(semilla, lectura));
 }
 
 /** Las lecturas juntadas por encargo. `ambiguas`: OF sueltas que calzaban con dos encargos
@@ -320,7 +321,16 @@ export function revisarParecidas(bloques: Bloque[], decididos: Decidido[]): { ma
       }
       if (!o.firme) return;
       if (!aLoMas(o.of, d.of, tolerancia) && !aLoMas(sinOchos(o.of), sinOchos(d.of), tolerancia)) return;
-      if (juntas(i, k) || !aLaVista(i, k)) return;
+      if (!aLaVista(i, k)) return;
+      // Dos números en un mismo cuadro son dos encargos, salvo uno visto en un tercio o menos de los
+      // cuadros del otro y con su misma dirección firme: queda por confirmar, sin botarlo (podría ser
+      // otro encargo a la misma casa; vecinos de una calle, revisión 2026-12-02).
+      if (juntas(i, k)) {
+        if (d.firme && 3 * d.cuadros <= o.cuadros && d.destinoFirme && o.destinoFirme && d.destino != null && d.destino === o.destino) {
+          rivales.set(i, [...(rivales.get(i) ?? []), k]);
+        }
+        return;
+      }
       if (d.destinoFirme && o.destinoFirme && d.destino && o.destino && (!parecidos(d.destino, o.destino, DIRECCION_MOVIDA) || otraCasa(d.destino, o.destino))) {
         const suya = d.destino;
         const deUnaVecina = decididos.some((m, j) => j !== i && j !== k && m.destino && juntas(j, k) && parecidos(suya, m.destino));
@@ -337,17 +347,6 @@ export function revisarParecidas(bloques: Bloque[], decididos: Decidido[]): { ma
   for (const [i, ks] of rivales) if (!malas.has(i) && ks.some((k) => !malas.has(k))) dobles.add(i);
   for (const i of malas.keys()) dobles.delete(i);
   return { malas, dobles };
-}
-
-/** La misma calle con otro número de casa (spec 039): en una nómina de una misma zona dos encargos
- *  seguidos suelen ser de la misma calle («AV SANTA MARIA 1239» y «… 2278» se parecen en un 75 %),
- *  y con las dos direcciones firmes eso son dos casas. Una dirección mal leída por un cuadro movido
- *  («Z1 OE HAY0 I2») cambia también las letras: esa no es otra casa. */
-function otraCasa(a: string, b: string): boolean {
-  const calle = (t: string) => t.replace(/\d+/g, " ").replace(/[^A-ZÑ ]/gi, "").replace(/\s+/g, " ").trim().toUpperCase();
-  const numeros = (t: string) => t.match(/\d+/g)?.join(" ") ?? null;
-  const [x, y] = [numeros(a), numeros(b)];
-  return x != null && y != null && x !== y && calle(a) !== "" && calle(a) === calle(b);
 }
 
 /** `leida` es `firme` salvo «0» donde `firme` tiene «8» (spec 039: el error del lector). */

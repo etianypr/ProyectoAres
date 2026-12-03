@@ -20,9 +20,10 @@ import { inputClass } from "@/components/ui/input";
 import { CajaCampo, entradaCampo } from "@/components/ui/campo";
 import { MapaPunto, MapaPuntoVacio } from "./mapa-punto";
 import { ListaSugerencias } from "./lista-sugerencias";
-import { aplicarPuertas, combinarSugerencias, completarNumeroEnCalles, sugerirDirecciones, sugerirEnOsm, type PuertasEnCalles, type SugerenciaDireccion } from "@/lib/geo/geocoding";
+import type { SugerenciaDireccion } from "@/lib/geo/geocoding";
 import type { Coordenada } from "@/lib/geo/coordenada";
-import { MIN_CARACTERES, MS_CIERRE_TRAS_BLUR, MS_ESPERA_NUMERO, MS_ESPERA_OSM, MS_ESPERA_TECLEO } from "./esperas";
+import { MIN_CARACTERES, MS_CIERRE_TRAS_BLUR } from "./esperas";
+import { useSugerencias } from "./use-sugerencias";
 
 export function DireccionInput({
   value,
@@ -56,6 +57,7 @@ export function DireccionInput({
    *  en el panel de la empresa el campo vive en una rejilla de dos columnas, y en
    *  el punto de partida de la ruta, dentro de la cabecera de la hoja. */
   reservarMapa = false,
+  sinCaja = false,
   id,
   name,
   placeholder = "Calle y número",
@@ -72,6 +74,9 @@ export function DireccionInput({
   onConfirmarManual?: (texto: string) => void;
   punto?: Coordenada | null;
   reservarMapa?: boolean;
+  /** Sin caja ni etiqueta propias: el campo va dentro de una fila de formulario que ya las
+   *  pone (app del conductor, spec 050). El panel no lo usa. */
+  sinCaja?: boolean;
   id?: string;
   /** Para formularios que se envían con FormData (ver empresa-form). */
   name?: string;
@@ -85,29 +90,7 @@ export function DireccionInput({
   // La etiqueta de la caja y la lista de sugerencias se cuelgan de este id.
   const propio = useId();
   const idCampo = id ?? propio;
-  const [sugerencias, setSugerencias] = useState<SugerenciaDireccion[]>([]);
-  // Las de OpenStreetMap llegan medio segundo después que las de Google, así que
-  // se guardan junto AL TEXTO que las pidió: mientras el conductor sigue
-  // escribiendo, las de la palabra anterior no se muestran debajo de las nuevas.
-  const [extras, setExtras] = useState<{ para: string; items: SugerenciaDireccion[] }>({
-    para: "",
-    items: [],
-  });
-  // Lo que salió de buscar el número escrito en las calles que se llaman como lo
-  // escrito ("Linderos 3536" → "Avenida Linderos Poniente 3536"). Guardado con
-  // SU texto, igual que las de OSM: llega el último de los tres y no puede
-  // aparecer debajo de una dirección que ya no es la que se está escribiendo.
-  const [puertas, setPuertas] = useState<{ para: string; res: PuertasEnCalles }>({
-    para: "",
-    res: { puertas: [], sinEseNumero: [] },
-  });
-  const [buscando, setBuscando] = useState(false);
-  // Texto de la última consulta que YA respondió. Sin esto, "no encontramos esa
-  // dirección" aparecía en el medio segundo entre la tecla y la consulta, cuando
-  // todavía no se había buscado nada.
-  const [consultado, setConsultado] = useState<string | null>(null);
   const [abierta, setAbierta] = useState(false);
-  const [resaltada, setResaltada] = useState(-1);
   // La última sugerencia elegida en ESTA pantalla: mientras el campo diga
   // exactamente su texto, no hay nada que sugerir (ya eligió) y no se gasta una
   // consulta. Se guarda con su punto —no solo el texto— porque es lo que dibuja
@@ -126,96 +109,9 @@ export function DireccionInput({
   const consulta = value.trim();
   const buscable = consulta.length >= MIN_CARACTERES && consulta !== textoElegido;
 
-  // Nada que buscar (campo cerrado, texto corto, o ya eligió una): la lista
-  // guardada no se borra, simplemente no se muestra. Eso deja lo que se ve
-  // derivado del estado en vez de andar limpiándolo desde los efectos.
-  const deOsm = extras.para === consulta ? extras.items : [];
-  const base = combinarSugerencias(sugerencias, deOsm);
-  const dePuertas = puertas.para === consulta ? puertas.res : null;
-  // Las puertas encontradas van arriba y, si alguna apareció, las calles que no
-  // tienen ese número salen de la lista (ver aplicarPuertas).
-  const lista = abierta && buscable ? (dePuertas ? aplicarPuertas(base, dePuertas) : base) : [];
-
-  useEffect(() => {
-    if (!abierta || !buscable) return;
-
-    const control = new AbortController();
-    const espera = setTimeout(() => {
-      setBuscando(true);
-      void sugerirDirecciones(consulta, control.signal).then((res) => {
-        // La consulta quedó vieja: el conductor siguió escribiendo y ya hay otra en
-        // camino. Pisar la lista con esta respuesta la haría parpadear.
-        if (control.signal.aborted) return;
-        setSugerencias(res);
-        setConsultado(consulta);
-        setResaltada(-1);
-        setBuscando(false);
-      });
-    }, MS_ESPERA_TECLEO);
-
-    return () => {
-      clearTimeout(espera);
-      control.abort();
-    };
-  }, [consulta, buscable, abierta]);
-
-  // OpenStreetMap, aparte y después: lo que traiga se agrega debajo de lo de
-  // Google. Va en su propio efecto para que la lista principal aparezca a los
-  // 300 ms sin esperar al proveedor más lento.
-  useEffect(() => {
-    if (!abierta || !buscable) return;
-
-    const control = new AbortController();
-    const espera = setTimeout(() => {
-      void sugerirEnOsm(consulta, control.signal).then((res) => {
-        if (control.signal.aborted) return;
-        setExtras({ para: consulta, items: res });
-      });
-    }, MS_ESPERA_OSM);
-
-    return () => {
-      clearTimeout(espera);
-      control.abort();
-    };
-  }, [consulta, buscable, abierta]);
-
-  // Tercera etapa: el número que quedó colgando de un nombre de calle a medias.
-  // Escribir "Linderos 3536" devuelve la CALLE sin número —la calle se llama
-  // "Avenida Linderos Poniente"— y el 3536 se pierde; esto lo va a buscar ahí.
-  //
-  // Depende de lo que trajeron las otras dos y por eso va después de las dos: el
-  // nombre oficial de la calle lo suele tener OpenStreetMap y el número de casa
-  // solo lo tiene Google (ver la cabecera de lib/geo/geocoding), así que no puede
-  // vivir adentro de ninguna de las dos búsquedas.
-  //
-  // La lista se rearma DENTRO del efecto y no se toma la de arriba: la de arriba
-  // es un array nuevo en cada dibujado, y como dependencia haría que esto se
-  // dispare para siempre.
-  useEffect(() => {
-    if (!abierta || !buscable) return;
-    const candidatos = combinarSugerencias(
-      sugerencias,
-      extras.para === consulta ? extras.items : [],
-    );
-    if (candidatos.length === 0) return;
-
-    const control = new AbortController();
-    const espera = setTimeout(() => {
-      void completarNumeroEnCalles(consulta, candidatos, control.signal).then((res) => {
-        if (control.signal.aborted) return;
-        // Sin nada que agregar ni nada que sacar, no se toca el estado: un
-        // setState acá volvería a disparar este mismo efecto.
-        if (res.puertas.length === 0 && res.sinEseNumero.length === 0) return;
-        setPuertas({ para: consulta, res });
-        setResaltada(-1);
-      });
-    }, MS_ESPERA_NUMERO);
-
-    return () => {
-      clearTimeout(espera);
-      control.abort();
-    };
-  }, [consulta, buscable, abierta, sugerencias, extras]);
+  // Nada que buscar (campo cerrado, texto corto, o ya eligió una): la lista guardada no se
+  // borra, simplemente no se muestra (use-sugerencias.ts).
+  const { lista, buscando: buscandoAhora, sinResultados, resaltada, setResaltada } = useSugerencias(consulta, abierta && buscable);
 
   useEffect(() => () => {
     if (cierreRef.current) clearTimeout(cierreRef.current);
@@ -267,11 +163,6 @@ export function DireccionInput({
     }
   }
 
-  // El spinner también se deriva: si la consulta se canceló a mitad de camino
-  // (el conductor eligió una, o salió del campo), "buscando" se queda en true y no
-  // hay respuesta que lo baje.
-  const buscandoAhora = buscando && abierta && buscable;
-  const sinResultados = buscable && !buscandoAhora && consultado === consulta && lista.length === 0;
   const mostrarLista = abierta && (lista.length > 0 || buscandoAhora || sinResultados);
 
   // El punto que se dibuja debajo. Lo que se eligió ACÁ manda sobre lo que trae
@@ -286,7 +177,7 @@ export function DireccionInput({
 
   const icono = buscandoAhora ? (
     <Loader2 className="h-4 w-4 animate-spin text-muted" />
-  ) : confirmada ? (
+  ) : confirmada && !sinCaja ? (
     <Check className="h-4 w-4 text-ok" />
   ) : null;
 
@@ -303,7 +194,7 @@ export function DireccionInput({
       aria-expanded={mostrarLista}
       aria-autocomplete="list"
       aria-controls={`${idCampo}_sugerencias`}
-      className={etiqueta ? entradaCampo : cn(inputClass, icono && "pr-9")}
+      className={etiqueta || sinCaja ? cn(entradaCampo, sinCaja && icono && "pr-7") : cn(inputClass, icono && "pr-9")}
       onChange={(e) => {
         onChange(e.target.value);
         setAbierta(true);
@@ -322,10 +213,15 @@ export function DireccionInput({
   return (
     <div className={cn("relative", className)}>
       <div className="relative">
-        {etiqueta ? (
+        {etiqueta && !sinCaja ? (
           <CajaCampo etiqueta={etiqueta} htmlFor={idCampo} fin={icono}>
             {entrada}
           </CajaCampo>
+        ) : sinCaja ? (
+          <>
+            {entrada}
+            {icono ? <span className="pointer-events-none absolute right-0 top-1/2 -translate-y-1/2">{icono}</span> : null}
+          </>
         ) : (
           <>
             {entrada}
@@ -362,16 +258,9 @@ export function DireccionInput({
         ) : null}
       </div>
 
-      {/* Dónde quedó el punto. Con el mapa dibujado el conductor no tiene que
-          confiar en que el texto es el correcto: lo ve.
-
-          Y cuando no hay punto, el hueco del mismo tamaño si se pidió
-          reservarlo. Los dos renglones de abajo dicen lo que antes se escribía
-          debajo del campo —"así queda ubicada en el mapa", "ubicada en el
-          mapa"—: con la imagen a la vista eso era repetir en palabras lo que ya
-          se veía, y sin ella era un cartel suelto que se leía peor que un hueco
-          con su icono. */}
-      {puntoPreview ? (
+      {/* Dónde quedó el punto, para no confiar en el texto (sin punto, el hueco si se pidió). En una
+          fila de formulario (`sinCaja`) el mapa va en la tarjeta (spec 050, M3): aquí sería otro. */}
+      {puntoPreview && !sinCaja ? (
         <MapaPunto
           lat={puntoPreview.lat}
           lng={puntoPreview.lng}

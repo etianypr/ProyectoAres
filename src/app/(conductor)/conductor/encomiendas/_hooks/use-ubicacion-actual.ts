@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { distanciaMetros, rumboEntre } from "@/lib/geo/coordenada";
 import { aceptarLectura } from "@/lib/geo/lectura-gps";
 import { anotarRumboDeManejo, type RumboManejo } from "@/lib/geo/rumbo-del-auto";
-import { alIrAlFondo, alVolverAPrimerPlano } from "@/lib/nativo/entorno";
+import { alIrAlFondo, alVolverAPrimerPlano, esApp } from "@/lib/nativo/entorno";
 import { fuenteUbicacion, gpsSimulado, useGpsSimulado } from "@/lib/encomiendas/local/gps-simulado";
 import type { Ubicacion } from "../_mapa/ruta-mapa";
 
@@ -38,6 +38,8 @@ function mensajeError(e: GeolocationPositionError): string {
     if (typeof window !== "undefined" && !window.isSecureContext) {
       return "El navegador solo entrega la ubicación en sitios seguros. Abre la app con una dirección https:// (o localhost).";
     }
+    // En la APK no hay navegador al que ir: el permiso es de la app (ensayo 2026-12-03).
+    if (esApp()) return "Permiso de ubicación denegado. Actívalo en Ajustes → Aplicaciones → ARES → Permisos.";
     return "Permiso de ubicación denegado. Actívalo para este sitio en los ajustes del navegador y vuelve a entrar.";
   }
   if (e.code === e.POSITION_UNAVAILABLE) {

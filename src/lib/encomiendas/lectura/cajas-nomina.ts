@@ -88,18 +88,67 @@ export function confianzasDelCuadro(renglones: RenglonCaja[]): Map<string, numbe
   return porOf;
 }
 
+/** Cuánto está torcido el papel en el cuadro (px que baja por px hacia la derecha). Con el papel
+ *  torcido ~6°, el nombre del destinatario (a la derecha de la OF) caía en la fila de «DIRECCION» y
+ *  quedaba dentro del destino, que va a los buscadores (medido con scripts/medir-lectura.mjs,
+ *  2026-12-01: 38 de 600). ML Kit da cajas rectas, sin el ángulo, pero la caja de un renglón torcido
+ *  crece en alto en proporción a su ancho: de ahí sale cuánto. Hacia qué lado, de cuál de los dos
+ *  deja más renglones de columnas distintas a la misma altura. La hoja derecha da 0 y se lee como
+ *  siempre. */
+export function inclinacionDe(renglones: RenglonCaja[]): number {
+  if (renglones.length < 4) return 0;
+  // alto = letra + cuanto · ancho: la pendiente es la mediana entre pares de anchos bien distintos
+  // (Theil–Sen: un título en letra más grande no la tuerce).
+  const pendientes: number[] = [];
+  for (let i = 0; i < renglones.length; i++) {
+    for (let j = i + 1; j < renglones.length; j++) {
+      const da = renglones[j].ancho - renglones[i].ancho;
+      if (Math.abs(da) >= 100) pendientes.push((renglones[j].alto - renglones[i].alto) / da);
+    }
+  }
+  if (pendientes.length < 3) return 0;
+  pendientes.sort((a, b) => a - b);
+  const cuanto = Math.min(0.25, pendientes[Math.floor(pendientes.length / 2)]);
+  if (cuanto < 0.03) return 0;
+  const letras = renglones.map((r) => r.alto - cuanto * r.ancho).sort((a, b) => a - b);
+  const letra = Math.max(8, letras[Math.floor(letras.length / 2)]);
+  const c = renglones.map((r) => ({ x: r.x + r.ancho / 2, y: r.y + r.alto / 2, izq: r.x, der: r.x + r.ancho }));
+  // Hacia qué lado: el que deja más renglones de columnas distintas justo a la misma altura (a un
+  // cuarto del alto de la letra). Con más holgura, las filas a distancia pareja dejaban el nombre a
+  // la altura de la fila siguiente con el signo equivocado y empataban (revisión 2026-12-02).
+  const alineados = (s: number) => {
+    let n = 0;
+    for (let i = 0; i < c.length; i++) {
+      for (let j = i + 1; j < c.length; j++) {
+        const a = c[i];
+        const b = c[j];
+        if (a.izq < b.der && b.izq < a.der) continue;
+        if (Math.abs(a.y - s * a.x - (b.y - s * b.x)) <= letra / 4) n++;
+      }
+    }
+    return n;
+  };
+  const baja = alineados(cuanto);
+  const sube = alineados(-cuanto);
+  // Uno tiene que ganar claro; si no, se lee derecho.
+  return baja >= sube + 2 ? cuanto : sube >= baja + 2 ? -cuanto : 0;
+}
+
 /** Los renglones agrupados por fila de la hoja: de arriba abajo y, en cada fila,
  *  de izquierda a derecha. ML Kit puede entregar una tabla por columnas (todas las
  *  OF y después todos los destinos), y así la OF no queda al lado de su destino.
  *  Cada fila dice qué renglones del cuadro la forman (para marcarlos en la cámara). */
 export function filasDe(renglones: RenglonCaja[]): { texto: string; indices: number[] }[] {
   const filas: { centro: number; alto: number; indices: number[] }[] = [];
-  const orden = renglones.map((r, i) => ({ r, i })).sort((a, b) => a.r.y + a.r.alto / 2 - (b.r.y + b.r.alto / 2));
-  for (const { r, i } of orden) {
-    const centro = r.y + r.alto / 2;
+  // Con el papel torcido, cada renglón se mide derecho: su centro sin lo que baja hacia la derecha,
+  // y su alto sin lo que creció la caja por estar torcido.
+  const s = inclinacionDe(renglones);
+  const derecho = (r: RenglonCaja) => ({ centro: r.y + r.alto / 2 - s * (r.x + r.ancho / 2), alto: Math.max(8, r.alto - Math.abs(s) * r.ancho) });
+  const orden = renglones.map((r, i) => ({ r, i, ...derecho(r) })).sort((a, b) => a.centro - b.centro);
+  for (const { centro, alto, i } of orden) {
     const fila = filas.at(-1);
-    if (fila && Math.abs(centro - fila.centro) <= Math.min(fila.alto, r.alto) / 2) fila.indices.push(i);
-    else filas.push({ centro, alto: r.alto, indices: [i] });
+    if (fila && Math.abs(centro - fila.centro) <= Math.min(fila.alto, alto) / 2) fila.indices.push(i);
+    else filas.push({ centro, alto, indices: [i] });
   }
   return filas.map((f) => {
     const indices = f.indices.sort((a, b) => renglones[a].x - renglones[b].x);

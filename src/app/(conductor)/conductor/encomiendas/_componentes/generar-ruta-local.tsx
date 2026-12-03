@@ -13,7 +13,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useAtrasPropio } from "../_hooks/use-atras-propio";
 import { usePantallaEncendida } from "../_hooks/use-pantalla-encendida";
-import { AlertTriangle, RefreshCw, ChevronDown } from "lucide-react";
+import { AlertTriangle, MapPin, RefreshCw } from "lucide-react";
 import { DireccionInput } from "@/components/direccion/direccion-input";
 import { cn } from "@/lib/comun/utils";
 import { cronometrar, desde } from "@/lib/comun/cronometro";
@@ -21,6 +21,7 @@ import { fuenteUbicacion } from "@/lib/encomiendas/local/gps-simulado";
 import { cargarRed, redApagada } from "@/lib/geo/red/grafo";
 import { BuscandoRuta, esperarDibujo } from "./buscando-ruta";
 import { BOTON_PRINCIPAL } from "./botones";
+import { ICONO_CUADRADO, TARJETA } from "./superficies";
 import {
   calcularRutaLocal,
   type PropuestaRuta,
@@ -29,13 +30,12 @@ import {
 
 type Opcion = "empresa" | "gps" | "direccion";
 
-// El punto de partida es una decisión de vez en cuando, no de todos los días:
-// por eso queda plegado detrás de una línea discreta y lo que se ve siempre es
-// una sola acción clara.
-const OPCIONES: { valor: Opcion; corto: string; largo: string }[] = [
-  { valor: "empresa", corto: "Central", largo: "la central de carga" },
-  { valor: "gps", corto: "Mi ubicación", largo: "mi ubicación" },
-  { valor: "direccion", corto: "Otra", largo: "otra dirección" },
+// El punto de partida va a la vista, en su tarjeta (spec 050, O1 y O6); antes quedaba
+// plegado detrás de «Desde: …».
+const OPCIONES: { valor: Opcion; corto: string }[] = [
+  { valor: "empresa", corto: "Central" },
+  { valor: "gps", corto: "Mi ubicación" },
+  { valor: "direccion", corto: "Otra" },
 ];
 
 /** El interruptor no avisa cambios: se lee al dibujar (Diagnóstico es otra pantalla). */
@@ -47,6 +47,7 @@ export function GenerarRutaLocal({
   regenerar = false,
   conProblema = 0,
   sinDesde = false,
+  entre,
   onResolver,
   onPropuesta,
 }: {
@@ -62,6 +63,8 @@ export function GenerarRutaLocal({
    *  central (sin central, desde el GPS). Para partir de otro lado se cierra la guía
    *  y se usa el «Armar la ruta» de la pantalla principal (dueño, 2026-11-14). */
   sinDesde?: boolean;
+  /** Lo que va entre el punto de partida y el botón («Agregar guía» y «Agregar pedido», O1). */
+  entre?: React.ReactNode;
   /** «Resolver primero» en esa confirmación: abre el primer pedido con ⚠. */
   onResolver?: () => void;
   onPropuesta: (propuesta: PropuestaRuta) => void;
@@ -70,7 +73,6 @@ export function GenerarRutaLocal({
   // Starken, donde se cargan los paquetes (el dueño, terreno 2026-10-28). Sin
   // dirección de la empresa configurada, desde donde está parado el conductor.
   const [opcion, setOpcion] = useState<Opcion>(direccionEmpresa ? "empresa" : "gps");
-  const [mostrarOpciones, setMostrarOpciones] = useState(false);
   const [direccion, setDireccion] = useState("");
   // Coordenadas de la dirección elegida de la lista de sugerencias: con esto la
   // partida no hay que volver a ubicarla ni puede salir mal escrita.
@@ -190,7 +192,6 @@ export function GenerarRutaLocal({
   }
 
   const ocupado = armando || obteniendoUbicacion;
-  const elegida = OPCIONES.find((o) => o.valor === opcion)!;
 
   // Con ⚠ sin resolver: en el mismo lugar del botón, donde está el dedo (y sin una
   // ventana encima que el «atrás» de Android no sabría cerrar).
@@ -219,10 +220,53 @@ export function GenerarRutaLocal({
   }
 
   return (
-    <div className="space-y-2">
+    <div className="flex flex-col gap-3">
       {armando ? <BuscandoRuta onCancelar={cancelar} /> : null}
+      {sinDesde ? null : (
+        <div className={TARJETA}>
+          <p className="mb-3 flex items-center gap-2.5 text-[15px] font-bold">
+            <span className={ICONO_CUADRADO}>
+              <MapPin className="h-4 w-4" />
+            </span>
+            Punto de partida
+          </p>
+          {/* Control segmentado en vez de una lista de radios: los toques son más grandes y
+              se lee de un vistazo cuál está elegido. */}
+          <div role="radiogroup" aria-label="Punto de partida" className="grid grid-cols-3 gap-1 rounded-full bg-surface p-1">
+            {OPCIONES.map((o) => (
+              <button
+                key={o.valor}
+                type="button"
+                role="radio"
+                aria-checked={opcion === o.valor}
+                onClick={() => setOpcion(o.valor)}
+                className={cn(
+                  "h-9 min-w-0 rounded-full px-1 text-[13px] transition-colors",
+                  opcion === o.valor
+                    ? "bg-card font-semibold text-foreground shadow-[0_1px_3px_rgb(var(--shadow-ink)/0.14)]"
+                    : "font-medium text-muted",
+                )}
+              >
+                {o.corto}
+              </button>
+            ))}
+          </div>
+          {opcion === "direccion" ? (
+            <div className="animate-expand mt-3">
+              <DireccionInput
+                etiqueta="Dirección de partida"
+                value={direccion}
+                onChange={setDireccion}
+                onSeleccionar={(s) => setCoordPartida({ texto: s.direccion, lat: s.lat, lng: s.lng })}
+                confirmada={coordPartida?.texto === direccion.trim()}
+              />
+            </div>
+          ) : null}
+        </div>
+      )}
+      {entre}
       <button type="button" onClick={onClick} disabled={ocupado} className={BOTON_PRINCIPAL}>
-        <RefreshCw className={cn("h-4 w-4", ocupado && "animate-spin")} />
+        <RefreshCw className={cn("h-5 w-5", ocupado && "animate-spin")} />
         {obteniendoUbicacion
           ? "Obteniendo ubicación…"
           : armando
@@ -233,55 +277,8 @@ export function GenerarRutaLocal({
       </button>
       {/* El interruptor de Diagnóstico, a la vista donde gasta (spec 033, interruptores). */}
       {conOrs ? (
-        <p className="text-center text-xs font-medium text-warn">Usar OpenRouteService (consume cuota)</p>
+        <p className="-mt-1 text-center text-xs font-medium text-warn">Usar OpenRouteService (consume cuota)</p>
       ) : null}
-
-      {sinDesde ? null : (
-        <button
-          onClick={() => setMostrarOpciones((v) => !v)}
-          className="flex w-full items-center justify-center gap-1 py-0.5 text-xs text-muted transition-colors hover:text-foreground"
-        >
-          Desde: {elegida.largo}
-          <ChevronDown
-            className={cn("h-3.5 w-3.5 transition-transform", mostrarOpciones && "rotate-180")}
-          />
-        </button>
-      )}
-
-      {mostrarOpciones && !sinDesde ? (
-        <div className="animate-expand space-y-2">
-          {/* Control segmentado en vez de una lista de radios: los toques son
-              más grandes y se lee de un vistazo cuál está elegido. */}
-          <div className="flex gap-1 rounded-full bg-surface p-1">
-            {OPCIONES.map((o) => (
-              <button
-                key={o.valor}
-                onClick={() => setOpcion(o.valor)}
-                className={cn(
-                  "flex-1 rounded-full px-2 py-1.5 text-xs font-medium transition-colors",
-                  opcion === o.valor
-                    ? "bg-card font-semibold text-foreground shadow-[0_1px_2px_rgb(var(--shadow-ink)/0.12)]"
-                    : "text-muted",
-                )}
-              >
-                {o.corto}
-              </button>
-            ))}
-          </div>
-          {opcion === "direccion" ? (
-            <DireccionInput
-              etiqueta="Dirección de partida"
-              value={direccion}
-              onChange={setDireccion}
-              onSeleccionar={(s) =>
-                setCoordPartida({ texto: s.direccion, lat: s.lat, lng: s.lng })
-              }
-              confirmada={coordPartida?.texto === direccion.trim()}
-            />
-          ) : null}
-        </div>
-      ) : null}
-
       {error ? (
         <p className="rounded-xl bg-danger-bg px-3 py-2 text-xs text-danger">{error}</p>
       ) : null}

@@ -286,7 +286,8 @@ export function aplicarLecturaEtiqueta(fecha: string, lectura: LecturaParaAplica
       ...sinEtiqueta,
       of: ofAntes != null ? lectura.of : pedido.of,
       nombre: (lectura.ofConfirmada && lectura.destinatario) || pedido.nombre || lectura.destinatario || "",
-      telefono: (lectura.ofConfirmada && lectura.telefono) || pedido.telefono || lectura.telefono || "",
+      // El escrito a mano no lo pisa ninguna lectura, ni con la OF confirmada (dueño, 2026-12-01).
+      telefono: pedido.telefonoAMano ? pedido.telefono : (lectura.ofConfirmada && lectura.telefono) || pedido.telefono || lectura.telefono || "",
       bultos: escaneados.length > (conocidos ?? 1) ? escaneados.length : conocidos,
       bultosEscaneados: escaneados,
       porPagar,

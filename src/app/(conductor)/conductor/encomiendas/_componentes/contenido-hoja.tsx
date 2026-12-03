@@ -4,20 +4,19 @@
 // pantalla.tsx, spec 002 T037). Desde la spec 027 va solo lo del paso del día
 // que toca, con los ⚠ primero: la cabecera ya dice el paso y su botón.
 
-import { AlertTriangle, ScanLine } from "lucide-react";
-import { volverACargar, type Pedido } from "@/lib/encomiendas/local/almacen";
-import { resultadoCerrado } from "@/lib/encomiendas/estados";
+import { AlertTriangle, Package } from "lucide-react";
+import type { Pedido } from "@/lib/encomiendas/local/almacen";
 import type { ResultadoVisita } from "@/lib/encomiendas/estados";
 import type { PropuestaRuta } from "@/lib/encomiendas/local/generar-ruta";
 import { problemasDelPedido } from "@/lib/encomiendas/problemas";
-import type { DiaEnCurso } from "../_hooks/use-dia-trabajo";
+import type { DiaEnCurso, Parada } from "../_hooks/use-dia-trabajo";
 import type { Paso } from "../_hooks/paso-del-dia";
-import type { FaltaEscanear } from "../_hooks/use-carga-auto";
+import { useEvento } from "../_hooks/use-evento";
 import { AdvertenciasRuta } from "./advertencias-ruta";
 import { AyerHoja } from "./ayer-hoja";
 import { BorrarPedidos } from "./borrar-pedidos";
+import { CampoBuscar } from "./campo-buscar";
 import { EnlacesHoja } from "./enlaces-hoja";
-import { FaltanEscanear } from "./faltan-escanear";
 import { GenerarRutaLocal } from "./generar-ruta-local";
 import { ListaNoEntregados } from "./lista-no-entregados";
 import { PedidosFueraDeRuta } from "./pedidos-fuera";
@@ -41,13 +40,14 @@ export function ContenidoHoja({
   entregadas,
   noEntregadas,
   porcentaje,
-  faltan,
   onEliminar,
   onEditar,
+  onLlamar,
   onCambiar,
   onSumar,
   onCargarGuia,
   onAgregar,
+  onBuscar,
   onPropuesta,
   onResolver,
 }: {
@@ -58,7 +58,7 @@ export function ContenidoHoja({
   lecturaIA: boolean;
   guardando: boolean;
   metaBono: number | null;
-  ayer: { entregadas: number; noEntregadas: number } | null;
+  ayer: { entregadas: number; noEntregadas: number; deHoy?: boolean } | null;
   /** Pedidos pendientes fuera de la ruta, y cuántos de ellos sin punto. */
   sinRutear: Pedido[];
   sinUbicar: number;
@@ -66,21 +66,25 @@ export function ContenidoHoja({
   entregadas: number;
   noEntregadas: number;
   porcentaje: number;
-  /** Paquetes de la guía sin escanear (use-carga-auto.ts). */
-  faltan: FaltaEscanear[];
   onEliminar: (pedidoId: string) => void;
   onEditar: (pedido: Pedido) => void;
+  /** Llamar desde la fila de la ruta del día (spec 050, P1). */
+  onLlamar?: (parada: Parada) => void;
   /** Pasar una parada cerrada a otro estado (spec 033, G5). */
   onCambiar: (pedidoId: string, nuevo: ResultadoVisita) => void;
   onSumar: () => Promise<void>;
   onCargarGuia: () => void;
   onAgregar: () => void;
+  /** Abre el buscador de OF o dirección (buscar-pedido.tsx). */
+  onBuscar: () => void;
   /** null descarta la propuesta a la vista (después de «Borrar pedidos» traería paradas que ya no están). */
   onPropuesta: (propuesta: PropuestaRuta | null) => void;
   /** Abre de a uno los pedidos pendientes con ⚠. */
   onResolver: () => void;
 }) {
   const { paradas, activa, pedidos } = dia;
+  // Estable: va a la ruta del día, que está memorizada.
+  const buscar = useEvento(onBuscar);
 
   // Con la ruta armada igual, los ⚠ se siguen resolviendo desde acá (spec 027).
   const conProblema = pedidos.filter((p) => p.resultado === "pendiente" && problemasDelPedido(p).length > 0).length;
@@ -156,16 +160,20 @@ export function ContenidoHoja({
       onEliminar={onEliminar}
       onEditar={onEditar}
       onCambiar={onCambiar}
+      onLlamar={onLlamar}
+      onBuscar={soloLista ? undefined : buscar}
       soloLista={soloLista}
     />
   );
 
   if (paso === "guia") {
     return (
-      <>
-        {ayer ? <AyerHoja ayer={ayer} /> : <p className="px-1 text-xs text-muted">Sin pedidos para hoy.</p>}
+      // 16 px desde «Agregar pedido manualmente» hasta las estadísticas, como el diseño (V2G1).
+      <div className="-mt-2 flex flex-col gap-3">
+        {/* Siempre las dos tarjetas (spec 050): sin día anterior, en 0. */}
+        <AyerHoja ayer={ayer ?? { entregadas: 0, noEntregadas: 0 }} />
         {tuDia}
-      </>
+      </div>
     );
   }
 
@@ -222,9 +230,9 @@ export function ContenidoHoja({
     return (
       <>
         {porResolver}
-        <Seccion titulo={`Faltan · ${faltan.length}`}>
-          <FaltanEscanear faltan={faltan} onAbrir={onEditar} />
-        </Seccion>
+        {/* En vez de la lista «Faltan» (dueño, 2026-12-01: «es inútil que me marque los paquetes
+            que están sin escanear»): el contador de la cabecera dice cuántos. */}
+        <CampoBuscar onBuscar={onBuscar} />
         <AdvertenciasRuta advertencias={dia.ruta?.advertencias ?? []} />
         {fuera("Pedidos fuera de la ruta")}
         {enlaces(true)}
@@ -242,58 +250,42 @@ export function ContenidoHoja({
     const noEntregados = [...enRuta, ...pedidos.filter((p) => !ids.has(p.id))].filter(
       (p) => p.resultado !== "entregado" && !tarde.has(p.id),
     );
+    // D1 (spec 050): la lista de no entregados con su título adentro y «Ruta del día · N» como
+    // una fila que se abre, con su ícono y el resumen debajo.
     return (
-      <>
+      <div className="-mt-2">
         {fuera("Pedidos fuera de la ruta")}
-        <Seccion titulo={`No entregados · ${noEntregados.length}`}>
-          <ListaNoEntregados pedidos={noEntregados} />
-        </Seccion>
-        {tuDia}
-        <Seccion titulo={`Ruta del día · ${paradas.length}`}>
+        <div className="flex flex-col gap-2.5 not-first:mt-5">
+          <ListaNoEntregados
+            pedidos={noEntregados}
+            cabecera={<span className="text-[15px] font-bold">No entregados · {noEntregados.length}</span>}
+          />
           <Plegable
+            icono={Package}
+            titulo={`Ruta del día · ${paradas.length}`}
             resumen={`${entregadas} ${entregadas === 1 ? "entregado" : "entregados"} · ${noEntregadas} ${noEntregadas === 1 ? "no entregado" : "no entregados"}`}
           >
             {ruta(true)}
           </Plegable>
-        </Seccion>
-      </>
+        </div>
+        {tuDia}
+      </div>
     );
   }
 
-  // Recorriendo: la parada activa está en la cabecera (spec 020).
+  // Recorriendo: la parada activa está en la cabecera (spec 020). Con -mt-2, como el paso de la
+  // guía: 16 px entre los botones de la parada y la primera sección (P1).
   return (
-    <>
-      {activa?.pedido.notas ? (
-        <div className="mb-4 rounded-2xl bg-warn-bg px-3.5 py-3 text-sm text-warn">{activa.pedido.notas}</div>
-      ) : null}
+    <div className="-mt-2">
       {porResolver}
-      {faltan.length > 0 ? (
-        <Seccion titulo={`Sin escanear · ${faltan.length}`}>
-          <Plegable
-            resumen={faltan.length === 1 ? "1 paquete de la guía sin escanear" : `${faltan.length} paquetes de la guía sin escanear`}
-          >
-            <FaltanEscanear faltan={faltan} onAbrir={onEditar} />
-          </Plegable>
-          {/* Salió a repartir antes de tiempo (spec 033, salir-repartir): mientras
-              no cierre ninguna parada, vuelve la cabecera de la carga. */}
-          {dia.ruta?.inicioReparto && !pedidos.some((p) => resultadoCerrado(p.resultado)) ? (
-            <button
-              type="button"
-              disabled={guardando}
-              onClick={() => void volverACargar(fecha).then(() => dia.recargar())}
-              className="mt-2 flex h-11 w-full items-center justify-center gap-1.5 rounded-full border border-separator bg-card text-sm font-semibold text-brand disabled:opacity-50"
-            >
-              <ScanLine className="h-4 w-4" />
-              Reanudar carga
-            </button>
-          ) : null}
-        </Seccion>
-      ) : null}
+      {/* En vez de «Sin escanear · N» (dueño, 2026-12-01) va «Buscar OF o dirección», dentro de la
+          ruta del día, bajo su barra. «Reanudar carga» salió (dueño, 2026-12-02: «es inútil porque
+          hay un botón de escáner arriba»): el ícono de escanear del carril sigue con la ruta. */}
       {ruta()}
       <AdvertenciasRuta advertencias={dia.ruta?.advertencias ?? []} />
       {fuera("Pedidos fuera de la ruta")}
       {enlaces(true)}
       {tuDia}
-    </>
+    </div>
   );
 }

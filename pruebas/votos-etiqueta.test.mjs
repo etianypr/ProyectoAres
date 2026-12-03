@@ -38,12 +38,25 @@ test("dos cuadros iguales: firmes, y la etiqueta queda leída", () => {
   assert.equal(r.listo, true);
 });
 
+test("el total de bultos visto en un solo cuadro queda por revisar y no frena la lectura", () => {
+  const r = resultadoVotos(cuadros([CODIGO, etiqueta()]));
+  assert.ok(r.lectura.dudosos.includes("bultosTotal"));
+  const dos = resultadoVotos(cuadros([CODIGO, etiqueta()], [CODIGO, etiqueta()]));
+  assert.ok(!dos.lectura.dudosos.includes("bultosTotal"));
+  assert.equal(dos.listo, true);
+});
+
 test("cuadros que se contradicen: gana el que más se repite; empatados, por revisar", () => {
   const empate = resultadoVotos(cuadros([CODIGO, etiqueta()], [CODIGO, etiqueta({ tel: "9 1234 5679" })]));
   assert.ok(empate.lectura.dudosos.includes("telefono"));
   assert.equal(empate.listo, false);
-  const gana = resultadoVotos(
+  // El teléfono pide dos votos de ventaja (dueño, 2026-12-01): 2 contra 1 sigue por revisar.
+  const dosContraUno = resultadoVotos(
     cuadros([CODIGO, etiqueta()], [CODIGO, etiqueta({ tel: "9 1234 5679" })], [CODIGO, etiqueta()]),
+  );
+  assert.ok(dosContraUno.lectura.dudosos.includes("telefono"));
+  const gana = resultadoVotos(
+    cuadros([CODIGO, etiqueta()], [CODIGO, etiqueta({ tel: "9 1234 5679" })], [CODIGO, etiqueta()], [CODIGO, etiqueta()]),
   );
   assert.equal(gana.lectura.telefono, "+56912345678");
   assert.equal(gana.lectura.dudosos.includes("telefono"), false);
