@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Actualización disponible</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./ares.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div class="app pantalla">
+  <div class="capa"><dc-import name="Mapa" escena="reparto" hint-size="390px,844px"></dc-import></div>
+  <div style="position: absolute; top: 0; left: 0"><dc-import name="Carril" escanear="{{ true }}" resumen="{{ true }}" hint-size="390px,120px"></dc-import></div>
+  <div style="position: absolute; left: 0; bottom: 196px"><dc-import name="Controles" cerca="{{ false }}" hint-size="390px,60px"></dc-import></div>
+  <div role="status" style="position: absolute; top: 128px; left: 12px; right: 12px; display: flex; align-items: center; gap: 10px; padding: 8px 8px 8px 8px; border-radius: 18px; background: var(--texto); color: #fff; box-shadow: 0 8px 24px rgba(34,26,21,.3)">
+    <span class="icono-tile" style="width: 32px; height: 32px; border-radius: 8px; background: var(--marca); color: #fff; box-shadow: 0 3px 8px rgba(196,73,26,.28)"><svg class="i i-s" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"></path></svg></span>
+    <span style="flex: 1; font: 700 14px Manrope, sans-serif">Actualización disponible</span>
+    <button type="button" style="height: 36px; padding: 0 14px; border-radius: 999px; border: 0; background: var(--marca); color: #fff; font: 700 14px Manrope, sans-serif; box-shadow: 0 4px 12px rgba(196,73,26,.35)">Descargar</button>
+    <button type="button" aria-label="Cerrar" style="width: 36px; height: 36px; border: 0; background: transparent; color: rgba(255,255,255,.7); display: flex; align-items: center; justify-content: center"><svg class="i i-s" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"></path></svg></button>
+  </div>
+  <section class="hoja hoja-baja" style="display: flex; flex-direction: column; gap: 10px; background: var(--fondo)">
+    <div class="hoja-cabecera"><div class="tirador"></div>
+      <div style="display: flex; gap: 12px; align-items: center; margin-top: 4px">
+        <span class="num-parada">3</span>
+        <div style="flex: 1; min-width: 0"><div style="font: 800 20px/1.15 Manrope, sans-serif">Pasaje Inventado 1234, depto 5</div><div class="texto-2" style="margin-top: 2px">Parada 3 de 24</div></div>
+      </div>
+    </div>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

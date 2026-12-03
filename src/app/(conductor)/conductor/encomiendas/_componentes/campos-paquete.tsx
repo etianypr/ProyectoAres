@@ -84,8 +84,9 @@ function Opciones<K extends string>({
             // Tocar la elegida la suelta: equivocarse no obliga a elegir otra.
             onClick={() => onElegir(activa ? null : k)}
             className={cn(
-              "flex h-9 items-center gap-1.5 rounded-full px-3 text-sm font-medium transition-colors",
-              activa ? "bg-brand text-brand-foreground" : "border border-separator bg-card text-foreground",
+              // Spec 050 (C12): la elegida en contorno de marca sobre su crema, no solo por el color.
+              "flex h-10 items-center gap-1.5 rounded-full px-3.5 text-sm transition-colors",
+              activa ? "border-[1.5px] border-brand bg-brand-soft font-bold text-brand" : "border border-separator bg-card font-medium text-foreground",
             )}
           >
             {muestra ? (
@@ -144,9 +145,9 @@ export function CamposPaquete({
   }
 
   return (
-    <div className="grid gap-2.5 rounded-2xl border border-separator p-3">
+    <div className="grid gap-2">
       <div className="flex items-baseline justify-between gap-2">
-        <p className="text-sm font-medium">Descripción del paquete</p>
+        <p className="text-xs font-semibold text-muted">Descripción del paquete</p>
         {vista ? <p className="truncate text-xs font-medium text-brand">{vista}</p> : null}
       </div>
 

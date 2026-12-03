@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Cambiar una parada cerrada</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./ares.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&amp;family=IBM+Plex+Mono:wght@500;600&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div class="app pantalla">
+  <div class="capa"><dc-import name="Mapa" escena="reparto" hint-size="390px,844px"></dc-import></div>
+  <div style="position: absolute; top: 0px; left: 0"><dc-import name="Carril" escanear="{{ true }}" resumen="{{ true }}" hint-size="390px,120px"></dc-import></div>
+  <section class="hoja hoja-alta" style="display: flex; flex-direction: column; gap: 10px; background: var(--fondo)">
+    <div style="margin: 0 -16px; padding: 0 16px 14px; background: var(--tarjeta); border-radius: 26px 26px 0 0; box-shadow: 0 1px 0 var(--divisor)">
+      <div class="tirador"></div>
+      <div style="display: flex; gap: 12px; align-items: center; margin-top: 4px">
+        <span class="num-parada">2</span>
+        <div style="flex: 1; min-width: 0; font: 800 20px/1.15 Manrope, sans-serif">GPG2+5H ARICA</div>
+        <button type="button" class="chip chip-marca" style="border: 0; height: 36px; padding: 0 14px; font-size: 14px; flex: none"><svg class="i i-s" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11 22 2l-9 19-2-8Z"></path></svg>Navegar</button>
+      </div>
+    </div>
+    <div class="tarjeta" style="display: flex; gap: 8px; padding: 8px">
+      <div style="flex: 1; height: 76px; border-radius: 12px; background: var(--fondo); display: flex; align-items: center; justify-content: center; color: var(--apagado)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 16V8a2 2 0 0 0-1-1.7l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.7l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16ZM3.3 7 12 12l8.7-5M12 22V12"></path></svg></div>
+      <div style="display: flex; flex-direction: column; gap: 4px">
+        <div class="ficha" style="background: var(--fondo); align-items: center"><span class="apagado">OF</span><span class="mono" style="font-size: 12px; color: var(--texto)">300 000 201</span></div>
+        <div class="ficha" style="border: 1.5px dashed var(--borde-fuerte); color: var(--apagado); align-items: center"><span>PAGO</span><span style="font-size: 12px; font-weight: 700">Sin leer</span></div>
+      </div>
+    </div>
+    <div style="display: grid; grid-template-columns: 1fr 56px 1fr; gap: 10px; align-items: center">
+      <button class="btn btn-ok" type="button" aria-label="Pedido entregado" style="height: 56px"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" style="width: 30px; height: 30px; stroke-width: 2.2"><path d="m16 16 2 2 4-4M21 10V8a2 2 0 0 0-1-1.7l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.7l7 4a2 2 0 0 0 2 0l2-1.1M3.3 7 12 12l8.7-5M12 22V12"></path></svg></button>
+      <button type="button" aria-label="Escanear etiqueta" style="width: 56px; height: 56px; border-radius: 999px; border: 2px solid var(--separador); background: var(--tarjeta); color: var(--apagado); display: flex; align-items: center; justify-content: center"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" style="width: 28px; height: 28px"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M7 12h10"></path></svg></button>
+      <button class="btn btn-peligro" type="button" aria-label="No se entrega" style="height: 56px"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" style="width: 30px; height: 30px; stroke-width: 2.4"><path d="M18 6 6 18M6 6l12 12"></path></svg></button>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 8px; margin-top: 2px">
+      <h2 class="seccion" style="margin: 4px 4px 0">Sin escanear · 7</h2>
+      <button type="button" class="lista" style="width: 100%; display: flex; align-items: center; justify-content: space-between; padding: 0 14px; height: 48px; border: 0; font: 500 15px Manrope, sans-serif; color: var(--texto)">7 paquetes de la guía sin escanear<svg class="i i-s" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></button>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 8px; margin-top: 2px; flex: 1; min-height: 0; overflow: hidden">
+      <h2 class="seccion" style="margin: 4px 4px 0">Ruta del día</h2>
+      <div style="display: flex; align-items: center; gap: 10px">
+        <div style="flex: 1; height: 8px; border-radius: 999px; background: var(--divisor); overflow: hidden"><div style="width: 11%; height: 8px; border-radius: 999px; background: var(--ok)"></div></div>
+        <span style="font: 600 13px Manrope, sans-serif; color: var(--texto)">1 de 9</span>
+      </div>
+      <div class="lista" style="position: relative">
+        <div class="fila" style="gap: 12px; background: transparent"><span style="width: 30px; height: 30px; flex: none; border-radius: 9px; background: var(--fondo); color: var(--apagado); display: flex; align-items: center; justify-content: center; font: 700 13px IBM Plex Mono, monospace">1</span><span style="flex: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0"><span style="font: 500 15px Manrope, sans-serif; color: var(--apagado)">GMJX+CH ARICA</span><span class="texto-2">OF 300 000 202</span></span><span style="display: flex; color: var(--ok)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg></span></div>
+        <div style="display: flex; gap: 8px; padding: 0 12px 12px">
+          <div style="flex: 1; height: 76px; border-radius: 14px; border: 1px solid var(--borde); background: var(--fondo); display: flex; align-items: center; justify-content: center; color: var(--apagado)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 16V8a2 2 0 0 0-1-1.7l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.7l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16ZM3.3 7 12 12l8.7-5M12 22V12"></path></svg></div>
+          <div style="display: flex; flex-direction: column; gap: 4px">
+            <div class="ficha" style="background: var(--fondo); align-items: center"><span class="apagado">OF</span><span class="mono" style="font-size: 12px; color: var(--texto)">300 000 202</span></div>
+            <div class="ficha" style="border: 1.5px dashed var(--borde-fuerte); color: var(--apagado); align-items: center"><span>PAGO</span><span style="font-size: 12px; font-weight: 700">Sin leer</span></div>
+          </div>
+        </div>
+        <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; padding: 0 12px 12px">
+          <button type="button" style="height: 44px; border-radius: 999px; border: 0; background: var(--ok-fondo); color: var(--ok); font: 700 13px Manrope, sans-serif; display: flex; align-items: center; justify-content: center; gap: 4px"><svg class="i i-s" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg>Entregado</button>
+          <button type="button" style="height: 44px; border-radius: 999px; border: 1px solid var(--separador); background: var(--tarjeta); color: var(--peligro); font: 600 13px Manrope, sans-serif; display: flex; align-items: center; justify-content: center; gap: 4px; width: 123px"><svg class="i i-s" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"></path></svg>No entregado</button>
+          <button type="button" style="height: 44px; border-radius: 999px; border: 1px solid var(--separador); background: var(--tarjeta); color: var(--aviso); font: 600 13px Manrope, sans-serif; display: flex; align-items: center; justify-content: center; gap: 4px; width: 103px"><svg class="i i-s" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-9-9c2.5 0 4.9 1 6.7 2.7L21 8M21 3v5h-5"></path></svg>Pendiente</button>
+        </div>
+        <div class="fila" style="gap: 12px; background: var(--marca-suave)"><span style="width: 30px; height: 30px; flex: none; border-radius: 9px; background: var(--marca); color: #fff; display: flex; align-items: center; justify-content: center; font: 700 13px IBM Plex Mono, monospace; box-shadow: 0 3px 8px rgba(196,73,26,.3)">2</span><span style="flex: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0"><span style="font: 500 15px Manrope, sans-serif; color: var(--texto)">GPG2+5H ARICA</span><span class="texto-2">OF 300 000 201</span></span><button class="btn-ico" type="button" aria-label="Llamar" style="width: 40px; height: 40px"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.5c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2Z"></path></svg></button></div>
+        <div class="fila" style="gap: 12px; background: transparent"><span style="width: 30px; height: 30px; flex: none; border-radius: 9px; background: var(--fondo); color: var(--apagado); display: flex; align-items: center; justify-content: center; font: 700 13px IBM Plex Mono, monospace">3</span><span style="flex: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0"><span style="font: 500 15px Manrope, sans-serif; color: var(--texto)">GM9W+J5 ARICA</span><span class="texto-2">OF 300 000 203</span></span><button class="btn-ico" type="button" aria-label="Llamar" style="width: 40px; height: 40px"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.5c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2Z"></path></svg></button></div>
+        <div class="fila" style="gap: 12px; background: transparent"><span style="width: 30px; height: 30px; flex: none; border-radius: 9px; background: var(--fondo); color: var(--apagado); display: flex; align-items: center; justify-content: center; font: 700 13px IBM Plex Mono, monospace">4</span><span style="flex: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0"><span style="font: 500 15px Manrope, sans-serif; color: var(--texto)">GP72+9Q ARICA</span><span class="texto-2">OF 300 000 204</span></span><button class="btn-ico" type="button" aria-label="Llamar" style="width: 40px; height: 40px"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.5c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2Z"></path></svg></button></div>
+        <div class="fila" style="gap: 12px; background: transparent"><span style="width: 30px; height: 30px; flex: none; border-radius: 9px; background: var(--fondo); color: var(--apagado); display: flex; align-items: center; justify-content: center; font: 700 13px IBM Plex Mono, monospace">5</span><span style="flex: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0"><span style="font: 500 15px Manrope, sans-serif; color: var(--texto)">GM5X+R5 ARICA</span><span class="texto-2">OF 300 000 207</span></span><button class="btn-ico" type="button" aria-label="Llamar" style="width: 40px; height: 40px"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.5c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2Z"></path></svg></button></div>
+        <span style="position: absolute; left: 0; right: 0; bottom: 0; height: 40px; background: linear-gradient(rgba(253,251,249,0), var(--tarjeta)); pointer-events: none"></span>
+      </div>
+    </div>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

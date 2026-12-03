@@ -58,6 +58,13 @@
         </provider>
     </application>
 
+    <!-- El narrador (APK 1.18.0): desde Android 11 una app solo ve el motor de voz si lo declara. -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.TTS_SERVICE" />
+        </intent>
+    </queries>
+
     <!-- Permissions -->
 
     <uses-permission android:name="android.permission.INTERNET" />

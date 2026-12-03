@@ -35,6 +35,9 @@ export function lineasDelBarrido(
   total: number | null;
   entregadas: Record<string, boolean>;
   sobran: string[];
+  /** Las que se entregaron firmes y ahora son una mala lectura de otra (otra pasada las corrigió):
+   *  su línea vuelve a «por confirmar», no se borra (dueño, 2026-12-02). */
+  dudan: string[];
   /** Todas las OF de la lectura, en el orden de la hoja. */
   orden: string[];
 } {
@@ -44,7 +47,17 @@ export function lineasDelBarrido(
   // se empezó otra pasada (votosDeLoLeido) no sobra: su línea sigue en la guía, por confirmar.
   const absorbida = (of: string) => r.deLectura[of] != null && r.deLectura[of] !== of;
   const sobran = Object.keys(entregadas).filter((of) => !entregadas[of] && !vistas.has(of) && absorbida(of));
-  const ahora = Object.fromEntries(Object.entries(entregadas).filter(([of]) => !sobran.includes(of)));
+  // Una entregada firme no se borra sola («lo ya leído no vuelve atrás»), pero si otra pasada dice
+  // que era la mala lectura de otra OF (un 0 que pasó por 8 con la cámara cerca), se vuelve a mirar
+  // con el papel (medido con scripts/medir-lectura.mjs: quedaba en la guía junto a la buena).
+  // Una OF firme armada dígito a dígito puede no haberse leído nunca tal cual: no está en `deLectura`.
+  // Si ya no sale en la lectura ni es la decisión de ninguna lectura, otra pasada la reemplazó.
+  const decididas = new Set(Object.values(r.deLectura));
+  const reemplazada = (of: string) => absorbida(of) || (r.deLectura[of] == null && !decididas.has(of));
+  const dudan = Object.keys(entregadas).filter((of) => entregadas[of] && !vistas.has(of) && reemplazada(of));
+  // Avisada una vez, sale de las entregadas: no vuelve a «por confirmar» en cada «Terminar» (si el
+  // conductor ya la confirmó, queda confirmada).
+  const ahora = Object.fromEntries(Object.entries(entregadas).filter(([of]) => !sobran.includes(of) && !dudan.includes(of)));
   for (const l of r.lista) ahora[l.of] = ahora[l.of] === true || l.estado === "firme";
   return {
     lineas: nuevas.map((l) => ({
@@ -57,6 +70,7 @@ export function lineasDelBarrido(
     total: r.total,
     entregadas: ahora,
     sobran,
+    dudan,
     orden: r.lista.map((l) => l.of),
   };
 }

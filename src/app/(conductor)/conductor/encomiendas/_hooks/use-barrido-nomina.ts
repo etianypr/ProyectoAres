@@ -32,6 +32,7 @@ import {
   avisarLectura,
   barridoDisponible,
   cuadrosALaVez,
+  enfoqueDelBarrido,
   exposicionDelBarrido,
   iniciarEscanerVivo,
   marcarEscanerVivo,
@@ -118,6 +119,11 @@ export function useBarridoNomina(alTerminar: (b: Barrido) => void, opciones: Opc
   const [conLinterna, setConLinterna] = useState(false);
   const [vista, setVista] = useState<VistaBarrido | null>(null);
   const apagar = useRef<(() => Promise<void>) | null>(null);
+  /** Cambia al apagar o salir: una cámara que termina de prender después se apaga sola. Sin
+   *  esto, un doble toque o «Terminar» mientras prendía dejaban un oyente de más (cada cuadro
+   *  contaba dos veces) o la cámara prendida (revisión 2026-12-01). */
+  const sesion = useRef(0);
+  const arrancando = useRef(false);
   const barrido = useRef<Barrido>(nuevo());
   /** Los votos al prender la cámara: a eso vuelve «Descartar». */
   const alPrender = useRef<VotosBarrido | null>(null);
@@ -212,13 +218,19 @@ export function useBarridoNomina(alTerminar: (b: Barrido) => void, opciones: Opc
   /** Sin la foto en alta (cuadros de 1080×1920 en vez de 720×960), sin buscar códigos de
    *  barras (la nómina no trae) y con la exposición elegida (spec 034); con los cuadros a
    *  la vez que diga Diagnóstico (spec 036). */
-  async function prender() {
+  async function prender(): Promise<boolean> {
+    const vigente = sesion.current;
     const { camara, apagar: apagarCamara } = await iniciarEscanerVivo(alCuadro, {
       captura: false,
       codigos: false,
       exposicion: exposicionDelBarrido(),
+      enfoque: enfoqueDelBarrido(),
       enVuelo: cuadrosALaVez(),
     });
+    if (sesion.current !== vigente) {
+      await apagarCamara();
+      return false;
+    }
     apagar.current = apagarCamara;
     barrido.current.cuadrosFijos = camara.cuadrosFijos;
     barrido.current.nativo.enVuelo = camara.enVuelo;
@@ -226,9 +238,12 @@ export function useBarridoNomina(alTerminar: (b: Barrido) => void, opciones: Opc
     // Al prender de nuevo (tras un bloqueo), los cuadros vuelven a contar desde 1.
     ultimoN.current = 0;
     setConLinterna(camara.linterna);
+    return true;
   }
 
   async function iniciar() {
+    if (arrancando.current || apagar.current) return;
+    arrancando.current = true;
     setError(null);
     // La misma lectura: lo que ya hay en memoria o, recién abierta la app, lo guardado.
     const guardada = con.current.seguir
@@ -258,17 +273,20 @@ export function useBarridoNomina(alTerminar: (b: Barrido) => void, opciones: Opc
     document.documentElement.classList.add(...CLASES_CAMARA);
     setActivo(true);
     try {
-      await prender();
+      if (!(await prender())) return;
       barrido.current.inicio = Date.now();
       setVista(inicial.vista);
     } catch (e) {
       document.documentElement.classList.remove(...CLASES_CAMARA);
       setActivo(false);
       setError(e instanceof Error && /permiso/.test(e.message) ? "Sin permiso de cámara." : "No se pudo abrir la cámara.");
+    } finally {
+      arrancando.current = false;
     }
   }
 
   async function cerrarCamara() {
+    sesion.current++;
     await apagar.current?.();
     apagar.current = null;
     document.documentElement.classList.remove(...CLASES_CAMARA);
@@ -352,6 +370,7 @@ export function useBarridoNomina(alTerminar: (b: Barrido) => void, opciones: Opc
   // Salir de la pantalla con la cámara prendida la apaga, sin aplicar lo leído.
   useEffect(
     () => () => {
+      sesion.current++;
       void apagar.current?.();
       document.documentElement.classList.remove(...CLASES_CAMARA);
     },

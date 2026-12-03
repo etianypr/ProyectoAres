@@ -4,11 +4,16 @@
 // una fila lleva el mapa a su pin. «Ver las N» (la lista a pantalla completa, spec
 // 033) salió (dueño, 2026-11-19: «es inútil»): la lista ocupa lo que deja el panel
 // y se desplaza, y para mirar el mapa el panel se desliza hacia abajo (spec 041).
+// Spec 050 (O3): tarjeta blanca, número chico y fichas suaves.
 
-import { Check, Clock, Phone, Trash2 } from "lucide-react";
+import { Check, Clock, Trash2 } from "lucide-react";
+import { cn } from "@/lib/comun/utils";
 import { nombreVisible, subtituloPedido } from "@/lib/encomiendas/paquete";
 import { bloquePorId } from "@/lib/encomiendas/config";
 import type { PedidoUbicado } from "@/lib/encomiendas/local/generar-ruta";
+import { FICHA_GRIS, FICHA_MARCA, FICHA_OK } from "./fichas";
+import { NumParada } from "./num-parada";
+import { LISTA, TEXTO_2 } from "./superficies";
 
 export function ListaPropuesta({
   paradas,
@@ -25,42 +30,35 @@ export function ListaPropuesta({
   ocupada: boolean;
 }) {
   return (
-    <>
-      <ol className="mt-2.5 min-h-0 flex-1 overflow-y-auto rounded-2xl bg-background">
+    <div className={cn(LISTA, "flex min-h-0 flex-1 flex-col")}>
+      <ol className="min-h-0 flex-1 overflow-y-auto">
         {paradas.map((p, i) => (
-          <li key={p.id} className={`flex items-center gap-2.5 text-sm ${i > 0 ? "border-t border-divider" : ""}`}>
+          <li key={p.id} className="flex items-center gap-1 border-t border-divider first:border-t-0">
             <button
               type="button"
               onClick={() => onVer?.(p)}
-              className="flex min-w-0 flex-1 items-center gap-2.5 py-2 pl-3 text-left active:bg-card"
+              className="flex min-w-0 flex-1 items-center gap-2.5 py-2 pl-2.5 text-left active:bg-background"
             >
-              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-brand text-xs font-bold tabular-nums text-brand-foreground">
-                {numero(i)}
-              </span>
+              <NumParada chico>{numero(i)}</NumParada>
               <span className="min-w-0 flex-1">
                 {/* Lo principal es la dirección; la OF es el id (dueño, 2026-11-16). */}
                 <span className="block truncate text-sm font-semibold leading-tight">{p.direccion || "Sin dirección"}</span>
-                <span className="block truncate text-xs text-muted">{subtituloPedido(p)}</span>
+                <span className={cn("block truncate", TEXTO_2)}>{subtituloPedido(p)}</span>
               </span>
-              {/* Qué contestó este receptor. Es la mitad del valor de haberle
-                  avisado: sin esto, el conductor llega a la puerta sin saber si lo
-                  están esperando. Cada estado lleva icono Y texto, no solo
-                  color. */}
+              {/* Qué contestó este receptor: sin esto, el conductor llega a la puerta sin
+                  saber si lo están esperando. Cada estado lleva texto, no solo color. */}
               {p.bloqueHorarioId ? (
-                <span className="flex shrink-0 items-center gap-1 rounded-full bg-brand-soft px-1.5 py-0.5 text-xs font-semibold tabular-nums text-brand">
+                <span className={cn(FICHA_MARCA, "tabular-nums")}>
                   <Clock className="h-3 w-3" />
                   {bloquePorId(p.bloqueHorarioId)?.etiqueta ?? p.bloqueHorarioId}
                 </span>
               ) : p.disponibilidad === "confirmado" ? (
-                <span className="flex shrink-0 items-center gap-1 rounded-full bg-ok-bg px-1.5 py-0.5 text-xs font-semibold text-ok">
+                <span className={FICHA_OK}>
                   <Check className="h-3 w-3" />
                   confirmó
                 </span>
               ) : (
-                <span className="flex shrink-0 items-center gap-1 rounded-full bg-background px-1.5 py-0.5 text-xs font-semibold text-muted">
-                  <Phone className="h-3 w-3" />
-                  por llamar
-                </span>
+                <span className={FICHA_GRIS}>por llamar</span>
               )}
             </button>
             {/* Un pedido que no va (terreno 2026-10-28) se elimina acá mismo. */}
@@ -69,13 +67,13 @@ export function ListaPropuesta({
               onClick={() => onQuitar(p.id)}
               disabled={ocupada}
               aria-label={`Eliminar ${nombreVisible(p)}`}
-              className="mr-1.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-muted active:bg-card disabled:opacity-50"
+              className="mr-1.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-muted active:bg-background disabled:opacity-50"
             >
               <Trash2 className="h-4 w-4" />
             </button>
           </li>
         ))}
       </ol>
-    </>
+    </div>
   );
 }

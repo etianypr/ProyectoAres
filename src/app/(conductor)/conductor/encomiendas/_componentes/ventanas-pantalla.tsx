@@ -1,26 +1,25 @@
 "use client";
 
 // Las ventanas que se abren ENCIMA de la pantalla del conductor —el menú, cargar la
-// guía, el escáner, buscar por OF y el cierre del día— y su estado (sale de
+// guía, el escáner, buscar por OF o dirección y el cierre del día— y su estado (sale de
 // pantalla.tsx, spec 002 T037). La de "ahora carga el auto" se fue con la spec
 // 027: lo pide la cabecera de la hoja.
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { avanceCarga, fechasConDatos, leerBorradorGuia, leerCola, leerDias, type Pedido, type ResumenDia } from "@/lib/encomiendas/local/almacen";
 import { sinEnviarPorFecha } from "@/lib/encomiendas/local/dias-del-menu";
+import { enModoPrueba } from "@/lib/encomiendas/local/modo-prueba";
 import type { PropuestaRuta } from "@/lib/encomiendas/local/generar-ruta";
-import { problemasDelPedido } from "@/lib/encomiendas/problemas";
-import { usarEscanerVivo } from "@/lib/nativo/escaner-vivo";
+import { problemasDelPedido, vuelveAListo } from "@/lib/encomiendas/problemas";
 import type { DiaEnCurso, Parada } from "../_hooks/use-dia-trabajo";
-import { soloLaOf, type EtiquetaParaPedido } from "../_hooks/guardar-etiqueta-viva";
+import type { NuevoDesde } from "../_hooks/use-pedido-form";
 import type { useCierreDia } from "../_hooks/use-cierre-dia";
 import { Accesibilidad } from "./accesibilidad";
 import { Ayuda } from "./ayuda";
 import type { PaqueteEsperado } from "./aviso-otra-parada";
-import { BuscarOf } from "./buscar-of";
+import { BuscarPedido } from "./buscar-pedido";
 import { CargarGuia } from "./cargar-guia";
 import { CierreDia } from "./cierre-dia";
-import { EscanearEtiqueta } from "./escanear-etiqueta";
 import { EscanerVivo } from "./escaner-vivo";
 import { GenerarRutaLocal } from "./generar-ruta-local";
 import { MenuLateral } from "./menu-lateral";
@@ -37,11 +36,14 @@ export function useVentanas(fecha: string) {
   const leerMenu = () => {
     void leerDias().then(setDias, () => {});
     void fechasConDatos().then(setConDatos, () => {});
-    void leerCola().then((cola) => setSinEnviar(sinEnviarPorFecha(cola)), () => {});
+    // En modo prueba nada se manda (enviar.ts): el menú no cuenta «sin enviar» (como tu-dia.tsx).
+    void leerCola().then((cola) => setSinEnviar(enModoPrueba() ? new Map() : sinEnviarPorFecha(cola)), () => {});
   };
-  const [buscandoOf, setBuscandoOf] = useState(false);
+  const [buscando, setBuscando] = useState(false);
   // Spec 005: cargar el día desde la guía y escanear cada etiqueta.
   const [cargandoGuia, setCargandoGuia] = useState(false);
+  /** Abierta en «Listo» con los lugares que quedaron por resolver (spec 050). */
+  const [reanudarGuia, setReanudarGuia] = useState(false);
   /** La carga de la guía está ubicando direcciones: no se puede cerrar. */
   const [guiaOcupada, setGuiaOcupada] = useState(false);
   // Con una guía leída y sin crear (la app se cerró a medias), al abrir se vuelve
@@ -60,8 +62,8 @@ export function useVentanas(fecha: string) {
   const [escaneando, setEscaneando] = useState(false);
   /** Escaneando desde la parada: el paquete que se espera (spec 033, escanear-parada). */
   const [esperado, setEsperado] = useState<PaqueteEsperado | null>(null);
-  /** Sin cámara (permiso negado): el escáner de siempre hasta cerrar (spec 028). */
-  const [escanerClasico, setEscanerClasico] = useState(false);
+  /** Lo que pasó con el pedido agregado desde el escáner, a la vista al volver a él. */
+  const [avisoEscaner, setAvisoEscaner] = useState<string | null>(null);
   /** Cómo se usa la app (ver ayuda.tsx). */
   const [ayudaAbierta, setAyudaAbierta] = useState(false);
   /** Menú → Accesibilidad (accesibilidad.tsx). */
@@ -78,24 +80,39 @@ export function useVentanas(fecha: string) {
       setMenuAbierto(true);
       leerMenu();
     },
-    buscandoOf,
-    setBuscandoOf,
+    buscando,
+    setBuscando,
     cargandoGuia,
-    setCargandoGuia,
+    reanudarGuia,
+    setCargandoGuia: (abierta: boolean) => {
+      setCargandoGuia(abierta);
+      if (!abierta) setReanudarGuia(false);
+    },
+    /** Spec 050: «Cargar guía» directo en «Listo». */
+    reanudarCarga: () => {
+      setReanudarGuia(true);
+      setCargandoGuia(true);
+    },
     guiaOcupada,
     setGuiaOcupada,
     escaneando,
     setEscaneando: (abierto: boolean) => {
       setEsperado(null);
+      setAvisoEscaner(null);
       setEscaneando(abierto);
     },
+    /** De «Agregar como pedido» (guardado o cerrado) se vuelve a cargar el vehículo (2026-12-02). */
+    volverAEscanear: (aviso: string | null) => {
+      setEsperado(null);
+      setAvisoEscaner(aviso);
+      setEscaneando(true);
+    },
+    avisoEscaner,
     esperado,
     escanearParada: (p: Parada) => {
       setEsperado({ pedidoId: p.pedido.id, secuencia: p.secuencia, of: p.pedido.of });
       setEscaneando(true);
     },
-    escanerClasico,
-    setEscanerClasico,
     ayudaAbierta,
     setAyudaAbierta,
     accesibilidadAbierta,
@@ -112,7 +129,8 @@ export function VentanasPantalla({
   nombreConductor,
   dia,
   cierreDia,
-  onNuevoConOf,
+  onNuevoPedido,
+  avisar,
   direccionEmpresa,
   onPropuesta,
   onResolver,
@@ -124,8 +142,11 @@ export function VentanasPantalla({
   nombreConductor: string;
   dia: DiaEnCurso;
   cierreDia: ReturnType<typeof useCierreDia>;
-  /** El escáner leyó una OF que no está en el día: abrir un pedido nuevo con lo leído. */
-  onNuevoConOf: (e: EtiquetaParaPedido) => void;
+  /** Abrir un pedido nuevo con lo leído por el escáner (una OF que no está en el día) o con la
+   *  OF que se buscó y no está. */
+  onNuevoPedido: (desde: NuevoDesde) => void;
+  /** El aviso de abajo («Agregado · parada 12»). */
+  avisar: (texto: string) => void;
   /** Para armar la ruta al terminar de cargar la guía (spec 027). */
   direccionEmpresa: string | null;
   onPropuesta: (propuesta: PropuestaRuta) => void;
@@ -136,6 +157,18 @@ export function VentanasPantalla({
   onEditar: (pedido: Pedido) => void;
 }) {
   const conProblema = dia.pedidos.filter((p) => p.resultado === "pendiente" && problemasDelPedido(p).length > 0);
+  // Spec 050 (dueño, 2026-11-30): Cargar guía resuelve todos los lugares en duda. Si quedaron
+  // (se salió de la app a medias) y no hay ruta, vuelve a abrir en «Listo».
+  const volverAListo = !dia.cargando && vuelveAListo(dia.pedidos, dia.ruta != null);
+  const { cargandoGuia, reanudarCarga } = v;
+  // Una vez por apertura de la app: si volviera cada vez que se cierra, tapaba la ruta propuesta
+  // (sin ruta guardada todavía) y no dejaba salir sin conexión con «Sin ubicar» (revisión 2026-12-01).
+  const reabierta = useRef(false);
+  useEffect(() => {
+    if (!volverAListo || cargandoGuia || reabierta.current) return;
+    reabierta.current = true;
+    reanudarCarga();
+  }, [volverAListo, cargandoGuia]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <>
       {v.menuAbierto ? (
@@ -149,9 +182,9 @@ export function VentanasPantalla({
           onReleer={v.releerMenu}
           fechaActiva={fecha}
           onCerrar={() => v.setMenuAbierto(false)}
-          onBuscarOf={() => {
+          onBuscar={() => {
             v.setMenuAbierto(false);
-            v.setBuscandoOf(true);
+            v.setBuscando(true);
           }}
           onAyuda={() => {
             v.setMenuAbierto(false);
@@ -167,6 +200,7 @@ export function VentanasPantalla({
       {v.cargandoGuia ? (
         <CargarGuia
           fecha={fecha}
+          reanudar={v.reanudarGuia}
           lecturaIA={lecturaIA}
           onOcupado={v.setGuiaOcupada}
           onCerrar={() => v.setCargandoGuia(false)}
@@ -198,48 +232,42 @@ export function VentanasPantalla({
         />
       ) : null}
 
-      {/* Spec 028: la cámara de ARES en vivo si la APK la trae, salvo que el
-          conductor haya elegido el escáner de Google en Diagnóstico; sin permiso
-          de cámara, también el de Google (lib/nativo/escaner-vivo.ts). */}
-      {v.escaneando && usarEscanerVivo() && !v.escanerClasico ? (
+      {/* Spec 028: la cámara de ARES en vivo, el único escáner de etiquetas (el de Google
+          salió: dueño, 2026-12-02). Sin cámara se ingresa la OF ahí mismo. */}
+      {v.escaneando ? (
         <EscanerVivo
           fecha={fecha}
           esperado={v.esperado}
+          aviso={v.avisoEscaner}
           avance={avanceCarga(dia.pedidos)}
           onCerrar={() => v.setEscaneando(false)}
           onCambio={() => void dia.recargar()}
           onAgregarPedido={(e) => {
             v.setEscaneando(false);
-            onNuevoConOf(e);
-          }}
-          onClasico={() => v.setEscanerClasico(true)}
-        />
-      ) : null}
-      {v.escaneando && (!usarEscanerVivo() || v.escanerClasico) ? (
-        <EscanearEtiqueta
-          fecha={fecha}
-          esperado={v.esperado}
-          avance={avanceCarga(dia.pedidos)}
-          onCerrar={() => {
-            v.setEscaneando(false);
-            v.setEscanerClasico(false);
-          }}
-          onCambio={() => void dia.recargar()}
-          onAgregarPedido={(of) => {
-            v.setEscaneando(false);
-            onNuevoConOf(soloLaOf(of));
+            onNuevoPedido({ etiqueta: e });
           }}
         />
       ) : null}
 
-      {v.buscandoOf ? (
-        <BuscarOf
+      {v.buscando ? (
+        <BuscarPedido
           pedidos={dia.pedidos}
           secuenciaDe={new Map(dia.paradas.map((p) => [p.pedido.id, p.secuencia] as const))}
-          onCerrar={() => v.setBuscandoOf(false)}
+          fecha={fecha}
+          hayRuta={dia.ruta != null && dia.ruta.cierre == null}
+          onCerrar={() => v.setBuscando(false)}
           onAbrir={(p) => {
-            v.setBuscandoOf(false);
+            v.setBuscando(false);
             onEditar(p);
+          }}
+          onNuevoConOf={(of) => {
+            v.setBuscando(false);
+            onNuevoPedido({ of });
+          }}
+          onAgregado={(aviso) => {
+            v.setBuscando(false);
+            void dia.recargar();
+            avisar(aviso);
           }}
         />
       ) : null}
@@ -253,7 +281,6 @@ export function VentanasPantalla({
           borrando={cierreDia.borrando}
           error={cierreDia.error}
           onConfirmar={() => void cierreDia.confirmar()}
-          onAplazar={cierreDia.aplazar}
         />
       ) : null}
     </>

@@ -16,6 +16,9 @@ import { Loader2, Sparkles } from "lucide-react";
 import { corregirSinUbicar, propuestasGuardadas, type PropuestaCorreccion } from "@/lib/encomiendas/local/corregir-direcciones";
 import { ConfirmarCorrecciones } from "./confirmar-correcciones";
 
+import { cn } from "@/lib/comun/utils";
+import { BOTON_MARCA } from "./botones";
+
 export function BotonCorregirIA({
   fecha,
   cuantas,
@@ -98,7 +101,8 @@ export function BotonCorregirIA({
           type="button"
           disabled={avance != null}
           onClick={() => void corregir()}
-          className="flex w-full items-center justify-center gap-2 rounded-2xl bg-brand-soft py-3.5 text-sm font-semibold text-brand disabled:opacity-70"
+          // Sin pastel (spec 050): contorno con letra de marca, como las alternativas del diseño.
+          className={cn(BOTON_MARCA, "disabled:opacity-70")}
         >
           {avance ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
           {avance

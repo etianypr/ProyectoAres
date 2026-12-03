@@ -64,7 +64,7 @@ import {
 import { bultosDe, TOLERANCIA_DESCARGA } from "./bultos";
 import { matrizDeCosto, pesosDeManejar } from "./pesos";
 import { medirConRumbo, ordenarConRumboDelDia, prepararRedDelDia } from "./red-del-dia";
-import { paradasLejanas } from "./lejanas";
+import { avisoLejana, paradasLejanas } from "./lejanas";
 import { hayVentanaVigente, ordenConHorarios } from "./horarios";
 import { ordenarConSentido } from "./sentido";
 import type { Alternativa, EstrategiaRuta, PedidoUbicado, PropuestaRuta, PuntoInicio } from "./tipos";
@@ -353,11 +353,7 @@ async function armar(fecha: string, inicio: PuntoInicio | Promise<PuntoInicio>, 
 
   // Una parada lejos de todas: se avisa con lo que cuesta (terreno 2026-10-28).
   const lejanas = paradasLejanas(paradas, base, metros, vuelta);
-  for (const l of lejanas) {
-    advertencias.push(
-      `${l.direccion} queda a ${(l.metrosAlResto / 1000).toFixed(1)} km del resto y agrega ${(l.metrosQueSuma / 1000).toFixed(1)} km a la ruta: revisa la dirección.`,
-    );
-  }
+  for (const l of lejanas) advertencias.push(avisoLejana(l));
 
   const fueraDeHorario = avisoDeHorario(recomendada);
   if (fueraDeHorario) advertencias.push(fueraDeHorario);

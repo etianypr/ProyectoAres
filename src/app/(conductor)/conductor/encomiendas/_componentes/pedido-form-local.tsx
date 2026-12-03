@@ -1,520 +1,223 @@
 "use client";
 
-// Carga y edición de pedidos EN EL TELÉFONO: guarda en IndexedDB y solo toca la
-// red para ubicar la dirección. Tres reglas:
-//
-// 1. Escribir menos: el teléfono se normaliza solo, cada campo trae su teclado y
-//    guardar deja el formulario listo para el siguiente.
-// 2. Nada dudoso entra en silencio: si la dirección aparece en dos lugares ("Los
-//    Aromos 120" está en Arica y en Azapa, a 9 km) o solo se halló la calle, se
-//    PREGUNTA (ver resolver-direccion.tsx); "Guardar sin ubicar" queda con aviso.
-// 3. Cuando ningún mapa sabe, el campo acepta un Plus Code.
-//
-// Es la excepción de A7 que queda (spec 002, T041): sus estados están entrelazados
-// y partir la lógica del formulario más usado en terreno no vale el riesgo ahora.
+// El formulario de un pedido EN EL TELÉFONO (Editar pedido P2/M3, Nuevo pedido M11; spec 050,
+// diseño del dueño): «CONTACTO» y «ENTREGA» en tarjetas con filas de formulario (fila-campo.tsx),
+// el mapa del punto dentro de «ENTREGA», «Paquete» y la nota en filas, y «Guardar» clavado
+// abajo. Lo que hace está en _hooks/use-pedido-form.ts (sale de aquí por A7): guarda en
+// IndexedDB y solo toca la red para ubicar la dirección; una dirección en duda se elige antes de
+// guardar (resolver-direccion.tsx).
 
-import { useEffect, useMemo, useState } from "react";
-import { ResolverDireccion, type PorResolver } from "./resolver-direccion";
-import { SeccionPaquete, usePaqueteForm } from "./seccion-paquete";
-import { Check, Save, StickyNote } from "lucide-react";
-import { Campo, CampoArea, NotaCampo } from "@/components/ui/campo";
+import { useEffect, useRef, useState } from "react";
+import { Check, Hash, MapPin, Phone, Save, StickyNote, User } from "lucide-react";
 import { DireccionInput } from "@/components/direccion/direccion-input";
+import { MapaPunto } from "@/components/direccion/mapa-punto";
+import { cn } from "@/lib/comun/utils";
+import { formatoOf } from "@/lib/encomiendas/paquete";
+import type { Pedido } from "@/lib/encomiendas/local/almacen";
+import type { EtiquetaParaPedido } from "../_hooks/guardar-etiqueta-viva";
+import { usePedidoForm, type CambiosForm } from "../_hooks/use-pedido-form";
+import { ResolverDireccion } from "./resolver-direccion";
+import { SeccionPaquete, SelectorCobro } from "./seccion-paquete";
+import { ENTRADA_FILA, FilaAbre, FilaCampo, SeccionForm, TituloSeccion } from "./fila-campo";
+import { BOTON_PRINCIPAL } from "./botones";
 
-import { Button } from "@/components/ui/button";
-import { ubicarDireccion, type SugerenciaDireccion } from "@/lib/geo/geocoding";
-import { normalizarTelefono } from "@/lib/comun/telefono";
-import { guardarPedido, ofRepetida, reiniciarDisponibilidad, type Pedido } from "@/lib/encomiendas/local/almacen";
-import { ofValida } from "@/lib/encomiendas/paquete";
-import { completarPedidoDeEtiqueta, type EtiquetaParaPedido } from "../_hooks/guardar-etiqueta-viva";
+export type { CambiosForm };
 
-const VACIO = { nombre: "", telefono: "", direccion: "", notas: "" };
-
-/** Lo que la vista que lo contiene necesita saber del formulario (spec 033): el
- *  teléfono escrito, si es válido, para el «Llamar» de los ⚠. */
-export type CambiosForm = { telefono: string | null };
-
-/** Dirección que el conductor eligió de la lista de sugerencias: el texto tal cual
- *  lo devolvió el buscador y sus coordenadas. Mientras el campo diga exactamente
- *  ese texto, esas son las coordenadas que se guardan — sin volver a
- *  geocodificar y sin margen de error. */
-type DireccionElegida = { texto: string; lat: number; lng: number };
 
 export function PedidoFormLocal({
   pedido,
   fecha,
   etiqueta,
+  ofInicial,
   onGuardado,
   onCambios,
 }: {
   /** Pedido a editar. Sin esto es uno nuevo. */
   pedido?: Pedido;
-  /** Una etiqueta escaneada que no estaba en la guía (spec 005): su OF y lo leído (nombre,
-   *  teléfono, dirección clara, pago, bulto y foto; dueño, 2026-11-25). */
+  /** Una etiqueta escaneada que no estaba en la guía (spec 005; dueño, 2026-11-25). */
   etiqueta?: EtiquetaParaPedido;
+  /** La OF que se buscó y no estaba (buscador). */
+  ofInicial?: string;
   /** Día de trabajo al que pertenece un pedido nuevo. */
   fecha: string;
-  /** Guardado. Recibe la advertencia que quedó del guardado, o null si no hubo
-   *  ninguna: es lo que le permite a quien contiene el formulario confirmar el
-   *  "agregado" sin taparle al conductor un aviso que sí tiene que leer.
-   *
-   *  No hay onCancelar: para salir está la flecha de la vista que lo contiene
-   *  (ver vista-pedido.tsx). Un botón "Cancelar" al lado del de
-   *  guardar era un segundo camino para lo mismo, ocupando la mitad del ancho
-   *  que le hacía falta al único botón que importa. */
+  /** Guardado, con la advertencia que quedó (o null). */
   onGuardado: (aviso?: string | null) => void;
   /** El teléfono escrito, si es válido (spec 033). */
   onCambios?: (c: CambiosForm) => void;
 }) {
-  const editando = pedido != null;
-  const [campos, setCampos] = useState(
-    pedido
-      ? {
-          nombre: pedido.nombre,
-          telefono: pedido.telefono,
-          direccion: pedido.direccion,
-          notas: pedido.notas ?? "",
-        }
-      : etiqueta
-        ? { nombre: etiqueta.nombre ?? "", telefono: etiqueta.telefono ?? "", direccion: etiqueta.direccion ?? "", notas: "" }
-        : VACIO,
-  );
-  // Lo leído de la etiqueta va con el primer pedido que se guarde, no con los de la tanda.
-  const [deEtiqueta, setDeEtiqueta] = useState(etiqueta ?? null);
-  const [elegida, setElegida] = useState<DireccionElegida | null>(null);
-  const [guardando, setGuardando] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [aviso, setAviso] = useState<string | null>(null);
-  const [porResolver, setPorResolver] = useState<PorResolver | null>(null);
-  // Texto que el conductor dio por bueno a mano desde la lista de sugerencias,
-  // sabiendo que no se pudo ubicar. Se guarda el TEXTO y no un booleano para que
-  // seguir escribiendo invalide la decisión sola.
-  const [aceptadaAMano, setAceptadaAMano] = useState<string | null>(null);
-  // La nota, plegada mientras no haya una. Ver dónde se dibuja: es lo que hace
-  // que el botón de guardar entre en la pantalla sin deslizar.
-  const [notasAbiertas, setNotasAbiertas] = useState(Boolean(pedido?.notas));
-  // La OF (spec 003), opcional a mano: es la llave que une este pedido con su
-  // etiqueta al escanearla (spec 005). La descripción, la foto, los bultos y el
-  // POR PAGAR salen del escaneo; al corregir un pedido se pueden cambiar en la
-  // sección plegada «Paquete» (spec 033).
-  const [ofTexto, setOfTexto] = useState(pedido?.of ?? etiqueta?.of ?? "");
-  const ofEscrita = ofTexto.trim();
-  const of = ofValida(ofEscrita);
-  // POR PAGAR, bultos y cómo es el paquete, al corregir uno (spec 033).
-  const paquete = usePaqueteForm(pedido);
-
-  function set(campo: keyof typeof VACIO, valor: string) {
-    setCampos((c) => ({ ...c, [campo]: valor }));
-    // Cambiar cualquier campo invalida la duda anterior: si tocó la dirección
-    // hay que volver a buscarla, y si tocó otra cosa la lista de candidatos ya
-    // se mostró y no tiene por qué quedar colgada.
-    setPorResolver(null);
-  }
-
-  const direccionEscrita = campos.direccion.trim();
-  const direccionConfirmada = elegida != null && elegida.texto === direccionEscrita;
-
-  // El punto que se le muestra al conductor debajo del campo (ver mapa-punto.tsx).
-  // Mismo orden que al guardar: primero lo que eligió de la lista, y si no tocó
-  // la dirección de un pedido guardado, lo que ese pedido ya tenía.
-  //
-  // Solo cuando el texto CORRESPONDE a esas coordenadas: en cuanto empieza a
-  // escribir otra dirección, el mapa de la anterior desaparece. Dejarlo puesto
-  // sería mostrarle la esquina equivocada justo cuando la está corrigiendo.
-  const puntoPreview =
-    direccionConfirmada && elegida
-      ? { lat: elegida.lat, lng: elegida.lng }
-      : editando &&
-          pedido.direccion === direccionEscrita &&
-          pedido.lat != null &&
-          pedido.lng != null
-        ? { lat: pedido.lat, lng: pedido.lng }
-        : null;
-
-  // Se recalcula en cada tecla y no en el blur: el conductor ve el número tomando
-  // forma mientras escribe, que es la señal de que no hace falta el "+569".
-  const telefono = useMemo(() => normalizarTelefono(campos.telefono), [campos.telefono]);
-  const telefonoEscrito = campos.telefono.trim().length > 0;
-
-  const telefonoValido = telefono.ok ? telefono.telefono.e164 : null;
+  const f = usePedidoForm({ pedido, fecha, etiqueta, ofInicial, onGuardado, onCambios });
+  const { campos, set, editando, telefono, telefonoEscrito } = f;
+  // La nota de un pedido que se corrige va en una fila que se abre; al cargar uno nuevo, siempre.
+  const [conNota, setConNota] = useState(Boolean(pedido?.notas) || !editando);
+  const telefonoOk = telefonoEscrito && telefono.ok && !telefono.aviso;
+  const respuesta = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    onCambios?.({ telefono: telefonoValido });
-  }, [telefonoValido, onCambios]);
-
-  // Editando y con un número distinto del guardado: hay una respuesta previa que
-  // ya no corresponde a este destinatario. Se compara contra el NORMALIZADO para
-  // que reescribir "912345678" como "+56 9 1234 5678" no cuente como cambio.
-  const numeroCambiado =
-    editando &&
-    telefonoEscrito &&
-    pedido.disponibilidad !== "pendiente_respuesta" &&
-    pedido.telefono !== (telefono.ok ? telefono.telefono.e164 : campos.telefono.trim());
-
-  /** El guardado en sí, con las coordenadas ya decididas. Está aparte porque hay
-   *  TRES caminos que llegan hasta acá: el normal, elegir un candidato de la
-   *  lista de dudas y "guardar sin ubicar". */
-  async function guardar(coord: { lat: number | null; lng: number | null }, avisoFinal: string | null) {
-    const nombre = campos.nombre.trim();
-    const direccion = campos.direccion.trim();
-
-    const telefonoAGuardar = telefono.ok ? telefono.telefono.e164 : campos.telefono.trim();
-
-    // CAMBIÓ EL NÚMERO: lo que había contestado ese WhatsApp era de OTRA persona.
-    //
-    // Es el caso concreto para el que existe reiniciarDisponibilidad, y hay que
-    // hacerlo antes de guardar: esa respuesta no puede quedar pegada al pedido, y
-    // el aviso tiene que poder salir de nuevo al número correcto.
-    //
-    // Solo cuando el número cambia de verdad: corregir la dirección o agregar una
-    // nota no invalida nada de lo que el receptor contestó.
-    const cambioElNumero = editando && pedido.telefono !== telefonoAGuardar;
-    if (cambioElNumero) await reiniciarDisponibilidad(pedido.id);
-
-    const guardado = await guardarPedido(
-      {
-        nombre,
-        // Se guarda normalizado cuando se pudo. Cuando no, se conserva LO QUE
-        // ESCRIBIÓ: es lo único que le permite darse cuenta de en qué se
-        // equivocó. Un campo en blanco no le dice nada.
-        telefono: telefonoAGuardar,
-        direccion,
-        lat: coord.lat,
-        lng: coord.lng,
-        notas: campos.notas.trim() || null,
-        of,
-        ...(editando
-          ? paquete.datos()
-          : deEtiqueta
-            ? { porPagar: deEtiqueta.porPagar, montoPorPagar: deEtiqueta.montoPorPagar, ...(deEtiqueta.bultos ? { bultos: deEtiqueta.bultos } : {}) }
-            : {}),
-      },
-      fecha,
-      pedido?.id,
-      // Nuevo desde una etiqueta que no estaba en la guía: un pedido como cualquier otro, sin ⚠
-      // (dueño, 2026-11-27, spec 049).
-      !pedido && deEtiqueta ? { origen: "etiqueta" } : undefined,
-    );
-    // Su bulto queda escaneado y la foto de la etiqueta, guardada (el resto ya va arriba).
-    if (!editando && deEtiqueta) {
-      await completarPedidoDeEtiqueta(fecha, guardado, deEtiqueta).catch(() => undefined);
-      setDeEtiqueta(null);
-    }
-    // Una OF repetida en el día es casi siempre el mismo paquete cargado dos
-    // veces: se avisa, pero se guarda (puede ser un error de la etiqueta).
-    if (await ofRepetida(guardado.fecha, guardado.of, guardado.id)) {
-      avisoFinal = [avisoFinal, "Otro pedido de hoy tiene la misma OF. Verifica que no esté duplicado."]
-        .filter(Boolean)
-        .join(" ");
-    }
-
-    if (editando) await paquete.guardarFotoDe(guardado.id);
-    setPorResolver(null);
-
-    // Al cargar pedidos siempre se hace en tanda: tras guardar uno nuevo el
-    // formulario se limpia y sigue ahí, listo para el siguiente. Al editar, en
-    // cambio, se cierra.
-    if (editando) {
-      onGuardado();
-      return;
-    }
-    setCampos(VACIO);
-    setOfTexto("");
-    setElegida(null);
-    setAceptadaAMano(null);
-    // El siguiente de la tanda arranca plegado otra vez: la nota del anterior
-    // no dice nada sobre si este va a llevar una.
-    setNotasAbiertas(false);
-    setAviso(avisoFinal);
-    // La advertencia va con el aviso de guardado: quien contiene el formulario
-    // solo confirma "agregado" cuando NO hay nada que leer. Un cartel verde que
-    // se va solo, tapando un "se guardó sin ubicar", sería peor que no decir
-    // nada.
-    onGuardado(avisoFinal);
-  }
-
-  /** Lo que falta para poder guardar, o null si está todo. Solo la dirección es
-   *  obligatoria (*): el destinatario y el teléfono son opcionales (dueño,
-   *  2026-11-14); llegan al escanear la etiqueta o se anotan a mano. */
-  function loQueFalta(): string | null {
-    if (!campos.direccion.trim()) return "La dirección es obligatoria.";
-    if (ofEscrita && !of) return "La OF admite solo números. Corrígela o déjala vacía.";
-    return null;
-  }
-
-  async function onSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    const falta = loQueFalta();
-    if (falta) return setError(falta);
-    const direccion = campos.direccion.trim();
-
-    setError(null);
-    setAviso(null);
-    setGuardando(true);
-    try {
-      // El aviso del teléfono viaja con el guardado: un fijo se guarda igual (se
-      // puede llamar), pero el conductor tiene que saber que ese aviso no va a
-      // llegar.
-      const avisoTelefono = telefono.ok ? telefono.aviso : `Teléfono sin validar: ${telefono.motivo}`;
-
-      // Tres caminos, de mejor a peor:
-      //  1. La eligió de la lista → ya viene con las coordenadas exactas de esa
-      //     puerta y no hace falta consultar nada.
-      //  2. Está editando y no tocó la dirección → se conservan las que tenía
-      //     (evita gastar una consulta al corregir solo el teléfono).
-      //  3. La escribió a mano → se busca, y si hay dudas se pregunta.
-      const deLaLista = elegida && elegida.texto === direccion ? elegida : null;
-      if (deLaLista) {
-        await guardar({ lat: deLaLista.lat, lng: deLaLista.lng }, avisoTelefono);
-        return;
-      }
-
-      if (editando && pedido.direccion === direccion) {
-        await guardar({ lat: pedido.lat, lng: pedido.lng }, avisoTelefono);
-        return;
-      }
-
-      // El conductor ya dijo "va así" sobre esta dirección exacta. Volver a
-      // preguntarle lo mismo sería no haberlo escuchado.
-      if (aceptadaAMano === direccion) {
-        await guardar(
-          { lat: null, lng: null },
-          "Guardado sin ubicación. No se incluirá en la ruta hasta corregir la dirección.",
-        );
-        return;
-      }
-
-      const ubicacion = await ubicarDireccion(direccion);
-
-      if (ubicacion.elegida) {
-        // La advertencia viaja CON el guardado y va primero: cómo se ubicó (la esquina, el lugar
-        // que eligió la guía, el tamaño del Plus Code).
-        await guardar(
-          { lat: ubicacion.elegida.lat, lng: ubicacion.elegida.lng },
-          [ubicacion.advertencia, avisoTelefono].filter(Boolean).join(" ") || null,
-        );
-        return;
-      }
-
-      // Acá está la regla 2 de la cabecera: hay dudas, así que no se guarda
-      // todavía. Si hay candidatos se muestran para elegir; si no hay ninguno,
-      // se ofrece guardarlo sin ubicar y corregirlo después.
-      setPorResolver({
-        candidatos: ubicacion.candidatos,
-        advertencia: ubicacion.advertencia ?? "No se pudo ubicar la dirección.",
-      });
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "No se pudo guardar en el dispositivo.");
-    } finally {
-      setGuardando(false);
-    }
-  }
-
-  async function elegirCandidato(s: SugerenciaDireccion) {
-    setGuardando(true);
-    try {
-      setCampos((c) => ({ ...c, direccion: s.direccion }));
-      setElegida({ texto: s.direccion, lat: s.lat, lng: s.lng });
-      await guardar(
-        { lat: s.lat, lng: s.lng },
-        telefono.ok ? telefono.aviso : `Teléfono sin validar: ${telefono.motivo}`,
-      );
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "No se pudo guardar en el dispositivo.");
-    } finally {
-      setGuardando(false);
-    }
-  }
-
-  async function guardarSinUbicar() {
-    setGuardando(true);
-    try {
-      await guardar(
-        { lat: null, lng: null },
-        "Guardado sin ubicación. No se incluirá en la ruta hasta corregir la dirección.",
-      );
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "No se pudo guardar en el dispositivo.");
-    } finally {
-      setGuardando(false);
-    }
-  }
+    if (f.porResolver || f.error || f.aviso) respuesta.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  }, [f.porResolver, f.error, f.aviso]);
 
   return (
-    // Columna de alto completo: los campos arriba y el botón de guardar clavado
-    // abajo. El scroll —si hace falta— es del bloque de campos, NO del
-    // formulario entero, que es lo que hacía que "Guardar pedido" quedara
-    // debajo del borde y hubiera que deslizar para llegar a él con el pedido ya
-    // escrito. Un formulario que se llena treinta veces al día no puede pedir
-    // un gesto extra para cerrarse.
-    <form onSubmit={onSubmit} className="flex h-full min-h-0 flex-col">
-      {/* La etiqueta va dentro de cada caja (ui/campo.tsx): sin el renglón de
-          encima, los campos entran de una sin deslizar.
-          content-start porque una rejilla que scrollea estira sus filas para
-          llenar el hueco cuando sobra alto, y los campos se irían separando
-          solos en un teléfono grande. */}
-      <div className="grid min-h-0 flex-1 content-start gap-2.5 overflow-y-auto px-4 pt-3">
-        {/* OF y teléfono, cortos y de números, comparten renglón. Solo la dirección
-            lleva * (obligatoria): la OF llega sola desde la guía o el código de
-            barras (spec 005). */}
-        <div className="grid grid-cols-2 gap-2.5">
-          <Campo
-            id="pl_of"
-            etiqueta="OF"
-            inputMode="numeric"
-            placeholder="123 456 789"
-            value={ofTexto}
-            onChange={(e) => setOfTexto(e.target.value)}
-            autoComplete="off"
-            enterKeyHint="next"
-            className="font-mono tabular-nums"
-            tono={ofEscrita && !of ? "aviso" : "normal"}
-            fin={
-              of ? (
-                <Check aria-hidden className="h-4 w-4 text-ok" />
+    // El botón de guardar clavado abajo y solo los campos con scroll: un formulario que se llena
+    // treinta veces al día no puede pedir un gesto extra para cerrarse.
+    <form onSubmit={f.onSubmit} className="flex h-full min-h-0 flex-col">
+      <div className="flex min-h-0 flex-1 flex-col gap-2.5 overflow-y-auto p-4">
+        <SeccionForm titulo="Destinatario">
+          <FilaCampo icono={User} etiqueta="Nombre" htmlFor="pl_nombre">
+            <input
+              id="pl_nombre"
+              placeholder={editando ? "Nombre y apellido" : "Nombre y apellido (opcional)"}
+              value={campos.nombre}
+              onChange={(e) => set("nombre", e.target.value)}
+              autoCapitalize="words"
+              autoComplete="off"
+              enterKeyHint="next"
+              className={ENTRADA_FILA}
+            />
+          </FilaCampo>
+          <FilaCampo
+            icono={Phone}
+            etiqueta="Teléfono"
+            htmlFor="pl_telefono"
+            aviso={telefonoEscrito && (!telefono.ok || Boolean(telefono.aviso))}
+            extra={
+              telefonoOk && telefono.ok ? (
+                <>✓ {telefono.telefono.legible}</>
+              ) : telefonoEscrito && !telefono.ok ? (
+                telefono.motivo
+              ) : telefono.ok && telefono.aviso ? (
+                telefono.aviso
               ) : null
             }
-          />
-          <Campo
-            id="pl_telefono"
-            etiqueta="Teléfono"
-            type="tel"
-            // inputMode "tel" saca el teclado numérico con el + y los signos, que
-            // es la diferencia entre teclear un número y pelear con un teclado
-            // de letras treinta veces al día.
-            inputMode="tel"
-            placeholder="9 1234 5678"
-            value={campos.telefono}
-            onChange={(e) => set("telefono", e.target.value)}
-            autoComplete="off"
-            enterKeyHint="next"
-            className="tabular-nums"
-            tono={telefonoEscrito && (!telefono.ok || telefono.aviso) ? "aviso" : "normal"}
-            fin={telefonoEscrito && telefono.ok && !telefono.aviso ? <Check aria-hidden className="h-4 w-4 text-ok" /> : null}
-          />
-        </div>
-
-        {/* Lo que dicen los dos campos de arriba, debajo del renglón y a todo el
-            ancho: en media caja un aviso se partía en cuatro líneas. El número
-            normalizado confirma que el +569 se agregó solo y que la llamada va
-            al destinatario correcto; cambiarlo descarta lo que había contestado
-            el anterior, y el conductor tiene que saberlo antes de guardar. */}
-        {(ofEscrita && !of) || telefonoEscrito || numeroCambiado ? (
-          <div className="-mt-1 space-y-0.5">
-            {ofEscrita && !of ? <NotaCampo tono="aviso">La OF admite solo números.</NotaCampo> : null}
-            {telefonoEscrito && telefono.ok ? (
-              <NotaCampo tono={telefono.aviso ? "aviso" : "ok"}>
-                {telefono.telefono.legible}
-                {telefono.aviso ? ` — ${telefono.aviso}` : null}
-              </NotaCampo>
-            ) : null}
-            {telefonoEscrito && !telefono.ok ? <NotaCampo tono="aviso">{telefono.motivo}</NotaCampo> : null}
-            {numeroCambiado ? (
-              <NotaCampo tono="aviso">Número distinto: se descarta la respuesta del anterior.</NotaCampo>
-            ) : null}
-          </div>
-        ) : null}
-
-        <Campo
-          id="pl_nombre"
-          etiqueta="Destinatario"
-          placeholder="Nombre y apellido"
-          value={campos.nombre}
-          onChange={(e) => set("nombre", e.target.value)}
-          // Los nombres van con mayúscula inicial y el teclado pasa al campo
-          // siguiente en vez de intentar enviar el formulario a medio llenar.
-          autoCapitalize="words"
-          autoComplete="off"
-          enterKeyHint="next"
-        />
-
-        {/* Sin descripción debajo: lo que falta o lo que está mal lo dice el mapa
-            de abajo, en un espacio reservado desde el principio. */}
-        <DireccionInput
-          id="pl_direccion"
-          etiqueta="Dirección *"
-          value={campos.direccion}
-          onChange={(texto) => set("direccion", texto)}
-          onSeleccionar={(s) => {
-            setElegida({ texto: s.direccion, lat: s.lat, lng: s.lng });
-            setAceptadaAMano(null);
-          }}
-          confirmada={direccionConfirmada}
-          punto={puntoPreview}
-          reservarMapa
-          onConfirmarManual={(texto) => {
-            setAceptadaAMano(texto);
-            setElegida(null);
-            setPorResolver(null);
-          }}
-        />
-
-        {/* La nota es opcional y la mayoría de los pedidos no lleva ninguna:
-            plegada es un renglón. Se abre tocándola —con el cursor ya adentro,
-            porque quien la toca es porque va a escribir— y se queda abierta sola
-            cuando el pedido que se está corrigiendo ya tenía una: ahí esconderla
-            sería esconder un dato escrito. */}
-        {notasAbiertas ? (
-          <CampoArea
-            id="pl_notas"
-            etiqueta="Notas"
-            placeholder="Depto., timbre, referencia de la casa"
-            value={campos.notas}
-            onChange={(e) => set("notas", e.target.value)}
-            enterKeyHint="done"
-            // Solo cuando la abrió el conductor. Editando un pedido que ya traía
-            // nota, robarle el foco al primer campo sería empezar por el final.
-            autoFocus={!pedido?.notas}
-            rows={2}
-          />
-        ) : (
-          <button
-            type="button"
-            onClick={() => setNotasAbiertas(true)}
-            className="flex min-h-11 items-center gap-2 rounded-[14px] border border-dashed border-separator px-3.5 text-sm font-medium text-muted active:bg-background"
           >
-            <StickyNote className="h-4 w-4 shrink-0 text-brand" />
-            Agregar nota
-          </button>
+            <div className="flex items-baseline gap-1.5">
+              {/* El +56 9 fijo (M11): se escribe solo el resto. */}
+              {!editando && !campos.telefono.trim().startsWith("+") ? <span className="shrink-0 font-mono text-base text-muted">+56 9</span> : null}
+              <input
+                id="pl_telefono"
+                type="tel"
+                inputMode="tel"
+                placeholder={editando ? "9 1234 5678" : ""}
+                value={campos.telefono}
+                onChange={(e) => set("telefono", e.target.value)}
+                autoComplete="off"
+                enterKeyHint="next"
+                className={cn(ENTRADA_FILA, "tabular-nums", !editando && "font-mono font-semibold")}
+              />
+            </div>
+          </FilaCampo>
+          {f.numeroCambiado ? (
+            <p className="border-t border-divider px-3.5 py-2 text-xs font-medium text-warn">Número distinto: se descarta la respuesta del anterior.</p>
+          ) : null}
+        </SeccionForm>
+
+        <SeccionForm titulo="Entrega">
+          {editando ? <FilaOf f={f} /> : null}
+          <FilaCampo
+            icono={MapPin}
+            etiqueta="Dirección *"
+            htmlFor="pl_direccion"
+            extra={f.puntoPreview ? "✓ ubicada" : null}
+          >
+            <DireccionInput
+              id="pl_direccion"
+              sinCaja
+              placeholder="Calle y número"
+              value={campos.direccion}
+              onChange={(texto) => set("direccion", texto)}
+              onSeleccionar={f.elegir}
+              confirmada={f.direccionConfirmada}
+            />
+          </FilaCampo>
+          {/* El punto que usará la ruta, dentro de la tarjeta (P2/M3). */}
+          {f.puntoPreview ? (
+            <div className="relative mx-2 mb-2 overflow-hidden rounded-xl">
+              <MapaPunto lat={f.puntoPreview.lat} lng={f.puntoPreview.lng} etiqueta={campos.direccion} alto={120} destacado />
+              <span className="pointer-events-none absolute bottom-2 left-2 rounded-full bg-card/95 px-2.5 py-1 text-xs font-semibold shadow-float">
+                Punto que usará la ruta
+              </span>
+            </div>
+          ) : null}
+          {!editando ? (
+            <FilaCampo icono={StickyNote} etiqueta="Notas" htmlFor="pl_notas">
+              <input
+                id="pl_notas"
+                placeholder="Depto., timbre, referencia"
+                value={campos.notas}
+                onChange={(e) => set("notas", e.target.value)}
+                autoComplete="off"
+                enterKeyHint="next"
+                className={ENTRADA_FILA}
+              />
+            </FilaCampo>
+          ) : null}
+          {!editando ? <FilaOf f={f} /> : null}
+        </SeccionForm>
+
+        {pedido ? (
+          <div className="flex flex-col">
+            <div className="overflow-hidden rounded-tarjeta bg-card shadow-[0_0_0_1px_var(--border),0_1px_2px_rgb(var(--shadow-ink)/0.05)]">
+              <SeccionPaquete form={f.paquete} fotoGuardadaId={pedido.fotoId} deshabilitado={f.guardando} />
+              {conNota ? (
+                <FilaCampo icono={StickyNote} etiqueta="Nota" htmlFor="pl_notas">
+                  <textarea
+                    id="pl_notas"
+                    rows={2}
+                    placeholder="Depto., timbre, referencia"
+                    value={campos.notas}
+                    onChange={(e) => set("notas", e.target.value)}
+                    autoFocus={!pedido.notas}
+                    className={cn(ENTRADA_FILA, "resize-none")}
+                  />
+                </FilaCampo>
+              ) : (
+                <FilaAbre icono={StickyNote} titulo="Agregar nota" onClick={() => setConNota(true)} />
+              )}
+            </div>
+          </div>
+        ) : (
+          <section className="mt-2 flex flex-col gap-2.5">
+            <TituloSeccion>Cobro</TituloSeccion>
+            <SelectorCobro valor={f.cobro == null ? null : f.cobro === "si"} onCambiar={(porPagar) => f.setCobro(porPagar ? "si" : "no")} />
+          </section>
         )}
 
-        {editando ? <SeccionPaquete form={paquete} fotoGuardadaId={pedido.fotoId} deshabilitado={guardando} /> : null}
-
-        {porResolver ? (
-          <ResolverDireccion
-            porResolver={porResolver}
-            guardando={guardando}
-            onElegir={(c) => void elegirCandidato(c)}
-            onGuardarSinUbicar={() => void guardarSinUbicar()}
-          />
-        ) : null}
-
-        {error ? (
-          <p className="rounded-xl border border-danger/20 bg-danger-bg px-3 py-2 text-sm text-danger">
-            {error}
-          </p>
-        ) : null}
-        {aviso ? (
-          <p className="rounded-xl bg-warn-bg px-3 py-2 text-sm text-warn">{aviso}</p>
-        ) : null}
+        {/* Lo que dice «Guardar» se lleva a la vista: quedaba al final, bajo el pie (2026-12-02). */}
+        <div ref={respuesta} className="flex flex-col gap-2.5 empty:hidden">
+          {f.porResolver ? (
+            <ResolverDireccion porResolver={f.porResolver} guardando={f.guardando} onElegir={(c) => void f.elegirCandidato(c)} />
+          ) : null}
+          {f.error ? <p className="rounded-xl bg-danger-bg px-3 py-2 text-sm font-medium text-danger">{f.error}</p> : null}
+          {f.aviso ? <p className="rounded-xl bg-warn-bg px-3 py-2 text-sm font-medium text-warn">{f.aviso}</p> : null}
+        </div>
       </div>
 
-      {/* Un solo botón y a todo el ancho. Es el único que importa en esta
-          pantalla, y de ancho completo se aprieta con el pulgar sin mirar y sin
-          apuntar —que es como se cargan treinta pedidos parado al lado de la
-          camioneta—. Para salir sin guardar está la flecha de arriba: un
-          "Cancelar" al lado era un segundo camino para lo mismo, comiéndose
-          medio ancho.
-          Clavado abajo y fuera del scroll: antes vivía al final de los campos y
-          había que deslizar para alcanzarlo, con el pedido ya escrito. Es el
-          gesto que sobra treinta veces al día.
-          La confirmación de guardado ya no va acá sino asomando desde abajo (ver
-          vista-pedido.tsx): en el borde de la pantalla no empuja el
-          formulario que el conductor ya está volviendo a llenar. */}
-      <div className="shrink-0 border-t border-divider px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3">
-        <Button type="submit" size="lg" disabled={guardando} className="w-full">
-          <Save className="h-4 w-4" />
-          {guardando ? "Guardando…" : editando ? "Guardar cambios" : "Guardar pedido"}
-        </Button>
+      {/* Un solo botón, a todo el ancho y clavado abajo en un pie blanco (P2/M11). */}
+      <div className="shrink-0 bg-card px-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-3 shadow-[0_-1px_0_var(--divider),0_-8px_24px_rgb(var(--shadow-ink)/0.06)]">
+        <button type="submit" disabled={f.guardando || f.lugarEnDuda} className={BOTON_PRINCIPAL}>
+          {editando ? <Save className="h-5 w-5" /> : <Check className="h-4 w-4" />}
+          {f.guardando ? "Guardando…" : editando ? "Guardar cambios" : "Guardar pedido"}
+        </button>
       </div>
     </form>
+  );
+}
+
+/** La OF: en mono y con su formato mientras no se escribe (P2/M3); «Solo números» al cargar. */
+function FilaOf({ f }: { f: ReturnType<typeof usePedidoForm> }) {
+  const [escribiendo, setEscribiendo] = useState(false);
+  return (
+    <FilaCampo icono={Hash} etiqueta="OF" htmlFor="pl_of" aviso={Boolean(f.ofEscrita) && !f.of}>
+      <input
+        id="pl_of"
+        inputMode="numeric"
+        placeholder="Solo números"
+        value={!escribiendo && f.of ? formatoOf(f.of) : f.ofTexto}
+        onFocus={() => setEscribiendo(true)}
+        onBlur={() => setEscribiendo(false)}
+        onChange={(e) => f.setOfTexto(e.target.value)}
+        autoComplete="off"
+        enterKeyHint="next"
+        className={cn(ENTRADA_FILA, "font-mono text-[15px] font-semibold tabular-nums")}
+      />
+    </FilaCampo>
   );
 }

@@ -63,36 +63,20 @@ número repetido («… 56 NO. 56»).
    - «Escanear los paquetes», al terminar la guía.
    - En una parada sin teléfono, «Escanear la etiqueta para llamar» (`parada-activa.tsx`). Tiene
      salida a mano («Teléfono», «Entregado»…; spec 017, E3).
-2. **Escáner.** `EscanearEtiqueta` abre `escanearCodigo()` al entrar.
-   - Fuera de la APK, o si se cancela, pasa a escribir: campo «OF» → «Buscar esta OF».
-   - Si lo leído no tiene dígitos: «Ese código no es de una etiqueta de Starken.»
+2. **Escáner en vivo** (`escaner-vivo.tsx`, el único desde el 2026-12-02: el de Google, su pantalla
+   clásica, la foto y el texto pegado salieron). La cámara de ARES lee el código y el texto de cada
+   cuadro (votos, `sesion-viva.ts`). Sin cámara (sin permiso, fuera de la APK): «Cámara no
+   disponible» e «Ingresar OF» como botón principal; la cámara no se vuelve a pedir hasta reabrir.
+   - Lo escrito que no es de Starken: «El código no corresponde a una etiqueta de Starken.»
 3. **Enlace.** `aplicarLecturaEtiqueta(fecha, { of, bulto })`:
-   - `null` → «Este paquete no está en los pedidos de hoy» + «Agregarlo como pedido».
+   - `null` → «No está en los pedidos de hoy» + «Agregar como pedido» (con lo firme leído).
    - Si no, devuelve `{ pedido, parada, direccionDistinta }`. La parada es la posición en la ruta
      vigente (`pedidosEnOrden`).
-4. **Resultado** (`resultado-escaneo.tsx`):
-   - «PARADA n de N», o «SIN RUTA TODAVÍA» + «Arma la ruta para saber su parada.».
-   - La descripción («Sin descripción» si no hay) y la OF.
-   - «Bultos: x de y · falta(n) k», o «· completo».
-   - «POR PAGAR $…», o «POR PAGAR · monto por revisar».
-   - El nombre y el teléfono, o «Destinatario sin leer» / «Teléfono sin leer».
-5. **Completar.**
-   - **«Foto de la etiqueta»** (solo con `esApp()` y si faltan datos; con los datos ya puestos,
-     «Leer la etiqueta de nuevo») llama a `leerFotoEtiqueta(foto)` (spec 021, 2026-11-07):
-     - Comprime a `LADO_MAXIMO.etiqueta` (1280 px).
-     - Saca el texto **solo con ML Kit** (`textoDeFoto`) y lo pasa por `leerEtiqueta`. Cualquier
-       texto sirve, aunque esté incompleto; sin texto, 422. Ni IA ni `/api/texto`: no hay red.
-     - La descripción del paquete va siempre con tres toques.
-     - Si `ofImpresa` es distinta de la OF del código, no se aplica: «La foto es de la OF … no se
-       usó». Si es igual, la lectura va con `ofConfirmada`.
-     - El bulto es el del código y, si la OF se escribió, el del texto.
-     - Si el pedido no tenía foto, esta queda como foto del paquete.
-   - **«Completar con el texto de la etiqueta»** abre «Texto de la etiqueta» → «Completar», que
-     pasa por `leerEtiqueta`. Un texto de otra OF no se aplica: «El texto pegado es de la OF …»
-     (así no queda pegada la etiqueta anterior).
-   - **«Describir el paquete (tres toques)»** abre `CamposPaquete` (tipo, tamaño, color, nota de
-     hasta 40 caracteres y foto) → «Guardar la descripción» (`guardarPaquete`).
-6. El botón de abajo dice «Escanear el siguiente paquete», o «Todos escaneados · escanear otra».
+4. **Lo leído** (`panel-vivo.tsx`): «PARADA n de N», bultos con «−1 bulto», nombre, teléfono con ✎ y
+   POR PAGAR; otra dirección en la etiqueta → `elegir-direccion.tsx`. La descripción del paquete
+   (tres toques) se pone en el formulario del pedido (`seccion-paquete.tsx`).
+5. La foto suelta de la etiqueta (`leerFotoEtiqueta`, ML Kit a 2400 y 1600 px) queda solo en
+   Diagnóstico → «Probar etiqueta».
 
 **Lo que reconoce `leerEtiqueta`.** Palabras clave: `DESTINATARIO`, `DIRECCI[OÓ]N`,
 `Tel`/`Teléfono`, `POR PAGAR`, `CONTADO`, `CTA CTE`, `Total Monto [O0].F.`, `Bulto N° x/y` y

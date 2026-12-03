@@ -2,15 +2,15 @@
 // se espera y, si el leído es de otra parada, lo dice en vez de darlo por bueno.
 // Puro: lo dibuja _componentes/aviso-otra-parada.tsx.
 
-import { formatoOf } from "@/lib/encomiendas/paquete";
 import type { ResultadoEscaneo } from "@/lib/encomiendas/local/almacen";
 
 /** La parada desde la que se abrió el escáner. */
 export type PaqueteEsperado = { pedidoId: string; secuencia: number; of: string | null };
 
-/** El título del escáner abierto desde la parada: «Parada 4 · OF 123 456 789». */
-export function tituloEsperado(e: PaqueteEsperado): string {
-  return e.of ? `Parada ${e.secuencia} · OF ${formatoOf(e.of)}` : `Parada ${e.secuencia}`;
+/** La ficha del escáner abierto desde la parada, junto a «Escanear etiqueta» (spec 050, C11):
+ *  «Parada 4». La OF que se lee va abajo, con la del paquete. */
+export function fichaEsperado(e: PaqueteEsperado): string {
+  return `Parada ${e.secuencia}`;
 }
 
 /** Qué decir si el paquete leído no es el de la parada; null si es el mismo. */

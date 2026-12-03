@@ -4,7 +4,8 @@
 // quedó lejos de las demás, o sin ubicar, y con varias a la vez se olvida cuál es:
 // la franja la deja siempre a la vista, pegada a los botones, con «Editar» y
 // «Mantener». Con ediciones hechas ofrece «Recalcular ruta»: el orden se rehace
-// cuando el conductor lo pide, no con cada corrección.
+// cuando el conductor lo pide, no con cada corrección. Spec 050 (O5): tarjeta amarilla
+// con los botones centrados; «Editar» lleno y lo demás con contorno.
 
 import { MapPinOff, Pencil, RefreshCw } from "lucide-react";
 import { formatDistancia } from "@/lib/comun/format";
@@ -50,7 +51,11 @@ export function pendientesDeCorregir(
   ];
 }
 
-const BOTON ="flex h-9 items-center justify-center gap-1 rounded-full px-3 text-xs font-semibold transition-transform active:scale-[0.97] disabled:pointer-events-none disabled:opacity-50";
+const BOTON = "flex h-10 items-center justify-center gap-1.5 rounded-full px-3.5 text-[13px] font-semibold transition-transform active:scale-[0.97] disabled:pointer-events-none disabled:opacity-50";
+/** Lo de contorno sobre el amarillo. */
+const CONTORNO = "border border-warn/30 bg-card text-warn";
+/** La tarjeta: radio 18, con un borde del mismo amarillo. */
+const TARJETA_AVISO = "rounded-tarjeta p-3.5 shadow-[0_1px_2px_rgb(var(--shadow-ink)/0.05)] ring-1 ring-warn/20";
 
 export function FranjaPendientes({
   pendientes,
@@ -80,7 +85,7 @@ export function FranjaPendientes({
       type="button"
       onClick={onRecalcular}
       disabled={bloqueada}
-      className={cn(BOTON, "ml-auto", primera ? "border border-warn/30 text-warn" : "bg-brand text-brand-foreground")}
+      className={cn(BOTON, primera ? CONTORNO : "ml-auto bg-brand text-brand-foreground")}
     >
       <RefreshCw className={cn("h-3.5 w-3.5", recalculando && "animate-spin")} />
       {recalculando ? "Recalculando…" : "Recalcular ruta"}
@@ -90,8 +95,8 @@ export function FranjaPendientes({
   // Sin pendientes: lo único que queda es aplicar lo corregido.
   if (!primera) {
     return (
-      <div className="mt-2 flex shrink-0 items-center gap-2 rounded-xl bg-background px-3 py-1.5 text-xs">
-        <Pencil className="h-3.5 w-3.5 shrink-0 text-muted" />
+      <div className={cn("flex shrink-0 items-center gap-2 bg-card text-sm font-semibold", TARJETA_AVISO, "py-2.5 ring-border")}>
+        <Pencil className="h-4 w-4 shrink-0 text-muted" />
         <span className="min-w-0 flex-1 truncate">Direcciones corregidas</span>
         {recalcular}
       </div>
@@ -99,27 +104,24 @@ export function FranjaPendientes({
   }
 
   return (
-    <div className="mt-2 shrink-0 rounded-xl bg-warn-bg px-3 py-2 text-xs text-warn" data-franja-pendientes>
-      <p className="flex items-center gap-2">
-        <MapPinOff className="h-3.5 w-3.5 shrink-0" />
-        <span className="min-w-0 flex-1 truncate font-semibold">
-          {pendientes.length > 1 ? `Corregir 1 de ${pendientes.length} · ` : "Corregir · "}
-          {primera.direccion || "Sin dirección"}
-        </span>
-      </p>
-      <p className="mt-0.5 truncate pl-[22px] text-xs">{primera.motivo}</p>
-      <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+    <div className={cn("flex shrink-0 flex-col gap-3 bg-warn-bg text-warn", TARJETA_AVISO)} data-franja-pendientes>
+      <div className="flex items-start gap-2">
+        <MapPinOff className="mt-0.5 h-4 w-4 shrink-0" />
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-sm font-semibold">
+            {pendientes.length > 1 ? `Corregir 1 de ${pendientes.length} · ` : "Corregir · "}
+            {primera.direccion || "Sin dirección"}
+          </p>
+          <p className="truncate text-xs font-medium">{primera.motivo}</p>
+        </div>
+      </div>
+      <div className="flex flex-wrap items-center justify-center gap-1.5">
         <button type="button" onClick={() => onEditar(primera.pedidoId)} disabled={bloqueada} className={cn(BOTON, "bg-warn text-white")}>
           <Pencil className="h-3.5 w-3.5" />
           Editar
         </button>
         {primera.sePuedeMantener ? (
-          <button
-            type="button"
-            onClick={() => onMantener(primera.pedidoId)}
-            disabled={bloqueada}
-            className={cn(BOTON, "border border-warn/30")}
-          >
+          <button type="button" onClick={() => onMantener(primera.pedidoId)} disabled={bloqueada} className={cn(BOTON, CONTORNO)}>
             Mantener
           </button>
         ) : null}

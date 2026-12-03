@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Día vacío</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./ares.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&amp;family=IBM+Plex+Mono:wght@500;600&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div class="app pantalla">
+  <div class="capa"><dc-import name="Mapa" escena="vacio" hint-size="390px,844px"></dc-import></div>
+  <div style="position: absolute; top: 0; left: 0"><dc-import name="Carril" escanear="{{ false }}" hint-size="390px,120px"></dc-import></div>
+  <div style="position: absolute; left: 0; bottom: 492px"><dc-import name="Controles" siguiendo="{{ false }}" hint-size="390px,60px"></dc-import></div>
+  <section class="hoja hoja-media" style="display: flex; flex-direction: column; gap: 12px; background: var(--fondo)">
+    <div class="hoja-cabecera"><div class="tirador"></div>
+      <div style="display: flex; gap: 12px; align-items: center; margin-top: 4px">
+        <span class="num-parada" style="font-size: 16px">0</span>
+        <div style="flex: 1; min-width: 0"><p style="margin: 0; font: 600 13px Manrope, sans-serif; color: var(--apagado)">Lunes 30 de noviembre</p>
+        <h1 class="titulo-hoja" style="margin-top: 2px">Sin pedidos para hoy</h1></div>
+      </div>
+    </div>
+    <button class="btn btn-principal" type="button"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3Z"></path><circle cx="12" cy="13" r="3"></circle></svg>Cargar guía</button>
+    <button class="btn btn-texto" type="button" style="color: var(--apagado); font-size: 14px; font-weight: 600"><svg class="i i-s" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M12 5v14"></path></svg>Agregar pedido manualmente</button>
+    <div>
+      <h2 class="seccion" style="margin-top: 4px">Estadísticas del día anterior</h2>
+      <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+        <div class="tarjeta" style="padding: 14px; display: flex; flex-direction: column; gap: 2px"><span style="font: 800 30px/1 Manrope, sans-serif">26</span><span style="display: flex; align-items: center; gap: 4px; font: 500 13px Manrope, sans-serif; color: var(--apagado)"><span style="color: var(--ok)">✓</span>entregados</span></div>
+        <div class="tarjeta" style="padding: 14px; display: flex; flex-direction: column; gap: 2px"><span style="font: 800 30px/1 Manrope, sans-serif">1</span><span style="display: flex; align-items: center; gap: 4px; font: 500 13px Manrope, sans-serif; color: var(--apagado)"><span style="color: var(--peligro)">✕</span>no entregado</span></div>
+      </div>
+    </div>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

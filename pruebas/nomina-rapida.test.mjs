@@ -61,7 +61,7 @@ function doradaDeHoy() {
   const fin = barrerComoLaPantalla(cuadros);
   return {
     _nota:
-      "Barrido inventado (pruebas/barrido-sintetico.mjs: calles reales, OF, números y nombres inventados) y lo que decidía resultadoNomina antes de la spec 036. Se regenera con ACTUALIZAR_DORADA=1 solo si un cambio de la lectura es a propósito.",
+      "Barrido inventado (pruebas/barrido-sintetico.mjs: calles reales, OF, números y nombres inventados) y lo que decidía resultadoNomina antes de la spec 036; regenerada el 2026-12-01: la misma calle con otro número de casa ya no junta dos encargos (de 98 encargos, 92 firmes, a los 100 firmes); el 2026-12-02, una lectura de Bolognesi pasa de una casa a su vecina (los mismos 100 firmes). Se regenera con ACTUALIZAR_DORADA=1 solo si un cambio de la lectura es a propósito.",
     cuadros: cuadros.length,
     mitad: proyectar(bn.resultadoNomina(mitad.porFilas, { cerca: true })),
     porFilas: proyectar(bn.resultadoNomina(fin.porFilas, { cerca: true })),

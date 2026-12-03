@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Ruta propuesta</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./ares.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div class="app pantalla">
+  <div class="capa"><dc-import name="Mapa" escena="propuesta" hint-size="390px,844px"></dc-import></div>
+  <div style="position: absolute; top: 0; left: 0"><dc-import name="Carril" escanear="{{ false }}" hint-size="390px,120px"></dc-import></div>
+  <section class="hoja hoja-media" style="padding: 0 16px 20px; display: flex; flex-direction: column; gap: 12px; background: var(--fondo)">
+    <div class="hoja-cabecera"><div class="tirador"></div>
+    <div style="display: flex; align-items: center; gap: 12px; margin-top: 4px">
+      <span class="num-parada"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="19" r="3"></circle><path d="M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15"></path><circle cx="18" cy="5" r="3"></circle></svg></span>
+      <div style="flex: 1; min-width: 0"><h1 class="titulo-hoja">Ruta propuesta</h1><div class="texto-2">24 paradas</div></div>
+      <button type="button" aria-label="Invertir orden de ruta" style="width: 48px; height: 48px; flex: none; border-radius: 14px; border: 0; background: var(--marca-suave); color: var(--marca); display: flex; align-items: center; justify-content: center"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m21 16-4 4-4-4M17 20V4M3 8l4-4 4 4M7 4v16"></path></svg></button>
+    </div>
+    </div>
+    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px">
+      <div class="tarjeta" style="padding: 10px 14px"><div class="mono" style="font-size: 22px; font-weight: 600">18.4 km</div><div class="texto-2">incluye regreso</div></div>
+      <div class="tarjeta" style="padding: 10px 14px"><div class="mono" style="font-size: 22px; font-weight: 600">1 h 25 min</div><div class="texto-2">◷ tiempo de ruta</div></div>
+    </div>
+    <div class="lista" style="flex: 1; overflow: hidden">
+      <sc-for list="{{ paradas }}" as="p" hint-placeholder-count="4">
+        <div style="display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-bottom: 1px solid #ece4dd">
+          <span class="num-parada num-chico">{{ p.n }}</span>
+          <div style="flex: 1; min-width: 0"><div style="font: 600 14px Manrope, sans-serif">{{ p.dir }}</div><div class="texto-2">{{ p.sub }}</div></div>
+          <span class="chip" style="background: {{ p.chipFondo }}; color: {{ p.chipColor }}">{{ p.chip }}</span>
+          <button type="button" aria-label="Quitar de la ruta" style="width: 32px; height: 32px; border: 0; background: transparent; color: #6b5f57; display: flex; align-items: center; justify-content: center"><svg class="i i-s" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg></button>
+        </div>
+      </sc-for>
+    </div>
+    <div style="display: flex; gap: 8px">
+      <button type="button" aria-label="Descartar ruta" style="width: 48px; height: 48px; flex: none; border-radius: 999px; border: 1px solid #d9cfc6; background: #fdfbf9; color: #6b5f57; display: flex; align-items: center; justify-content: center"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"></path></svg></button>
+      <button class="btn btn-principal" type="button"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg>Usar esta ruta</button>
+    </div>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {
+      paradas: [
+        { n: 1, dir: 'Pasaje Inventado 1234', sub: 'OF 300 000 101', chip: '◷ 10:00 - 12:00', chipFondo: '#fff4ef', chipColor: '#c4491a' },
+        { n: 2, dir: 'Calle Ejemplo 56', sub: 'OF 300 000 102', chip: '✓ confirmó', chipFondo: '#e3f1ea', chipColor: '#0f6b45' },
+        { n: 3, dir: 'Av. Ejemplo 450', sub: 'OF 300 000 103', chip: 'por llamar', chipFondo: '#ebe3dc', chipColor: '#6b5f57' },
+        { n: 4, dir: 'Pasaje Uno 1460', sub: 'OF 300 000 104', chip: 'por llamar', chipFondo: '#ebe3dc', chipColor: '#6b5f57' },
+      ],
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -16,6 +16,10 @@ import { Check, Loader2, Sparkles } from "lucide-react";
 import { DireccionInput } from "@/components/direccion/direccion-input";
 import { MapaPunto } from "@/components/direccion/mapa-punto";
 import { BotonTelefono, CampoTelefono } from "./campo-telefono";
+import { cn } from "@/lib/comun/utils";
+import { BOTON_PRINCIPAL, CHICO } from "./botones";
+import { FICHA_SOLIDA } from "./fichas";
+import { TARJETA } from "./superficies";
 import {
   aplicarCorreccion,
   type CorreccionEditada,
@@ -33,8 +37,12 @@ export function ConfirmarCorrecciones({
   propuestas,
   onAplicada,
   onConfirmada,
+  destacada = false,
 }: {
   propuestas: PropuestaCorreccion[];
+  /** La tarjeta que se está resolviendo en «Listo» (spec 050): con contorno de marca y sin
+   *  el rótulo de arriba, porque la cuenta ya va en el título del paso. */
+  destacada?: boolean;
   /** Se confirmó una: la pantalla vuelve a leer los pedidos. */
   onAplicada: () => void;
   /** Cada confirmada, para que quien tiene la lista la saque (spec 033). */
@@ -77,7 +85,7 @@ export function ConfirmarCorrecciones({
 
   return (
     <div className="space-y-2.5 text-left">
-      <p className="flex items-center gap-1.5 text-sm font-semibold text-brand">
+      <p className={destacada ? "sr-only" : "flex items-center gap-1.5 text-sm font-semibold text-brand"}>
         <Sparkles className="h-4 w-4" />
         {pendientes.length === 0
           ? "Correcciones revisadas"
@@ -91,7 +99,7 @@ export function ConfirmarCorrecciones({
         const guardada = confirmadas[p.pedidoId];
         if (guardada != null) {
           return (
-            <p key={p.pedidoId} className="flex items-center gap-2 rounded-xl bg-card px-3 py-2 text-sm shadow-soft">
+            <p key={p.pedidoId} className={cn(TARJETA, "flex items-center gap-2 text-sm")}>
               <Check className="h-4 w-4 shrink-0 text-ok" />
               <span className="min-w-0 flex-1 truncate">{guardada}</span>
             </p>
@@ -100,7 +108,14 @@ export function ConfirmarCorrecciones({
         const edicion = ediciones[p.pedidoId];
         const punto = edicion ? puntoDe(edicion) : null;
         return (
-          <div key={p.pedidoId} className="space-y-2 rounded-2xl bg-card p-3 shadow-soft">
+          <div
+            key={p.pedidoId}
+            className={
+              destacada
+                ? "space-y-2.5 rounded-tarjeta bg-card p-3.5 shadow-[0_0_0_1.5px_var(--brand),0_8px_24px_rgb(196_73_26/0.14)]"
+                : cn(TARJETA, "space-y-2")
+            }
+          >
             <p className="text-xs text-muted">{p.nombre}</p>
             <p className="text-xs text-muted">
               Decía: <span className="line-through">{p.original}</span>
@@ -151,7 +166,7 @@ export function ConfirmarCorrecciones({
                     dueño 2026-11-29): toda propuesta se confirma, la etiqueta no agrega otra decisión. */}
                 {p.soloCalle ? (
                   <div className="flex flex-wrap gap-1.5">
-                    <span className="rounded-full bg-warn-bg px-2 py-0.5 text-xs font-medium text-warn">Solo la calle</span>
+                    <span className={FICHA_SOLIDA}>⚠ Solo la calle</span>
                   </div>
                 ) : null}
                 <MapaPunto lat={p.lat} lng={p.lng} etiqueta={p.direccion} alto={130} />
@@ -167,7 +182,7 @@ export function ConfirmarCorrecciones({
               type="button"
               disabled={guardando != null || (edicion != null && punto == null)}
               onClick={() => void confirmar([{ p, editada: punto ?? undefined }])}
-              className="flex h-11 w-full items-center justify-center gap-1.5 rounded-full bg-brand text-sm font-semibold text-brand-foreground disabled:opacity-50"
+              className={cn(BOTON_PRINCIPAL, CHICO)}
             >
               {guardando === p.pedidoId ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}
               Confirmar

@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Accesibilidad</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./ares.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div class="app pantalla">
+  <div class="ventana">
+    <header class="ventana-cabecera" style="padding: 16px 8px 14px 16px; gap: 12px; box-shadow: 0 1px 0 var(--divisor)">
+      <span class="num-parada" style="background: var(--texto); box-shadow: 0 4px 12px rgba(34,26,21,.25)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1 7 17M17 7l2.1-2.1"></path></svg></span>
+      <div style="flex: 1; min-width: 0"><h1 class="titulo-hoja">Accesibilidad</h1></div>
+      <button class="btn-ico" type="button" aria-label="Cerrar"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"></path></svg></button>
+    </header>
+    <div class="ventana-cuerpo" style="padding-top: 16px">
+      <h2 class="seccion" style="margin: 0">Llamadas</h2>
+      <div class="lista">
+        <div class="fila" style="gap: 12px; min-height: 60px"><span class="icono-tile" style="width: 32px; height: 32px; border-radius: 8px; background: var(--marca); color: #fff; box-shadow: 0 3px 8px rgba(196,73,26,.28)"><svg class="i i-s" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4V5ZM15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"></path></svg></span><span style="flex: 1; display: flex; flex-direction: column; gap: 2px"><span style="font: 700 15px Manrope, sans-serif">Altavoz</span><span class="texto-2">Activado</span></span><span role="switch" aria-checked="true" style="width: 48px; height: 28px; border-radius: 999px; background: var(--marca); position: relative; flex: none; box-shadow: 0 3px 8px rgba(196,73,26,.28)"><span style="position: absolute; top: 3px; right: 3px; width: 22px; height: 22px; border-radius: 999px; background: #fff; box-shadow: 0 1px 3px rgba(34,26,21,.3)"></span></span></div>
+      </div>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

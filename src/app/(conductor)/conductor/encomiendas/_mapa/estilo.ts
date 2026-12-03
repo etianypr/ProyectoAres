@@ -6,7 +6,7 @@ import type { Trazado } from "@/lib/geo/coordenada";
 
 // El estilo, el worker y sus ajustes viven en lib/geo/estilo-mapa.ts: los
 // comparte la estampilla de una dirección (components/direccion).
-export { ESTILO, URL_WORKER, ajustarEstilo } from "@/lib/geo/estilo-mapa";
+export { ESTILO, ajustarEstilo } from "@/lib/geo/estilo-mapa";
 
 export const FUENTE_DIA = "ruta-dia";
 export const FUENTE_NAV = "ruta-navegacion";
@@ -46,7 +46,8 @@ function agregarLinea(
         type: "line",
         source: fuente,
         layout: forma,
-        paint: { "line-color": "#fdfbf9", "line-width": casco, "line-opacity": 0.95 },
+        // Opaco, como el diseño (spec 050).
+        paint: { "line-color": "#fdfbf9", "line-width": casco, "line-opacity": 1 },
       },
       debajoDe,
     );
@@ -108,7 +109,9 @@ export function resaltarCalles(mapa: maplibregl.Map): void {
       mapa.setLayoutProperty(id, "text-size", ["interpolate", ["linear"], ["zoom"], 13, 12, 15, 14, 17, 16]);
       mapa.setPaintProperty(id, "text-color", "#2a211c");
       mapa.setPaintProperty(id, "text-halo-color", "#ffffff");
-      mapa.setPaintProperty(id, "text-halo-width", 2);
+      // Halo de 3, como el diseño (spec 050); la letra sigue en Noto Sans: MapLibre solo
+      // dibuja las fuentes que trae el mapa, y Manrope no está.
+      mapa.setPaintProperty(id, "text-halo-width", 3);
       mapa.setPaintProperty(id, "text-halo-blur", 0);
     });
   }

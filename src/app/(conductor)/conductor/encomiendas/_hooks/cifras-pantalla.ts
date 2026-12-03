@@ -10,6 +10,8 @@ type CifrasPantalla = {
   /** Cuántos de ellos no tienen punto en el mapa. */
   sinUbicar: number;
   entregadas: number;
+  /** Las de la ruta dejadas con «Dejar como pendiente» que siguen sin cerrar (el ↻ del carril). */
+  postergadas: number;
   noEntregadas: number;
   /** Entregadas sobre el total de paradas, redondeado. */
   porcentaje: number;
@@ -23,15 +25,18 @@ export function cifrasPantalla(paradas: Parada[], pedidos: Pedido[]): CifrasPant
     sinRutear,
     sinUbicar: sinRutear.filter((p) => p.lat == null || p.lng == null).length,
     entregadas,
+    postergadas: paradas.filter((p) => p.pedido.resultado === "pendiente" && p.pedido.postergado).length,
     noEntregadas: paradas.filter((p) => p.pedido.resultado === "no_entregado").length,
     porcentaje: paradas.length > 0 ? Math.round((entregadas / paradas.length) * 100) : 0,
   };
 }
 
-/** Cómo terminó el día, para la cabecera de "Cerrar el día" (spec 027): todos
- *  los pedidos del día y no solo los de la ruta, igual que la pantalla de cierre
- *  (spec 007). Uno que nunca entró a la ruta tampoco se entregó: vuelve a Starken. */
-export function cierreDelDia(pedidos: Pedido[]): { entregadas: number; noEntregadas: number } {
+/** Cómo terminó el día, para la cabecera de «Ruta completada» (spec 027): todos los pedidos
+ *  del día y no solo los de la ruta, igual que la pantalla de cierre (spec 007), salvo los
+ *  pendientes `fuera` de la ruta, que todavía se pueden sumar (spec 033, llega-tarde): no son
+ *  «no entregados» mientras tanto, igual que en la lista de abajo (contenido-hoja.tsx). */
+export function cierreDelDia(pedidos: Pedido[], fuera: Pedido[] = []): { entregadas: number; noEntregadas: number } {
   const entregadas = pedidos.filter((p) => p.resultado === "entregado").length;
-  return { entregadas, noEntregadas: pedidos.length - entregadas };
+  const idsFuera = new Set(fuera.map((p) => p.id));
+  return { entregadas, noEntregadas: pedidos.filter((p) => p.resultado !== "entregado" && !idsFuera.has(p.id)).length };
 }

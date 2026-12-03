@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Ruta completada</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./ares.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div class="app pantalla">
+  <div class="capa"><dc-import name="Mapa" escena="carga" hint-size="390px,844px"></dc-import></div>
+  <div style="position: absolute; top: 0; left: 0"><dc-import name="Carril" escanear="{{ true }}" resumen="{{ true }}" hint-size="390px,120px"></dc-import></div>
+  <section class="hoja hoja-media" style="display: flex; flex-direction: column; gap: 10px; background: var(--fondo)">
+    <div class="hoja-cabecera"><div class="tirador"></div>
+      <div style="display: flex; gap: 12px; align-items: center; margin-top: 4px">
+        <span class="num-parada num-parada-ok"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" style="width: 24px; height: 24px; stroke-width: 2.6"><path d="M20 6 9 17l-5-5"></path></svg></span>
+        <div style="flex: 1; min-width: 0"><p style="margin: 0; font: 600 13px Manrope, sans-serif; color: var(--apagado)">Lunes 30 de noviembre</p><h1 class="titulo-hoja" style="margin-top: 2px">Ruta completada</h1></div>
+      </div>
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px">
+        <span class="chip chip-solido-ok" style="justify-content: center; height: 32px; font-size: 13px"><svg class="i i-s" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg>28 entregados</span>
+        <span class="chip chip-solido-peligro" style="justify-content: center; height: 32px; font-size: 13px"><svg class="i i-s" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"></path></svg>2 no entregados</span>
+      </div>
+    </div>
+    <div class="lista">
+      <div class="fila" style="gap: 10px; padding: 12px 14px 10px">
+        <span style="flex: 1; display: flex; flex-direction: column; gap: 2px"><span style="font: 700 15px Manrope, sans-serif">No entregados · 2</span></span>
+      </div>
+        <div class="fila" style="gap: 12px">
+          <span class="num-parada num-chico" style="background: var(--peligro); box-shadow: 0 3px 8px rgba(179,38,30,.28)"><svg class="i i-s" viewBox="0 0 24 24" aria-hidden="true" style="stroke-width: 2.6"><path d="M18 6 6 18M6 6l12 12"></path></svg></span>
+          <div style="flex: 1; min-width: 0"><div class="mono" style="font-size: 14px; font-weight: 700">OF 300 000 107</div><div class="texto-2">Pasaje Diez 77</div></div>
+          <span class="chip chip-solido-peligro">No entregado</span>
+        </div>
+        <div class="fila" style="gap: 12px">
+          <span class="num-parada num-chico" style="background: var(--tarjeta); color: var(--apagado); box-shadow: inset 0 0 0 1.5px var(--borde-fuerte)"><svg class="i i-s" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg></span>
+          <div style="flex: 1; min-width: 0"><div class="mono" style="font-size: 14px; font-weight: 700">OF 300 000 119</div><div class="texto-2">Calle Ejemplo 890</div></div>
+          <span class="chip chip-contorno">Sin visitar</span>
+        </div>
+    </div>
+    <button type="button" class="lista" style="width: 100%; display: flex; align-items: center; gap: 12px; padding: 12px 14px; border: 0; text-align: left; font: inherit; color: var(--texto)">
+      <span class="icono-tile"><svg class="i i-s" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 16V8a2 2 0 0 0-1-1.7l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.7l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16ZM3.3 7 12 12l8.7-5M12 22V12"></path></svg></span>
+      <span style="flex: 1; display: flex; flex-direction: column; gap: 2px"><span style="font: 700 15px Manrope, sans-serif">Ruta del día · 30</span><span class="texto-2">28 entregados · 2 no entregados</span></span>
+      <span style="display: flex; color: var(--apagado)"><svg class="i i-s" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></span>
+    </button>
+    <button class="btn btn-principal" type="button" disabled style="margin-top: auto; opacity: .5"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m16 16 2 2 4-4M21 10V8a2 2 0 0 0-1-1.7l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.7l7 4a2 2 0 0 0 2 0l2-1.1M3.3 7 12 12l8.7-5M12 22V12"></path></svg>Cerrar día · <span class="mono">6</span></button>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

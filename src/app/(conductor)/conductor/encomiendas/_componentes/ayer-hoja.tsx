@@ -1,27 +1,34 @@
-// Cómo terminó ayer, adentro de la hoja con el día vacío (spec 027, paso 1): es
-// lo único que hay para mirar antes de cargar la guía.
+// Cómo terminó el día anterior, adentro de la hoja con el día vacío (spec 027, paso 1): es
+// lo único que hay para mirar antes de cargar la guía. Spec 050 (V2G1): dos tarjetas blancas
+// con la cifra grande; el ✓ y el ✕ dicen cuál es cuál además del color.
 
-import { Check, X } from "lucide-react";
+import { useCuenta } from "../_hooks/use-cuenta";
+import { TARJETA } from "./superficies";
 import { Seccion } from "./seccion";
 
-export function AyerHoja({ ayer }: { ayer: { entregadas: number; noEntregadas: number } }) {
-  const celda = "rounded-2xl bg-card px-3.5 py-3 shadow-soft";
+export function AyerHoja({ ayer }: { ayer: { entregadas: number; noEntregadas: number; deHoy?: boolean } }) {
+  // Cuentan hasta su valor al aparecer (dueño, 2026-12-01).
+  const entregadas = useCuenta(ayer.entregadas);
+  const noEntregadas = useCuenta(ayer.noEntregadas);
+  const celda = `${TARJETA} flex flex-col gap-0.5`;
+  const cifra = "text-[30px] font-extrabold leading-none tabular-nums";
+  const rotulo = "flex items-center gap-1 text-[13px] font-medium text-muted";
   return (
-    <Seccion titulo="Ayer">
-      <div className="grid grid-cols-2 gap-2">
+    <Seccion titulo={ayer.deHoy ? "Estadísticas de hoy" : "Estadísticas del día anterior"}>
+      <div className="grid grid-cols-2 gap-2.5">
         <div className={celda}>
-          <p className="text-2xl font-bold leading-tight tabular-nums">{ayer.entregadas}</p>
-          <p className="flex items-center gap-1 text-xs text-muted">
-            <Check className="h-3.5 w-3.5 text-ok" />
+          <span className={cifra}>{entregadas}</span>
+          <span className={rotulo}>
+            <span className="text-ok">✓</span>
             {ayer.entregadas === 1 ? "entregado" : "entregados"}
-          </p>
+          </span>
         </div>
         <div className={celda}>
-          <p className="text-2xl font-bold leading-tight tabular-nums">{ayer.noEntregadas}</p>
-          <p className="flex items-center gap-1 text-xs text-muted">
-            <X className="h-3.5 w-3.5 text-danger" />
+          <span className={cifra}>{noEntregadas}</span>
+          <span className={rotulo}>
+            <span className="text-danger">✕</span>
             {ayer.noEntregadas === 1 ? "no entregado" : "no entregados"}
-          </p>
+          </span>
         </div>
       </div>
     </Seccion>

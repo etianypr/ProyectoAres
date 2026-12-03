@@ -46,8 +46,9 @@ export async function guardarEtiquetaLeida(
   e: { codigo: CodigoEtiqueta; votos: Votos | null; r: ResultadoEscaneo },
   foto: Foto,
   fotoDelCuadro: boolean,
-  /** El conductor corrigió el teléfono a mano (✎): lo leído no lo pisa. */
+  /** El conductor corrigió el teléfono o el nombre a mano (✎): lo leído no los pisa. */
   telefonoAMano = false,
+  nombreAMano = false,
 ): Promise<{ r: ResultadoEscaneo; resultado: ResultadoVotos | null; conDato: boolean }> {
   // Solo la foto de esta etiqueta: si el conductor ya pasó a otra caja, es de otra persona.
   const suya = foto !== null && fotoEsDe(foto, e.codigo.of);
@@ -56,7 +57,8 @@ export async function guardarEtiquetaLeida(
   const resultado = votos ? resultadoVotos(votos) : null;
   const firmes = resultado ? soloLoFirme(resultado) : null;
   if (firmes && telefonoAMano) firmes.telefono = null;
-  const conDato = Boolean(telefonoAMano || (firmes && (firmes.destinatario || firmes.telefono || firmes.porPagar != null)));
+  if (firmes && nombreAMano) firmes.destinatario = null;
+  const conDato = Boolean(telefonoAMano || nombreAMano || (firmes && (firmes.destinatario || firmes.telefono || firmes.porPagar != null)));
   let r = e.r;
   try {
     if (resultado && firmes) {
@@ -107,8 +109,8 @@ export function etiquetaParaPedido(codigo: CodigoEtiqueta, votos: Votos | null, 
   };
 }
 
-/** Desde el escáner de Google (o sin lectura): solo la OF, como antes. */
-export const soloLaOf = (of: string): EtiquetaParaPedido => etiquetaParaPedido({ of, bulto: null }, null, null);
+/** Sin lectura de la etiqueta (la OF escrita a mano): solo la OF. */
+export const soloLaOf = (of: string, bulto: number | null = null): EtiquetaParaPedido => etiquetaParaPedido({ of, bulto }, null, null);
 
 /** El pedido nuevo de la etiqueta ya guardado (con nombre, teléfono y pago): se cuenta su
  *  bulto y se guarda la foto, como al leer una etiqueta del día. Si el conductor cambió la OF

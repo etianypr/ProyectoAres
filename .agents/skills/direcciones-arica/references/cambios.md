@@ -30,7 +30,7 @@ skill `recorrer-conductor`.
 2. Ojo con `solo_calle` de una calle larga: su punto puede estar a kilómetros de la puerta. Que
    entre a la ruta con ⚠ cambia el km de la ruta (skill `rutas-ares`): mídelo.
 3. Hoy la duda deja el pedido sin punto en tres lugares: `cargar-guia.tsx`, `reintentarUbicar` y
-   `resultado-escaneo.tsx`. Los tres tienen que dar el mismo trato.
+   la otra dirección de la etiqueta (`use-oferta-etiqueta.ts`). Los tres tienen que dar el mismo trato.
 4. «Antes de armar la ruta» es el paso 2 del flujo del conductor: el conductor elige el lugar
    (`ResolverDireccion`) o llama al receptor. El aviso dos paradas antes depende de la 020.
 5. Pruebas: el almacén con `fake-indexeddb` (como `3-almacen`) y, si sube la versión,

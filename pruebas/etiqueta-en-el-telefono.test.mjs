@@ -108,3 +108,44 @@ test("si las dos lecturas no coinciden en el teléfono, queda por revisar (sin r
   assert.ok(e.dudosos.includes("telefono"));
   assert.deepEqual(salidas, []);
 });
+
+test("APK 1.17.0: la foto pide probar la etiqueta girada y, con las cajas, lee las dos columnas en orden", async () => {
+  const r = (texto, x, y, ancho = 300) => ({ texto, x, y, ancho, alto: 30 });
+  // REMITENTE y DESTINATARIO lado a lado, en el orden cruzado en que los da ML Kit.
+  const renglones = [
+    r("REMITENTE:", 0, 0), r("DESTINATARIO:", 400, 0),
+    r("TIENDA SPA", 0, 40), r("ANA ROJAS", 400, 40),
+    r("Tel 988887777", 0, 80), r("Tel 912345678", 400, 80),
+    r("CONTADO", 400, 120),
+  ];
+  respuestaMlKit = { texto: renglones.map((x) => x.texto).join("\n"), renglones, giro: 0 };
+  const e = await leerFotoEtiqueta(FOTO);
+  assert.ok(alPlugin.every((l) => l.opciones.girar === true), "la etiqueta se pide con giro");
+  assert.equal(e.destinatario, "ANA ROJAS");
+  assert.equal(e.telefono, "+56912345678");
+});
+
+test("APK 1.17.0: un teléfono con un dígito dudoso en la foto (un brillo) no se toma de esa lectura", async () => {
+  const r = (texto, x, y, extra = {}) => ({ texto, x, y, ancho: 300, alto: 30, ...extra });
+  const dudoso = { numeros: [{ texto: "912345678", confianzas: [0.9, 0.9, 0.9, 0.3, 0.9, 0.9, 0.9, 0.9, 0.9] }] };
+  const renglones = [r("DESTINATARIO: ANA ROJAS", 0, 0), r("Tel. 912345678", 0, 40, dudoso), r("CONTADO", 0, 80)];
+  respuestaMlKit = { texto: renglones.map((x) => x.texto).join("\n"), renglones, giro: 0 };
+  const e = await leerFotoEtiqueta(FOTO);
+  assert.equal(e.destinatario, "ANA ROJAS");
+  assert.equal(e.telefono, null, "por revisar: mejor sin teléfono que con el de otra persona");
+});
+
+test("una lectura de la foto con el teléfono tapado por dudoso deja el teléfono por revisar, aunque la otra lo traiga (revisión 2026-12-02)", async () => {
+  // La grande lee bien el número pero con un dígito dudoso (se tapa); la chica lo lee mal y segura.
+  const r = (texto, x, y, extra = {}) => ({ texto, x, y, ancho: 300, alto: 30, ...extra });
+  const conf = (dudoso) => ({ numeros: [{ texto: dudoso ? "912345678" : "912315678", confianzas: Array.from({ length: 9 }, (_, i) => (dudoso && i === 4 ? 0.4 : 0.9)) }] });
+  const grande = [r("DESTINATARIO: ANA ROJAS", 0, 0), r("Tel. 912345678", 0, 40, conf(true)), r("CONTADO", 0, 80)];
+  const chica = [r("DESTINATARIO: ANA ROJAS", 0, 0), r("Tel. 912315678", 0, 40, conf(false)), r("CONTADO", 0, 80)];
+  respuestaMlKit = { texto: grande.map((x) => x.texto).join("\n"), renglones: grande, giro: 0 };
+  segundaLectura = { texto: chica.map((x) => x.texto).join("\n"), renglones: chica, giro: 0 };
+  const e = await leerFotoEtiqueta(FOTO);
+  assert.ok(e.dudosos.includes("telefono"), "por revisar: una lectura lo tapó");
+  // Al pedido va sin lo dudoso (sesion-viva.ts): el número de la otra lectura no se guarda.
+  const { sinLoDudoso } = await import("@/lib/encomiendas/lectura/etiqueta/sesion-viva");
+  assert.equal(sinLoDudoso(e).telefono, null);
+});

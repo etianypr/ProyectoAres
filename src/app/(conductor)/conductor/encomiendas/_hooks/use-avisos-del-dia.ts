@@ -10,19 +10,25 @@ import { leerResumenDia } from "@/lib/encomiendas/local/almacen";
 import { versionInstalada } from "@/lib/nativo/entorno";
 import { CLAVE_AVISO_APK_ESCONDIDO, mostrarAvisoApk } from "@/lib/nativo/version";
 
-export function useResumenAyer(fecha: string): { entregadas: number; noEntregadas: number } | null {
-  const [ayer, setAyer] = useState<{ entregadas: number; noEntregadas: number } | null>(null);
+export type ResumenUltimoDia = { entregadas: number; noEntregadas: number; deHoy: boolean };
+
+/** `pedidosHoy`: al cerrar y borrar el día pasa a 0, y el resumen se vuelve a leer sin recargar. */
+export function useResumenAyer(fecha: string, pedidosHoy = 0): ResumenUltimoDia | null {
+  const [ayer, setAyer] = useState<ResumenUltimoDia | null>(null);
   // Resumen del día anterior: cuántas cerró y cuántas quedaron. No hay navegador
   // de fechas — el conductor no vuelve a trabajar un día pasado, solo quiere saber
   // cómo terminó el último.
   useEffect(() => {
     void (async () => {
       try {
-        // Del resumen guardado si el día ya se borró (spec 007), o de su ruta.
-        const resumen = await leerResumenDia(sumarDias(fecha, -1));
+        // Del resumen guardado si el día ya se borró (spec 007), o de su ruta. Primero el de
+        // hoy: con el día cerrado y borrado, el último día trabajado es hoy y no ayer (dueño,
+        // 2026-12-01: después de cerrar el día las cifras salían en 0).
+        const hoy = await leerResumenDia(fecha);
+        const resumen = hoy && hoy.paradas > 0 ? hoy : await leerResumenDia(sumarDias(fecha, -1));
         setAyer(
           resumen && resumen.paradas > 0
-            ? { entregadas: resumen.entregadas, noEntregadas: resumen.noEntregadas }
+            ? { entregadas: resumen.entregadas, noEntregadas: resumen.noEntregadas, deHoy: resumen === hoy }
             : null,
         );
       } catch {
@@ -30,7 +36,7 @@ export function useResumenAyer(fecha: string): { entregadas: number; noEntregada
         // pantalla de hoy no tiene por qué enterarse.
       }
     })();
-  }, [fecha]);
+  }, [fecha, pedidosHoy]);
   return ayer;
 }
 

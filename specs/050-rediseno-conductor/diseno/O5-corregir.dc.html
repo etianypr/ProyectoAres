@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Parada lejana</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./ares.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&amp;family=IBM+Plex+Mono:wght@500;600&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div class="app pantalla">
+  <div class="capa"><dc-import name="Mapa" escena="propuesta" hint-size="390px,844px"></dc-import></div>
+  <div style="position: absolute; top: 0; left: 0"><dc-import name="Carril" escanear="{{ false }}" hint-size="390px,120px"></dc-import></div>
+  <section class="hoja hoja-media" style="padding: 0 16px 20px; display: flex; flex-direction: column; gap: 12px; background: var(--fondo)">
+    <div class="hoja-cabecera"><div class="tirador"></div>
+    <div style="display: flex; align-items: center; gap: 12px; margin-top: 4px">
+      <span class="num-parada"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="19" r="3"></circle><path d="M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15"></path><circle cx="18" cy="5" r="3"></circle></svg></span>
+      <div style="flex: 1; min-width: 0"><h1 class="titulo-hoja">Ruta propuesta</h1><div class="texto-2">24 paradas</div></div>
+    </div>
+    </div>
+    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px">
+      <div class="tarjeta" style="padding: 10px 14px"><div class="mono" style="font-size: 22px; font-weight: 600">22.5 km</div><div class="texto-2">incluye regreso</div></div>
+      <div class="tarjeta" style="padding: 10px 14px"><div class="mono" style="font-size: 22px; font-weight: 600">1 h 41 min</div><div class="texto-2">◷ tiempo de ruta</div></div>
+    </div>
+    <div class="caja-aviso" style="font-size: 13px"><svg class="i i-s" viewBox="0 0 24 24" aria-hidden="true" style="margin-top: 2px"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0ZM12 9v4M12 17h.01"></path></svg><span>Con este orden se llegaría fuera del horario solicitado por OF 300 000 108. Se recomienda llamarlo.</span></div>
+    <div style="flex: 1"></div>
+    <div style="border-radius: 18px; background: #fdf3d9; padding: 14px; display: flex; flex-direction: column; gap: 12px; box-shadow: 0 0 0 1px rgba(122,82,0,.18), 0 1px 2px rgba(34,26,21,.05)">
+      <div style="display: flex; align-items: flex-start; gap: 8px; color: #7a5200">
+        <svg class="i i-s" viewBox="0 0 24 24" aria-hidden="true" style="margin-top: 2px"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0ZM2 2l20 20"></path></svg>
+        <div><div style="font: 600 14px Manrope, sans-serif">Corregir 1 de 2 · Pasaje Inventado 1234</div><div style="font: 500 12px Manrope, sans-serif">Parada 7 · a 3.2 km del resto, agrega 4.1 km</div></div>
+      </div>
+      <div style="display: flex; justify-content: center; gap: 6px">
+        <button type="button" style="height: 40px; padding: 0 14px; border-radius: 999px; border: 0; background: #7a5200; color: #fff; font: 600 13px Manrope, sans-serif; display: flex; align-items: center; gap: 6px"><svg class="i i-xs" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"></path></svg>Editar</button>
+        <button type="button" style="height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid rgba(122,82,0,.3); background: #fdfbf9; color: #7a5200; font: 600 13px Manrope, sans-serif">Mantener</button>
+        <button type="button" style="height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid rgba(122,82,0,.3); background: #fdfbf9; color: #7a5200; font: 600 13px Manrope, sans-serif">Recalcular ruta</button>
+      </div>
+    </div>
+    <div style="display: flex; gap: 8px">
+      <button type="button" style="height: 48px; padding: 0 14px; flex: none; border-radius: 999px; border: 0; background: #fbe7e4; color: #b3261e; font: 600 14px Manrope, sans-serif">¿Descartar? ✕</button>
+      <button class="btn btn-principal" type="button"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg>Usar esta ruta</button>
+    </div>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

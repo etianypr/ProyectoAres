@@ -42,7 +42,7 @@ export function CabeceraHoja({
   cifras: { pendientes: number; conProblema: number; entregadas: number; noEntregadas: number };
   diaCerrado: boolean;
   /** Paso «cierre» (spec 033): pedidos que llegaron tarde y la cuenta del «Deshacer». */
-  cierre?: { fuera: number; deshacerHasta: number | null; onSumar: () => void };
+  cierre?: { fuera: number; direccionFuera?: string; deshacerHasta: number | null; onSumar: () => void };
   fecha: string;
   direccionEmpresa: string | null;
   onCargarGuia: () => void;
@@ -57,14 +57,15 @@ export function CabeceraHoja({
   if (paso === "carga") return <CabeceraCarga carga={carga} guardando={guardando} onEscanear={onEscanear} onSalir={onSalir} />;
   if (paso === "cierre") {
     return (
-      <CabeceraCierre entregadas={entregadas} noEntregadas={noEntregadas} diaCerrado={diaCerrado} onCerrarDia={onCerrarDia} {...cierre} />
+      <CabeceraCierre fecha={fecha} entregadas={entregadas} noEntregadas={noEntregadas} diaCerrado={diaCerrado} onCerrarDia={onCerrarDia} {...cierre} />
     );
   }
-  const armar = () => (
+  const armar = (entre: React.ReactNode) => (
     <GenerarRutaLocal
       fecha={fecha}
       direccionEmpresa={direccionEmpresa}
       conProblema={conProblema}
+      entre={entre}
       onResolver={onResolver}
       onPropuesta={onPropuesta}
     />
@@ -79,7 +80,7 @@ export function CabeceraHoja({
       onCargarGuia={onCargarGuia}
       onAgregar={onAgregar}
       onResolver={onResolver}
-      armarRuta={armar()}
+      armarRuta={armar}
     />
   );
 }

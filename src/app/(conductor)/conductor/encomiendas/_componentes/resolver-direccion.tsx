@@ -22,17 +22,20 @@ export function ResolverDireccion({
   porResolver: PorResolver;
   guardando: boolean;
   onElegir: (candidato: SugerenciaDireccion) => void;
-  onGuardarSinUbicar: () => void;
+  /** Ya no se ofrece en el conductor (spec 050): una dirección en duda se elige antes de guardar. */
+  onGuardarSinUbicar?: () => void;
 }) {
   return (
-    <div className="rounded-xl border border-warn/30 bg-warn-bg p-3">
+    <div className="rounded-xl bg-warn-bg px-3 py-2">
           <p className="flex items-start gap-1.5 text-sm font-medium text-warn">
             <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
             <span>{porResolver.advertencia}</span>
           </p>
     
           {porResolver.candidatos.length > 0 ? (
-            <ul className="mt-2 grid gap-1.5">
+            // grid-cols-1 (minmax(0, 1fr)): sin columna, el texto largo de una opción ensanchaba la
+            // lista y las tarjetas se salían por la derecha a 384 px (recorrido 2026-12-02).
+            <ul className="mt-2 grid grid-cols-1 gap-1.5">
               {porResolver.candidatos.map((s) => (
                 <li key={s.id}>
                   <button
@@ -73,7 +76,7 @@ export function ResolverDireccion({
                       </span>
                     </span>
                     {s.soloCalle ? (
-                      <span className="mt-0.5 shrink-0 rounded-full bg-warn-bg px-1.5 py-0.5 text-xs font-semibold text-warn">
+                      <span className="mt-0.5 shrink-0 rounded-full bg-warn-bg px-2.5 py-1 text-xs font-semibold text-warn">
                         sin número
                       </span>
                     ) : null}
@@ -88,14 +91,16 @@ export function ResolverDireccion({
             </p>
           )}
     
-          <button
-            type="button"
-            disabled={guardando}
-            onClick={onGuardarSinUbicar}
-            className="mt-2 w-full rounded-xl px-3 py-2 text-sm font-medium text-warn underline decoration-warn/40 underline-offset-2 disabled:opacity-60"
-          >
-            Guardar sin ubicación y corregir después
-          </button>
+          {onGuardarSinUbicar ? (
+            <button
+              type="button"
+              disabled={guardando}
+              onClick={onGuardarSinUbicar}
+              className="mt-2 w-full rounded-xl px-3 py-2 text-sm font-medium text-warn underline decoration-warn/40 underline-offset-2 disabled:opacity-60"
+            >
+              Guardar sin ubicación y corregir después
+            </button>
+          ) : null}
         </div>
   );
 }

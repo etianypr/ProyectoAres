@@ -22,16 +22,28 @@ export function pagoDelPedido(p: Pick<Pedido, "porPagar" | "montoPorPagar" | "or
   return porPagarPorRevisar(p) ? { tipo: "sin_leer" } : null;
 }
 
-/** Los entregados del día con el cobro por revisar: el cierre los cuenta aparte. */
-export function entregadosPorRevisar(pedidos: Pedido[]): number {
-  return pedidos.filter((p) => p.resultado === "entregado" && porPagarPorRevisar(p)).length;
-}
-
 /** El monto como lo escribe el conductor («12.345», «$ 12345»): pesos enteros, o
  *  null si no escribió ninguno (POR PAGAR con el monto por revisar). */
 export function montoEscrito(texto: string): number | null {
   const digitos = texto.replace(/\D/g, "");
   return digitos ? Number(digitos) : null;
+}
+
+/** El cobro de un pedido nuevo (M11). A mano, «No se cobra» por defecto (dueño, 2026-11-30). Con
+ *  la etiqueta, lo que se leyó (dueño, 2026-12-02: «se debe guardar con lo que se leyó»): POR
+ *  PAGAR, no se cobra, o sin leer (null: ninguno marcado, y no se supone que no se cobra). */
+export type CobroNuevo = "no" | "si" | null;
+
+export function cobroInicial(etiqueta: { porPagar: boolean | null } | null | undefined): CobroNuevo {
+  if (!etiqueta) return "no";
+  if (etiqueta.porPagar == null) return null;
+  return etiqueta.porPagar ? "si" : "no";
+}
+
+/** Lo que se guarda: lo sin leer que el conductor no tocó queda sin leer; el monto leído vale
+ *  solo si se cobra. */
+export function cobroAGuardar(cobro: CobroNuevo, montoLeido: number | null): { porPagar: boolean | null; montoPorPagar: number | null } {
+  return { porPagar: cobro == null ? null : cobro === "si", montoPorPagar: cobro === "si" ? montoLeido : null };
 }
 
 /** Lo que se guarda del cobro desde el formulario (spec 033, por-pagar): «No» no

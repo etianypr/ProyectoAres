@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Controles del mapa</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./ares.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div class="app" style="width: 390px; height: 60px; display: flex; align-items: center; justify-content: flex-end; gap: 8px; padding: 0 12px">
+  <sc-if value="{{ cerca }}" hint-placeholder-val="{{ false }}">
+    <button type="button" style="display: flex; height: 44px; align-items: center; gap: 6px; padding: 0 16px; border-radius: 999px; border: 0; background: #fdfbf9; box-shadow: 0 2px 6px rgba(34,26,21,.14), 0 6px 18px rgba(34,26,21,.1); font: 600 14px Manrope, sans-serif; color: #221a15">
+      <svg class="i" viewBox="0 0 24 24" aria-hidden="true" style="color: #c4491a"><circle cx="12" cy="12" r="9"></circle><circle cx="12" cy="12" r="5"></circle><path d="M12 12 18.5 5.5"></path></svg>3 cerca
+    </button>
+  </sc-if>
+  <sc-if value="{{ siguiendo }}" hint-placeholder-val="{{ true }}">
+    <button class="btn-redondo" type="button" aria-label="Centrar y seguir mi ubicación" style="background: #fff4ef; color: #c4491a; box-shadow: inset 0 0 0 2px #c4491a, 0 2px 6px rgba(34,26,21,.14)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12h3M19 12h3M12 2v3M12 19v3"></path><circle cx="12" cy="12" r="7"></circle><circle cx="12" cy="12" r="3"></circle></svg></button>
+  </sc-if>
+  <sc-if value="{{ libre }}" hint-placeholder-val="{{ false }}">
+    <button class="btn-redondo" type="button" aria-label="Centrar y seguir mi ubicación" style="color: #6b5f57"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12h3M19 12h3M12 2v3M12 19v3"></path><circle cx="12" cy="12" r="7"></circle><circle cx="12" cy="12" r="3"></circle></svg></button>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"cerca":{"editor":"boolean","default":false},"siguiendo":{"editor":"boolean","default":true},"$preview":{"width":390,"height":60}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const siguiendo = this.props.siguiendo ?? true;
+    return { cerca: this.props.cerca ?? false, siguiendo, libre: !siguiendo };
+  }
+}
+</script>
+</body>
+</html>

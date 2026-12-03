@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>¿Descartar ruta?</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./ares.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div class="app pantalla">
+  <div class="capa"><dc-import name="Mapa" escena="propuesta" hint-size="390px,844px"></dc-import></div>
+  <div style="position: absolute; top: 0; left: 0"><dc-import name="Carril" escanear="{{ false }}" resumen="{{ false }}" hint-size="390px,120px"></dc-import></div>
+  <div style="position: absolute; left: 0; bottom: 196px"><dc-import name="Controles" cerca="{{ false }}" hint-size="390px,60px"></dc-import></div>
+
+  <section class="hoja hoja-baja" style="display: flex; flex-direction: column; gap: 12px; background: var(--fondo)">
+    <div class="hoja-cabecera"><div class="tirador"></div>
+    <div style="display: flex; align-items: center; gap: 12px; margin-top: 4px">
+      <span class="num-parada"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="19" r="3"></circle><path d="M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15"></path><circle cx="18" cy="5" r="3"></circle></svg></span>
+      <div style="flex: 1; min-width: 0"><h1 class="titulo-hoja">Ruta propuesta</h1>
+      <div style="display: flex; gap: 12px; margin-top: 2px; font: 600 14px 'IBM Plex Mono', monospace"><span>41,4 km</span><span>2 h 05 min</span><span style="font-family: Manrope, sans-serif; font-weight: 500; color: #6b5f57">24 paradas</span></div></div>
+    </div>
+    </div>
+    <div style="margin-top: auto; display: flex; gap: 8px">
+      <button type="button" aria-label="¿Descartar? Toca otra vez" style="display: flex; align-items: center; gap: 6px; height: 48px; padding: 0 16px; border-radius: 999px; border: 1.5px solid #b42318; background: #fde8e6; color: #b42318; font: 700 15px Manrope, sans-serif"><svg class="i i-s" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path></svg>¿Descartar?</button>
+      <button class="btn btn-principal" type="button" style="flex: 1"><svg class="i i-s" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg>Usar esta ruta</button>
+    </div>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

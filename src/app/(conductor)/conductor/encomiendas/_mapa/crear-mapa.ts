@@ -4,7 +4,8 @@
 import { AttributionControl, Map as MapaGL, addProtocol, setWorkerUrl, type StyleSpecification } from "maplibre-gl";
 import { CENTRO_ARICA, aLngLat } from "@/lib/geo/coordenada";
 import { PROTOCOLO, cargarRecurso, transformarPedido } from "@/lib/geo/mapa-guardado/protocolo";
-import { ESTILO, URL_WORKER } from "./estilo";
+import { urlWorkerMapa } from "@/lib/geo/worker-mapa";
+import { ESTILO } from "./estilo";
 
 /** Si el estilo no llegó en este tiempo (ni de la red ni de la copia), se sigue sin él. */
 const MS_ESPERA_ESTILO = 10_000;
@@ -22,8 +23,8 @@ let protocoloPuesto = false;
 
 export function crearMapa(contenedor: HTMLElement): MapaGL {
   // MapLibre busca su worker al lado de su archivo, que al empaquetar deja de
-  // existir: se sirve desde public/ (scripts/copiar-worker-mapa.mjs).
-  setWorkerUrl(URL_WORKER);
+  // existir: se sirve desde public/, leído de la copia (lib/geo/worker-mapa.ts).
+  setWorkerUrl(urlWorkerMapa());
   // Todo lo de OpenFreeMap pasa por la copia guardada (lib/geo/mapa-guardado).
   if (!protocoloPuesto) {
     addProtocol(PROTOCOLO, cargarRecurso);

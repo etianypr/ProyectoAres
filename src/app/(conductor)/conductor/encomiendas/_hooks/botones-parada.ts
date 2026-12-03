@@ -34,8 +34,6 @@ export type Tono = "marca" | "ok" | "peligro" | "borde-marca" | "borde-ok" | "bo
 export type BotonParada = {
   id: IdBoton;
   texto: string;
-  /** La consecuencia, escrita: el conductor la ve ANTES de tocar (salidas). */
-  detalle?: string;
   tono: Tono;
   /** El "volver a llamar" redondo del medio: solo el ícono, `texto` va de etiqueta. */
   soloIcono?: boolean;
@@ -59,18 +57,19 @@ const b = (id: IdBoton, texto: string, tono: Tono, extra: Partial<BotonParada> =
  *  En la parada, siempre la misma fila (el dueño, 2026-11-06): "Pedido entregado"
  *  en verde, llamar redondo al medio y "No se entrega" en rojo. Ya no se pregunta
  *  si contestó: hay quien no contesta y recibe igual, y llamar es solo para
- *  coordinar. Sin teléfono, el del medio escanea la etiqueta para sacarlo, y abajo
- *  queda escribirlo a mano si la etiqueta está dañada (spec 017, E3). */
+ *  coordinar. Sin teléfono, el del medio escanea la etiqueta para sacarlo. «Ingresar
+ *  teléfono» salió (dueño, 2026-11-30: «no se ocupa nunca»; spec 050): el teléfono se
+ *  corrige en Editar pedido. */
 export function botonesDeParada(activa: Parada, fase: Fase, extra: ExtraBotones = {}): BotonParada[][] {
   const volver = [b("volver", "Volver", "neutro")];
   if (fase === "salidas") {
     // Con una sola pendiente, «Dejar como pendiente» la deja activa otra vez al
     // instante: no se ofrece (spec 033, pendiente-ciclo).
     const salidas = SALIDAS.filter((s) => s.clave !== "pendiente" || (extra.pendientes ?? 2) > 1).map((s) => [
-      b(s.clave, s.etiqueta, "neutro", { detalle: s.detalle, escribe: true }),
+      b(s.clave, s.etiqueta, "neutro", { escribe: true }),
     ]);
     if (extra.bloques?.length) {
-      salidas.splice(salidas.length - 1, 0, [b("otra_hora", OTRA_HORA.etiqueta, "neutro", { detalle: OTRA_HORA.detalle })]);
+      salidas.splice(salidas.length - 1, 0, [b("otra_hora", OTRA_HORA.etiqueta, "neutro")]);
     }
     return [...salidas, volver];
   }
@@ -91,10 +90,7 @@ export function botonesDeParada(activa: Parada, fase: Fase, extra: ExtraBotones 
   if (activa.pedido.telefono) {
     return [[entregado, b("llamar", "Llamar", "neutro", { soloIcono: true }), noSeEntrega]];
   }
-  return [
-    [entregado, b("escanear", "Escanear etiqueta", "neutro", { soloIcono: true, abreAres: true }), noSeEntrega],
-    [b("telefono", "Ingresar teléfono", "neutro", { abreAres: true })],
-  ];
+  return [[entregado, b("escanear", "Escanear etiqueta", "neutro", { soloIcono: true, abreAres: true }), noSeEntrega]];
 }
 
 /** Lo que los botones necesitan además de la parada: cuántas pendientes quedan,

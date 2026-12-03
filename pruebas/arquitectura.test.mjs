@@ -34,9 +34,8 @@ const A5_POR_CREAR = {};
 /** A6: archivos sueltos en el primer nivel de src/lib. */
 const EXC_A6 = [];
 /** A7: archivos de más de 400 líneas (spec 002, US3). */
-const EXC_A7 = [
-  "app/(conductor)/conductor/encomiendas/_componentes/pedido-form-local.tsx",
-];
+// pedido-form-local.tsx salió de aquí con la spec 050: su lógica pasó a _hooks/use-pedido-form.ts.
+const EXC_A7 = [];
 /** A9: ciclos entre carpetas de lib (como "a>b"). */
 const EXC_A9 = [];
 /** A10: host contactado → nombre con que figura en docs/PRIVACIDAD.md. */

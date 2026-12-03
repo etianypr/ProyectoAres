@@ -5,10 +5,11 @@
 // lo que ya hay y las repetidas se juntan por OF; quitar una línea se puede
 // deshacer, y los avisos se vuelven a calcular.
 
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { armarGuia, type LineaGuia } from "@/lib/encomiendas/lectura/guia";
 import { conPorConfirmar, enOrdenDeLaNomina } from "@/lib/encomiendas/lectura/barrido-nomina";
 import { conTelefonos } from "@/lib/encomiendas/lectura/telefono-linea";
+import { vistasDeNomina } from "@/lib/encomiendas/lectura/revisar-lineas";
 
 export function useLineasGuia() {
   const [lineas, setLineas] = useState<LineaGuia[]>([]);
@@ -18,6 +19,12 @@ export function useLineasGuia() {
   const [total, setTotal] = useState<number | null>(null);
   /** La última línea quitada, para «Deshacer». */
   const [quitada, setQuitada] = useState<{ linea: LineaGuia; i: number } | null>(null);
+  // Las líneas de AHORA: la lectura de las fotos termina unos segundos después de pedirla, con la
+  // `sumar` de ese momento, y lo corregido en «Revisar» mientras tanto se perdía (revisión 2026-12-01).
+  const actuales = useRef(lineas);
+  useLayoutEffect(() => {
+    actuales.current = lineas;
+  });
 
   /** Suma lo leído; el MONTO NETO se conserva aunque venga en una foto anterior
    *  (spec 017, E11). Lo que no quedó firme en el barrido llega por confirmar, y con
@@ -30,10 +37,15 @@ export function useLineasGuia() {
     ordenNomina?: string[],
   ) {
     const totalGuia = totalNuevo ?? total;
-    const unida = armarGuia([...lineas, ...nuevas], folio ?? folioNuevo, totalGuia);
+    const lineas = actuales.current;
+    // Del barrido (`ordenNomina`), el destino sin número no pide «Destino incompleto».
+    const leidas = ordenNomina ? vistasDeNomina(nuevas) : nuevas;
+    const unida = armarGuia([...lineas, ...leidas], folio ?? folioNuevo, totalGuia);
     // Los teléfonos anotados se conservan al sumar otra foto.
-    const juntas = conTelefonos(conPorConfirmar(unida.lineas, lineas, nuevas, porConfirmarNuevas), lineas);
-    setLineas(ordenNomina ? enOrdenDeLaNomina(juntas, ordenNomina) : juntas);
+    const juntas = conTelefonos(conPorConfirmar(unida.lineas, lineas, leidas, porConfirmarNuevas), lineas);
+    const nuevasLineas = ordenNomina ? enOrdenDeLaNomina(juntas, ordenNomina) : juntas;
+    actuales.current = nuevasLineas;
+    setLineas(nuevasLineas);
     setAvisos(unida.avisos);
     setFolio(unida.folio);
     setTotal(totalGuia);
@@ -44,7 +56,21 @@ export function useLineasGuia() {
    *  ser una mala lectura de otra (spec 034). Una ya confirmada o corregida no se toca. */
   function quitarOfs(ofs: string[]) {
     if (ofs.length === 0) return;
-    setLineas((ls) => ls.filter((l) => !(l.porConfirmar && ofs.includes(l.of))));
+    // El aviso de cuántas líneas trae la nómina se rehace (antes decía «se leyeron 21» con 20).
+    setLineas((ls) => {
+      const restantes = ls.filter((l) => !(l.porConfirmar && ofs.includes(l.of)));
+      setAvisos(armarGuia(restantes, folio, total).avisos);
+      return restantes;
+    });
+    setQuitada(null);
+  }
+
+  /** Vuelve a «por confirmar» las líneas firmes de estas OF: el barrido las entregó firmes y otra
+   *  pasada mostró que eran la mala lectura de otra (dueño, 2026-12-02). No se borran. Si el
+   *  conductor corrigió la OF, la línea ya no la tiene y no se toca. */
+  function volverAConfirmar(ofs: string[]) {
+    if (ofs.length === 0) return;
+    setLineas((ls) => ls.map((l) => (ofs.includes(l.of) && !l.porConfirmar ? { ...l, porConfirmar: true } : l)));
   }
 
   function cambiar(i: number, cambio: Partial<LineaGuia>) {
@@ -90,6 +116,7 @@ export function useLineasGuia() {
     hayQuitada: quitada != null,
     sumar,
     quitarOfs,
+    volverAConfirmar,
     cambiar,
     agregar,
     quitar,

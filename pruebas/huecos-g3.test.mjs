@@ -18,9 +18,9 @@ const { toqueValido, MS_TRAS_CAMBIO } = await import(`${H}/guarda-toque`);
 const { paradasJuntas } = await import(`${H}/misma-direccion`);
 const { botonesDeParada, atenderBoton } = await import(`${H}/botones-parada`);
 const { bloquesPorDelante, faseDeParada } = await import(`${H}/fase-parada`);
-const { porPagarPorRevisar, entregadosPorRevisar, cobroDelFormulario, montoEscrito } = await import(`${H}/por-pagar`);
+const { porPagarPorRevisar, cobroDelFormulario, montoEscrito } = await import(`${H}/por-pagar`);
 const { vistaDeBurbuja } = await import(`${H}/vista-burbuja`);
-const { textoOtraParada, tituloEsperado } = await import(`${H}/otra-parada`);
+const { textoOtraParada, fichaEsperado } = await import(`${H}/otra-parada`);
 
 const HOY = "2026-11-13";
 const CONDUCTOR = "c-prueba";
@@ -145,6 +145,25 @@ test("Deshacer «Dejar como pendiente»: vuelve al orden de antes, sin tocar la 
   assert.equal((await cola()).length, 0);
 });
 
+test("«Dejar como pendiente» marca el ↻ (dueño, 2026-12-02): editar no la quita y «Deshacer» sí", async () => {
+  const ids = await rutaEnLinea(6);
+  const pedido = async (id) => (await almacen.leerPedidos(HOY)).find((p) => p.id === id);
+  await dejarParaMasTarde(HOY, ids[0]);
+  assert.equal((await pedido(ids[0])).postergado, true);
+  const p = await pedido(ids[0]);
+  await almacen.guardarPedido({ nombre: "Otro Nombre", telefono: p.telefono, direccion: p.direccion, lat: p.lat, lng: p.lng, notas: null }, HOY, p.id);
+  assert.equal((await pedido(ids[0])).postergado, true, "editar el pedido no la quita");
+
+  // Dejada dos veces: deshacer la segunda la deja marcada (era como estaba antes).
+  const antes = await ordenPendiente();
+  await dejarParaMasTarde(HOY, ids[1]);
+  await reubicar.volverAlOrden(HOY, { ordenAntes: antes, postergadoAntes: { id: ids[1], postergado: false } });
+  assert.equal("postergado" in (await pedido(ids[1])), false, "«Deshacer» la desmarca");
+  await reubicar.volverAlOrden(HOY, { ordenAntes: antes, postergadoAntes: { id: ids[0], postergado: true } });
+  assert.equal((await pedido(ids[0])).postergado, true);
+  assert.equal((await cola()).length, 0, "no toca la cola");
+});
+
 test("Deshacer «Ahora»: la parada vuelve a su lugar; retrazar sin señal deja el trazado de antes", async () => {
   const ids = await rutaEnLinea(5);
   const antes = await ordenPendiente();
@@ -233,18 +252,11 @@ test("Sumar a una ruta ya completa: entra, la ruta se reabre (cierre null) y no 
 });
 
 // ------------------------------------------------- POR PAGAR por revisar
-test("POR PAGAR por revisar: se cuenta aparte en el cierre (solo entregados de guía o etiqueta), y el formulario lo guarda", async () => {
+// Ya no se cuenta en el cierre (dueño, 2026-12-02: «solo generan ruido»); sigue en la parada.
+test("POR PAGAR por revisar: solo los de guía o etiqueta, y el formulario lo guarda", async () => {
   assert.equal(porPagarPorRevisar({ porPagar: null, origenCarga: "guia_foto" }), true);
   assert.equal(porPagarPorRevisar({ porPagar: null, origenCarga: "manual" }), false);
   assert.equal(porPagarPorRevisar({ porPagar: false, origenCarga: "guia_ia" }), false);
-  const pedidos = [
-    { resultado: "entregado", porPagar: null, origenCarga: "guia_pegada" },
-    { resultado: "entregado", porPagar: true, origenCarga: "guia_pegada" },
-    { resultado: "no_entregado", porPagar: null, origenCarga: "guia_pegada" },
-    { resultado: "entregado", porPagar: null, origenCarga: "manual" },
-  ];
-  assert.equal(entregadosPorRevisar(pedidos), 1);
-
   assert.equal(montoEscrito("$ 12.345"), 12345);
   assert.equal(montoEscrito(""), null);
   assert.deepEqual(cobroDelFormulario(true, "12.345"), { porPagar: true, montoPorPagar: 12345 });
@@ -287,7 +299,7 @@ test("La burbuja: POR PAGAR por revisar, y el ⚠ de adelante en el estado cuand
 // ------------------------------------------------- escanear desde la parada
 test("Escanear desde la parada: si el paquete es de otra, lo dice; si es el mismo, nada", () => {
   const esperado = { pedidoId: "a", secuencia: 4, of: "900104" };
-  assert.equal(tituloEsperado(esperado), "Parada 4 · OF 900 104");
+  assert.equal(fichaEsperado(esperado), "Parada 4");
   assert.equal(textoOtraParada(esperado, { pedido: { id: "a" }, parada: { n: 4, total: 9 } }), null);
   assert.equal(textoOtraParada(esperado, { pedido: { id: "b" }, parada: { n: 7, total: 9 } }), "Este paquete corresponde a la parada 7, no a esta.");
   assert.match(textoOtraParada(esperado, { pedido: { id: "c" }, parada: null }), /no está en la ruta/);

@@ -25,6 +25,16 @@ comportamiento actual.
 | `leerTexto` | `{ imagen: string }` (JPEG en base64) | `{ texto: string }` (renglones en orden de lectura) | — |
 | `checkPermissions` | — | `{ llamadas, ubicacion }` (`granted` · `denied` · `prompt`); `ubicacion` = `ACCESS_FINE_LOCATION`, solo para el diagnóstico (el WebView no trae `navigator.permissions`) | — |
 
+## Plugin `Narrador` (Java, `android/`; APK 1.18.0, dueño 2026-12-02)
+
+| Método | Entrada | Salida |
+|---|---|---|
+| `voces` | — | `{ voces: { id, idioma }[] }`: las voces en español instaladas, sin las que piden conexión; la latinoamericana primero |
+| `decir` | `{ texto, voz: string \| null, velocidad }` (`voz` null o no instalada = la primera) | `{}`; rechaza `"sin_voz"` o `"sin_motor"` |
+| `callar` | — | `{}` |
+
+No es la voz de manejo de antes: dice solo «{dirección} para {nombre}» al cerrar una parada.
+
 La voz de manejo (`hablar`, `callar`) y el plugin `Navegacion` con el kit de Google (spec 019)
 salieron con la spec 020: ARES ya no guía.
 El 2026-11-06 salió también el registro de llamadas (`llamadasDesde`, `READ_CALL_LOG`): ya no

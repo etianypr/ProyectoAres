@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Revisar líneas</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./ares.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&amp;family=IBM+Plex+Mono:wght@500;600&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div class="app pantalla">
+  <div class="capa"><dc-import name="Mapa" escena="vacio" hint-size="390px,844px"></dc-import></div>
+  <div class="ventana ventana-hoja">
+    <div class="hoja-asa"></div>
+    <header class="ventana-cabecera">
+      <h1 class="ventana-titulo" style="font: 600 15px Manrope, sans-serif; color: var(--apagado)">Cargar guía</h1>
+      <button class="btn-ico" type="button" aria-label="Ayuda"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01"></path></svg></button>
+      <button class="btn-ico" type="button" aria-label="Cerrar"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"></path></svg></button>
+    </header>
+    <nav style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; padding: 0 16px 16px" aria-label="Pasos">
+      <span style="display: flex; flex-direction: column; gap: 8px"><span style="height: 4px; border-radius: 999px; background: var(--marca)"></span><span style="display: flex; align-items: center; gap: 6px; font: 600 13px Manrope, sans-serif; color: var(--marca)"><span style="width: 20px; height: 20px; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; background: var(--marca); color: #fff; font: 700 11px Manrope, sans-serif">✓</span>Fotos</span></span>
+      <span aria-current="step" style="display: flex; flex-direction: column; gap: 8px"><span style="height: 4px; border-radius: 999px; background: var(--marca)"></span><span style="display: flex; align-items: center; gap: 6px; font: 700 13px Manrope, sans-serif; color: var(--texto)"><span style="width: 20px; height: 20px; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; background: var(--marca); color: #fff; font: 700 11px Manrope, sans-serif">2</span>Revisar</span></span>
+      <span style="display: flex; flex-direction: column; gap: 8px"><span style="height: 4px; border-radius: 999px; background: var(--separador)"></span><span style="display: flex; align-items: center; gap: 6px; font: 500 13px Manrope, sans-serif; color: var(--apagado)"><span style="width: 20px; height: 20px; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; box-shadow: inset 0 0 0 1.5px var(--borde-fuerte); color: var(--apagado); font: 700 11px Manrope, sans-serif">3</span>Listo</span></span>
+    </nav>
+    <div class="ventana-cuerpo">
+      <div style="display: flex; align-items: flex-end; justify-content: space-between; gap: 12px">
+        <div style="display: flex; flex-direction: column; gap: 4px">
+          <h2 style="margin: 0; font: 800 24px/1.15 Manrope, sans-serif; letter-spacing: -0.01em; color: var(--texto)">Revisa las líneas</h2>
+          
+        </div>
+        <a href="V2G7-revisar-aviso.dc.html" class="chip chip-solido" style="flex: none; height: 28px; font-weight: 700; text-decoration: none"><span>⚠ 3 por confirmar</span><svg class="i i-s" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg></a>
+      </div>
+      <div class="lista" style="flex: 1; display: flex; flex-direction: column; position: relative">
+        <div class="fila fila-destacada" style="flex-direction: column; align-items: stretch; gap: 8px">
+          <span style="display: flex; align-items: center; justify-content: space-between"><span style="font: 700 13px Manrope, sans-serif; color: var(--marca)">⚠ Por confirmar</span><span class="texto-2">Línea 24</span></span>
+          <label class="campo" style="min-height: 48px"><span class="campo-etiqueta">OF</span><input class="mono" value="300 000 124" style="border: 0; background: transparent; padding: 0; font: 600 15px 'IBM Plex Mono', monospace; color: var(--texto); outline: none"></label>
+          <label class="campo" style="min-height: 48px"><span class="campo-etiqueta">Destino</span><input value="Calle Dos 977" style="border: 0; background: transparent; padding: 0; font: 500 15px Manrope, sans-serif; color: var(--texto); outline: none"></label>
+          <div style="display: grid; grid-template-columns: 1fr 2fr; gap: 8px">
+            <button class="btn btn-marca" type="button" style="height: 44px; font-size: 14px"><svg class="i i-s" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>Quitar</button>
+            <button class="btn btn-principal" type="button" style="height: 44px; font-size: 14px"><svg class="i i-s" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg>Confirmar</button>
+          </div>
+        </div>
+        <sc-for list="{{ lineas }}" as="l" hint-placeholder-count="8">
+          <div class="fila" style="gap: 12px">
+            <span style="flex: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0">
+              <span class="mono" style="font-size: 14px; font-weight: 600">{{ l.of }}</span>
+              <span class="texto-1" style="color: var(--apagado); white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{ l.dir }}</span>
+            </span>
+            <span class="texto-2" style="text-align: right">{{ l.tel }}</span>
+          </div>
+        </sc-for>
+        <span style="position: absolute; left: 0; right: 0; bottom: 0; height: 48px; background: linear-gradient(rgba(253,251,249,0), var(--tarjeta)); pointer-events: none"></span>
+      </div>
+      <button type="button" class="btn btn-texto" style="height: 44px; color: var(--apagado); font-size: 14px"><svg class="i i-s" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M12 5v14"></path></svg>Agregar línea</button>
+    </div>
+    <footer class="ventana-pie">
+      <button class="btn btn-principal" type="button" disabled="" style="opacity: .5">Confirma 3 líneas para seguir</button>
+    </footer>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {
+      lineas: [
+        { of: '300 000 101', tel: '9 1234 5678', dir: 'Pasaje Inventado 1234', sinTel: false },
+        { of: '300 000 102', tel: 'Sin teléfono', dir: 'Calle Ejemplo 56', sinTel: true },
+        { of: '300 000 103', tel: '9 8765 4321', dir: 'Av. Ejemplo 450', sinTel: false },
+        { of: '300 000 104', tel: 'Sin teléfono', dir: 'Pasaje Uno 1460', sinTel: true },
+        { of: '300 000 105', tel: '9 5555 0101', dir: 'Calle Tres 210', sinTel: false },
+        { of: '300 000 106', tel: '9 4321 8765', dir: 'Av. Central 1880', sinTel: false },
+        { of: '300 000 107', tel: 'Sin teléfono', dir: 'Pasaje Dos 44', sinTel: true },
+        { of: '300 000 108', tel: '9 2468 1357', dir: 'Calle Cuatro 731', sinTel: false },
+      ],
+    };
+  }
+}
+</script>
+</body>
+</html>

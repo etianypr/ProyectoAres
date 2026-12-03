@@ -41,7 +41,7 @@ const NOMBRES = ["JUAN PEREZ", "MARIA ROJAS", "PEDRO TAPIA", "ANA SOTO", "LUIS M
 
 /** Los encargos de la nómina: OF de la misma serie (muchas a 1 o 2 dígitos de otra, como
  *  en un día real), una dirección y sus bultos (casi siempre 1). */
-export function nominaInventada(n = 100, semilla = 36, { desde = null } = {}) {
+export function nominaInventada(n = 100, semilla = 36, { desde = null, vecinos = 0, calles = CALLES } = {}) {
   const r = azar(semilla);
   const encargos = [];
   // `desde` (spec 039): la serie del día, p. ej. 281 000 000 (dos «8» que el lector lee «0»).
@@ -52,10 +52,19 @@ export function nominaInventada(n = 100, semilla = 36, { desde = null } = {}) {
     const bultos = r() < 0.15 ? 2 : r() < 0.04 ? 3 : 1;
     encargos.push({
       of: String(base),
-      destino: `${CALLES[Math.floor(r() * CALLES.length)]} ${100 + Math.floor(r() * 3800)}`,
+      destino: `${calles[Math.floor(r() * calles.length)]} ${100 + Math.floor(r() * 3800)}`,
       bultos,
       nombre: NOMBRES[Math.floor(r() * NOMBRES.length)],
     });
+    // `vecinos` (scripts/medir-lectura.mjs): el encargo siguiente va a la misma calle, con otro
+    // número de casa y una OF seguida (dos casas de un mismo pasaje en la misma serie). Sin
+    // esto no se pide ningún número más al azar: la dorada no cambia.
+    if (vecinos > 0 && i + 1 < n && r() < vecinos) {
+      base += 1 + Math.floor(r() * 3);
+      const calle = encargos.at(-1).destino.replace(/ \d+$/, "");
+      encargos.push({ of: String(base), destino: `${calle} ${100 + Math.floor(r() * 3800)}`, bultos: 1, nombre: NOMBRES[Math.floor(r() * NOMBRES.length)] });
+      i++;
+    }
   }
   return encargos;
 }
@@ -131,7 +140,7 @@ function leerOf(of, r, error, ochoACero = 0) {
  *  - `saltos`: índices de encargos que la cámara se salta (pasa rápido sin leerlos).
  *  - `error`: probabilidad de que ML Kit cambie un dígito de la OF.
  *  - `ochoACero`: probabilidad de que lea «0» un «8» de la OF (spec 039). */
-export function barrer(hoja, { semilla = 7, paso = 80, error = 0.05, saltos = [], altoCuadro = 1920, msPorCuadro = 280, ochoACero = 0 } = {}) {
+export function barrer(hoja, { semilla = 7, paso = 80, error = 0.05, saltos = [], altoCuadro = 1920, msPorCuadro = 280, ochoACero = 0, casa = 0, inclinado = 0 } = {}) {
   const r = azar(semilla);
   const cuadros = [];
   const saltados = new Set(saltos);
@@ -145,7 +154,14 @@ export function barrer(hoja, { semilla = 7, paso = 80, error = 0.05, saltos = []
       if (saltados.has(renglon.encargo)) continue;
       if (r() < 0.03) continue; // ML Kit no lo leyó
       const temblor = Math.round((r() - 0.5) * 6);
-      const caja = { x: renglon.x + temblor, y: y + temblor, ancho: renglon.ancho, alto: renglon.alto };
+      // `inclinado`: el papel torcido; cada renglón baja `inclinado` px por px hacia la derecha.
+      // La caja de ML Kit de un renglón torcido es la recta que lo encierra: crece en alto.
+      const caja = {
+        x: renglon.x + temblor,
+        y: y + temblor + Math.round(Math.min(renglon.x * inclinado, (renglon.x + renglon.ancho) * inclinado)),
+        ancho: renglon.ancho,
+        alto: renglon.alto + Math.round(renglon.ancho * Math.abs(inclinado)),
+      };
       if (renglon.fila === "of") {
         const [of, ...resto] = renglon.texto.split(" ");
         const leida = leerOf(of, r, error, ochoACero);
@@ -155,7 +171,9 @@ export function barrer(hoja, { semilla = 7, paso = 80, error = 0.05, saltos = []
         const confianzas = pegado ? [...leida.confianzas, 0.9] : leida.confianzas;
         leidos.push({ ...caja, texto: [palabra, ...chicos].join(" "), numeros: [{ texto: palabra, confianzas }] });
       } else if (renglon.fila === "direccion") {
-        const texto = [...renglon.texto].map((c) => (LETRA[c] && r() < 0.04 ? LETRA[c] : c)).join("");
+        let texto = [...renglon.texto].map((c) => (LETRA[c] && r() < 0.04 ? LETRA[c] : c)).join("");
+        // `casa`: un dígito del número de casa leído como otro parecido.
+        if (casa > 0) texto = [...texto].map((c) => (/\d/.test(c) && r() < casa ? PARECIDO[c][0] : c)).join("");
         leidos.push({ ...caja, texto });
       } else {
         leidos.push({ ...caja, texto: renglon.texto });

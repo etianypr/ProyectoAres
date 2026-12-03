@@ -8,8 +8,14 @@ import android.graphics.Color;
 import android.graphics.Matrix;
 import android.graphics.Rect;
 import android.graphics.RectF;
+import android.hardware.camera2.CameraCaptureSession;
 import android.hardware.camera2.CameraCharacteristics;
 import android.hardware.camera2.CaptureRequest;
+import android.hardware.camera2.CaptureResult;
+import android.hardware.camera2.TotalCaptureResult;
+import android.os.Handler;
+import android.os.Looper;
+import android.os.SystemClock;
 import android.os.VibrationEffect;
 import android.os.Vibrator;
 import android.util.Base64;
@@ -21,13 +27,17 @@ import android.view.ViewGroup;
 import android.widget.FrameLayout;
 
 import androidx.annotation.OptIn;
+import androidx.camera.camera2.interop.Camera2CameraControl;
 import androidx.camera.camera2.interop.Camera2CameraInfo;
 import androidx.camera.camera2.interop.Camera2Interop;
+import androidx.camera.camera2.interop.CaptureRequestOptions;
 import androidx.camera.camera2.interop.ExperimentalCamera2Interop;
 import androidx.camera.core.Camera;
 import androidx.camera.core.CameraInfo;
 import androidx.camera.core.CameraSelector;
 import androidx.camera.core.ExposureState;
+import androidx.camera.core.FocusMeteringAction;
+import androidx.camera.core.MeteringPoint;
 import androidx.camera.core.ImageAnalysis;
 import androidx.camera.core.ImageCapture;
 import androidx.camera.core.ImageCaptureException;
@@ -56,6 +66,7 @@ import com.google.android.gms.tasks.Task;
 import com.google.android.gms.tasks.Tasks;
 import com.google.common.util.concurrent.ListenableFuture;
 import com.google.mlkit.vision.barcode.BarcodeScanner;
+import com.google.mlkit.vision.barcode.BarcodeScannerOptions;
 import com.google.mlkit.vision.barcode.BarcodeScanning;
 import com.google.mlkit.vision.barcode.common.Barcode;
 import com.google.mlkit.vision.common.InputImage;
@@ -71,6 +82,7 @@ import java.io.ByteArrayOutputStream;
 import java.nio.ByteBuffer;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -99,6 +111,85 @@ public class EscanerVivoPlugin extends Plugin {
 
     private ProcessCameraProvider proveedor;
     private Camera camara;
+    /** Reenfocar al centro del recuadro cuando pasa un rato sin ver un código ni texto de etiqueta
+     *  (APK 1.17.0): con el autoenfoque continuo, una etiqueta chica o cerca quedaba borrosa y su
+     *  código no se leía. Si el texto se lee, está enfocada y no se toca (la OF escrita a mano).
+     *  Espaciado (ensayo en el V2430, 2026-12-03): apuntando a otra cosa reenfocaba cada 2,5 s sin
+     *  parar; ahora 2,5 → 5 → 10 s mientras no se lea nada, y vuelve a empezar al leer algo. */
+    private final Handler enfoque = new Handler(Looper.getMainLooper());
+    private static final long SIN_CODIGO_MS = 2000;
+    private static final long CADA_ENFOQUE_MS = 2500;
+    private static final long ENFOQUE_MAX_MS = 10000;
+    private long proximoEnfoque;
+    private long esperaEnfoque = CADA_ENFOQUE_MS;
+    /** El enfoque de la nómina (ensayo en el V2430, 2026-12-03: «no paraba de desenfocarse», y con
+     *  el foco fijado al centro «muy desenfocado siempre»). Se elige desde la web para medirlo con la
+     *  misma nómina: "continuo" (el de CameraX), "video" (continuo más suave, sin barridos
+     *  bruscos), "fijo" (al leerse nítida, el lente se queda donde está, sin volver a buscar; se
+     *  suelta si deja de leerse) y "tocar" (enfoca al centro al leerse nítida y se queda ahí). */
+    private static final long CADA_NOMINA_MS = 500;
+    private String enfoqueNomina = "";
+    private boolean fijado;
+    /** El estado del autoenfoque del último cuadro (CONTROL_AF_STATE): «fijo» congela el lente solo
+     *  cuando el continuo dice que terminó de enfocar (medido 2026-12-03: congelado a la primera OF
+     *  leída, el lente quedaba a medio camino y la letra chica salía borrosa). */
+    private volatile int estadoAf = -1;
+    /** A qué distancia está enfocado el lente (dioptrías, LENS_FOCUS_DISTANCE del último cuadro):
+     *  «fijo» lo deja ahí con el enfoque manual. Con el modo AUTO sin disparo, el V2430 movía el
+     *  lente a su posición de reposo y todo salía borroso (medido 2026-12-03). */
+    private volatile Float distanciaFoco;
+    /** Lo mejor que se leyó hace poco (renglones por cuadro, decae 10 % cada medio segundo), lo que
+     *  se leía al fijar y cuántas veces seguidas se leyó mucho menos: «fijo» congela en un cuadro tan
+     *  nítido como el mejor reciente y suelta si la lectura cae (medido 2026-12-03: congelando apenas
+     *  el continuo decía «enfocado», una corrida leyó 2,7 renglones exactos por cuadro y otra 6,3). */
+    private int mejorReciente;
+    private int renglonesAlFijar;
+    private int caidas;
+    private final Runnable reenfocar = new Runnable() {
+        @Override
+        public void run() {
+            if (camara == null || vista == null || lectura == null) return;
+            long sin = lectura.msSinNitidez();
+            if (!enfoqueNomina.isEmpty()) {
+                // La nómina: nítida es leer OF (9 dígitos), no solo renglones.
+                sin = lectura.msSinNumeros();
+                boolean enfocado = estadoAf == CaptureResult.CONTROL_AF_STATE_PASSIVE_FOCUSED
+                    || estadoAf == CaptureResult.CONTROL_AF_STATE_FOCUSED_LOCKED;
+                int renglones = lectura.ultimosRenglones;
+                mejorReciente = Math.max(mejorReciente * 9 / 10, renglones);
+                boolean tocar = "tocar".equals(enfoqueNomina);
+                boolean nitido = renglones >= 5 && renglones * 10 >= mejorReciente * 9;
+                if (!fijado && sin < 2 * CADA_NOMINA_MS && (tocar || (enfocado && nitido))) {
+                    if (tocar) enfocarCentro(false);
+                    else congelarFoco(true);
+                    fijado = true;
+                    renglonesAlFijar = renglones;
+                    caidas = 0;
+                } else if (fijado) {
+                    caidas = !tocar && renglones * 10 < renglonesAlFijar * 6 ? caidas + 1 : 0;
+                    if (sin > SIN_CODIGO_MS || caidas >= 3) {
+                        if (tocar) soltarEnfoque();
+                        else congelarFoco(false);
+                        fijado = false;
+                        mejorReciente = 0;
+                    }
+                }
+                lectura.focoFijo = fijado;
+                enfoque.postDelayed(this, CADA_NOMINA_MS);
+                return;
+            }
+            long ahora = SystemClock.elapsedRealtime();
+            if (sin <= SIN_CODIGO_MS) {
+                esperaEnfoque = CADA_ENFOQUE_MS;
+                proximoEnfoque = 0;
+            } else if (ahora >= proximoEnfoque) {
+                enfocarCentro(true);
+                proximoEnfoque = ahora + esperaEnfoque;
+                esperaEnfoque = Math.min(ENFOQUE_MAX_MS, esperaEnfoque * 2);
+            }
+            enfoque.postDelayed(this, CADA_ENFOQUE_MS);
+        }
+    };
     private ImageCapture captura;
     private PreviewView vista;
     private MarcasEscaner marcas;
@@ -427,7 +518,14 @@ public class EscanerVivoPlugin extends Plugin {
         // alarga la exposición y el texto sale movido (spec 034).
         String exposicion = call.getString("exposicion", "auto");
         boolean corta = "corta".equals(exposicion) || "cortaOscura".equals(exposicion);
-        codigos = BarcodeScanning.getClient();
+        // El enfoque de la nómina (ensayo 2026-12-03): "video" (por defecto: el más parejo con
+        // pantallas y movimiento), "fijo", "continuo" o "tocar".
+        String modoEnfoque = call.getString("enfoque", "video");
+        // El código de Starken es Code 128 (y algunos impresos, ITF): buscar solo esos es menos
+        // trabajo por cuadro que todos los tipos (APK 1.17.0; antes, QR, EAN y los demás también).
+        codigos = BarcodeScanning.getClient(new BarcodeScannerOptions.Builder()
+            .setBarcodeFormats(Barcode.FORMAT_CODE_128, Barcode.FORMAT_ITF)
+            .build());
         lector = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS);
         hilo = Executors.newSingleThreadExecutor();
         LectorCuadros lecturaNueva = new LectorCuadros(getContext(), leerCodigos ? codigos : null, lector, hilo, enVuelo, evento -> notifyListeners("cuadro", evento));
@@ -458,6 +556,19 @@ public class EscanerVivoPlugin extends Plugin {
                 getBridge().getWebView().setBackgroundColor(Color.TRANSPARENT);
 
                 Preview.Builder conPrevia = new Preview.Builder();
+                // El estado del autoenfoque de cada cuadro, para que «fijo» congele solo ya enfocado.
+                estadoAf = -1;
+                new Camera2Interop.Extender<>(conPrevia).setSessionCaptureCallback(new CameraCaptureSession.CaptureCallback() {
+                    @Override
+                    public void onCaptureCompleted(CameraCaptureSession sesion, CaptureRequest pedido, TotalCaptureResult resultado) {
+                        Integer estado = resultado.get(CaptureResult.CONTROL_AF_STATE);
+                        if (estado != null) estadoAf = estado;
+                        Float distancia = resultado.get(CaptureResult.LENS_FOCUS_DISTANCE);
+                        Integer modo = resultado.get(CaptureResult.CONTROL_AF_MODE);
+                        // Mientras busca (no con el lente ya fijado a mano): la última distancia del continuo.
+                        if (distancia != null && modo != null && modo != CaptureResult.CONTROL_AF_MODE_OFF) distanciaFoco = distancia;
+                    }
+                });
                 Range<Integer> cuadros = corta ? cuadrosFijos(proveedor) : null;
                 if (cuadros != null) {
                     new Camera2Interop.Extender<>(conPrevia).setCaptureRequestOption(CaptureRequest.CONTROL_AE_TARGET_FPS_RANGE, cuadros);
@@ -494,8 +605,31 @@ public class EscanerVivoPlugin extends Plugin {
                     }
                 }
                 if ("cortaOscura".equals(exposicion)) unPuntoMenos(camara);
+                // Las etiquetas (con códigos y sin el visor): enfoque al centro al prender y cada vez
+                // que pasa un rato sin ver un código. La nómina (sin códigos, leyendo cuadros): el
+                // foco se fija al verla nítida.
+                boolean nomina = !leerCodigos && !visor;
+                enfoqueNomina = nomina && ("fijo".equals(modoEnfoque) || "tocar".equals(modoEnfoque)) ? modoEnfoque : "";
+                // «video» y «fijo» buscan con el continuo de video: más suave y el que mejor leyó la letra
+                // chica frente al monitor (2026-12-03: 5,1 renglones exactos por cuadro contra 3,2 del continuo).
+                // Lo puesto con Camera2CameraControl (el continuo de video, el foco fijo) queda en la
+                // cámara para el bind siguiente: CameraX reutiliza la misma. Sin limpiarlo, las
+                // etiquetas heredaban el modo de la nómina, o el foco clavado (revisión 2026-12-03).
+                if (nomina && ("video".equals(modoEnfoque) || "fijo".equals(modoEnfoque))) enfoqueContinuo(CaptureRequest.CONTROL_AF_MODE_CONTINUOUS_VIDEO);
+                else limpiarEnfoque();
+                fijado = false;
+                mejorReciente = 0;
+                proximoEnfoque = 0;
+                esperaEnfoque = CADA_ENFOQUE_MS;
+                if (leerCodigos && !visor) {
+                    vista.post(() -> enfocarCentro(true));
+                    enfoque.postDelayed(reenfocar, CADA_ENFOQUE_MS);
+                } else if (!enfoqueNomina.isEmpty()) {
+                    enfoque.postDelayed(reenfocar, CADA_NOMINA_MS);
+                }
                 JSObject respuesta = new JSObject();
                 respuesta.put("linterna", camara.getCameraInfo().hasFlashUnit());
+                respuesta.put("enfoque", nomina ? modoEnfoque : "etiqueta");
                 respuesta.put("captura", captura != null || fotoDelCuadro);
                 // APK 1.13.0 (fotos del dueño, 2026-11-25): la foto sale del cuadro y el texto se
                 // puede leer girado.
@@ -507,6 +641,8 @@ public class EscanerVivoPlugin extends Plugin {
                 // Spec 036: esta APK dibuja las flechas y lee de a `enVuelo` cuadros.
                 respuesta.put("flechas", true);
                 respuesta.put("enVuelo", lecturaNueva.enVuelo());
+                // APK 1.17.0: códigos con su caja y enfoque dirigido.
+                respuesta.put("cajas", true);
                 call.resolve(respuesta);
             } catch (Exception e) {
                 apagar();
@@ -546,8 +682,79 @@ public class EscanerVivoPlugin extends Plugin {
         camara.getCameraControl().setExposureCompensationIndex(indice);
     }
 
+    /** Enfoque al centro de la vista (donde va el recuadro). La etiqueta (`momento`): con la
+     *  exposición, por un momento, y después vuelve el autoenfoque continuo. La nómina: solo el
+     *  foco, y queda fijo hasta soltarlo. En el hilo de la pantalla. */
+    private void enfocarCentro(boolean momento) {
+        if (camara == null || vista == null || vista.getWidth() == 0 || vista.getHeight() == 0) return;
+        try {
+            MeteringPoint punto = vista.getMeteringPointFactory().createPoint(vista.getWidth() / 2f, vista.getHeight() / 2f);
+            FocusMeteringAction.Builder accion = momento
+                ? new FocusMeteringAction.Builder(punto, FocusMeteringAction.FLAG_AF | FocusMeteringAction.FLAG_AE)
+                    .setAutoCancelDuration(2, TimeUnit.SECONDS)
+                : new FocusMeteringAction.Builder(punto, FocusMeteringAction.FLAG_AF).disableAutoCancel();
+            camara.getCameraControl().startFocusAndMetering(accion.build());
+        } catch (RuntimeException sinEnfoque) {
+            // Una cámara sin enfoque dirigido sigue con el continuo.
+        }
+    }
+
+    /** "fijo": el lente se queda a la distancia a la que lo dejó el continuo (enfoque manual a esa
+     *  distancia), o vuelve el continuo de video. Va por Camera2CameraControl: sus valores mandan
+     *  sobre los de CameraX. Sin la distancia, el modo AUTO (no debería pasar). */
+    @OptIn(markerClass = ExperimentalCamera2Interop.class)
+    private void congelarFoco(boolean fijo) {
+        Float distancia = distanciaFoco;
+        if (!fijo || distancia == null || camara == null) {
+            enfoqueContinuo(fijo ? CaptureRequest.CONTROL_AF_MODE_AUTO : CaptureRequest.CONTROL_AF_MODE_CONTINUOUS_VIDEO);
+            return;
+        }
+        try {
+            Camera2CameraControl.from(camara.getCameraControl()).setCaptureRequestOptions(new CaptureRequestOptions.Builder()
+                .setCaptureRequestOption(CaptureRequest.CONTROL_AF_MODE, CaptureRequest.CONTROL_AF_MODE_OFF)
+                .setCaptureRequestOption(CaptureRequest.LENS_FOCUS_DISTANCE, distancia)
+                .build());
+        } catch (RuntimeException sinControl) {
+            // Sin el control de Camera2 sigue el continuo.
+        }
+    }
+
+    /** El modo de autoenfoque para los cuadros que siguen (CONTINUOUS_VIDEO, AUTO…). */
+    @OptIn(markerClass = ExperimentalCamera2Interop.class)
+    private void enfoqueContinuo(int modo) {
+        if (camara == null) return;
+        try {
+            Camera2CameraControl.from(camara.getCameraControl()).setCaptureRequestOptions(
+                new CaptureRequestOptions.Builder().setCaptureRequestOption(CaptureRequest.CONTROL_AF_MODE, modo).build());
+        } catch (RuntimeException sinControl) {
+            // Sin el control de Camera2 sigue el continuo.
+        }
+    }
+
+    /** Sin nada de Camera2CameraControl: el autoenfoque de CameraX, como antes de la nómina. */
+    @OptIn(markerClass = ExperimentalCamera2Interop.class)
+    private void limpiarEnfoque() {
+        if (camara == null) return;
+        try {
+            Camera2CameraControl.from(camara.getCameraControl()).clearCaptureRequestOptions();
+        } catch (RuntimeException sinControl) {
+            // Sin el control de Camera2 no se puso nada.
+        }
+    }
+
+    /** Suelta el foco fijo de la nómina: vuelve el autoenfoque continuo. */
+    private void soltarEnfoque() {
+        if (camara == null) return;
+        try {
+            camara.getCameraControl().cancelFocusAndMetering();
+        } catch (RuntimeException sinEnfoque) {
+            // Sin enfoque dirigido no había nada fijo.
+        }
+    }
+
     /** En el hilo de la pantalla. Deja la WebView como estaba. */
     private void apagar() {
+        enfoque.removeCallbacks(reenfocar);
         fotoDelCuadro = false;
         if (proveedor != null) proveedor.unbindAll();
         proveedor = null;

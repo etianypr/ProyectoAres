@@ -10,6 +10,8 @@ const { textoPorFilas, sumarCuadroNomina, resultadoNomina, votosDeLoLeido, votos
 );
 const { leerGuia } = await import("@/lib/encomiendas/lectura/guia");
 const { leerNomina } = await import("@/lib/encomiendas/lectura/nomina");
+const { otraCasaEnLaMismaCalle } = await import("@/lib/encomiendas/lectura/casa-nomina");
+const { revisarParecidas } = await import("@/lib/encomiendas/lectura/bloques-nomina");
 
 const renglon = (texto, x, y) => ({ texto, x, y, ancho: 150, alto: 20 });
 const sumar = (cuadros) => cuadros.reduce((v, texto) => sumarCuadroNomina(v, texto), votosNominaVacios());
@@ -599,6 +601,16 @@ test("una línea entregada por confirmar no se quita de la guía porque se empez
 
 // ----------------------- «DD» no es de la dirección; el informe en el orden de la hoja (dueño, 2026-11-15)
 
+test("una calle con FORMA, VALOR o PAGO dentro no corta la dirección; el pie, pegado o no, sí (2026-12-01)", () => {
+  // Antes «PLATAFORMA» cortaba por «FORMA» y el encargo no se formaba (4 de cada 10 en la medición).
+  for (const calle of ["PLATAFORMA 1234", "PASAJE REFORMA 56", "LOS VALORES 890", "PAGOS DE CHACA 12"]) {
+    const texto = ["200000001 1 0 1 ANA SOTO ARICA", "DIRECCION", `${calle} .`, "VALOR $ FORMA PAGO DD", "0 CTAC 0"].join("\n");
+    assert.deepEqual(leerNomina(texto), [{ of: "200000001", destino: calle }], calle);
+  }
+  const pegado = ["200000001 1 0 1 ANA SOTO ARICA", "DIRECCION", "21 DE MAYO 123 .", "VALOR$FORMAPAGO DD", "0 CTAC 0"].join("\n");
+  assert.deepEqual(leerNomina(pegado), [{ of: "200000001", destino: "21 DE MAYO 123" }]);
+});
+
 test("«DD», el título de la última columna del pie, no se pega a la dirección", () => {
   // Con el papel inclinado, «DD» queda a la altura del renglón de la dirección.
   const pegado = ["200000001 1 0 1 ANA SOTO ARICA", "DIRECCION", "21 DE MAYO 123 . DD", "VALOR $ FORMA PAGO", "0 CTAC 0"].join("\n");
@@ -692,4 +704,81 @@ test("el reloj del barrido no corre con el celular bloqueado: cada cuadro suma a
   assert.equal(relojDelCuadro(5000, 300), 5300);
   assert.equal(relojDelCuadro(5000, 10 * 60 * 1000), 5000 + TOPE_PASO_RELOJ, "10 min bloqueado cuentan 1 s");
   assert.equal(relojDelCuadro(5000, -50), 5000, "un reloj del sistema que vuelve atrás no resta");
+});
+
+// ------------------------------------------- el papel torcido (2026-12-01, scripts/medir-lectura.mjs)
+
+test("con el papel torcido, el nombre queda en la fila de su OF y no entra al destino", async () => {
+  const { barrer, hojaDe, nominaInventada } = await import("./barrido-sintetico.mjs");
+  const { filasDe, inclinacionDe } = await import("@/lib/encomiendas/lectura/cajas-nomina");
+  const { sumarCuadroAlBarrido, resultadoDelBarrido } = await import("@/lib/encomiendas/lectura/votos-barrido");
+  const hoja = nominaInventada(12, 36);
+  for (const inclinado of [0.1, -0.1]) {
+    const cuadros = barrer(hojaDe(hoja), { semilla: 7, inclinado });
+    // Cuánto: de lo que crecen las cajas; hacia dónde: de la alineación.
+    assert.ok(Math.abs(inclinacionDe(cuadros[8].renglones) - inclinado) < 0.02, `inclinación ${inclinado}`);
+    const filas = filasDe(cuadros[8].renglones).map((f) => f.texto);
+    assert.ok(!filas.some((f) => /^DIRECCION\s+\S/.test(f)), "«DIRECCION» sola en su fila");
+    let votos = { porFilas: votosNominaVacios(), comoLlegan: votosNominaVacios() };
+    for (const c of cuadros) votos = sumarCuadroAlBarrido(votos, c.renglones);
+    // Palabras enteras: «SOTO» está dentro de la calle SOTOMAYOR.
+    const nombres = new RegExp(String.raw`\b(${hoja.map((e) => e.nombre.split(" ")[1]).join("|")})\b`);
+    assert.ok(resultadoDelBarrido(votos).lista.every((l) => !nombres.test(l.destino ?? "")), "ningún apellido en un destino");
+  }
+  // La hoja derecha se lee como siempre.
+  assert.equal(inclinacionDe(barrer(hojaDe(hoja), { semilla: 7 })[8].renglones), 0);
+});
+
+test("una OF entregada firme que otra pasada muestra como mala lectura de otra vuelve a «por confirmar», sin borrarse (dueño, 2026-12-02)", async () => {
+  const { lineasDelBarrido } = await import("@/lib/encomiendas/lectura/barrido-a-guia");
+  // La primera pasada entregó 200000588 firme (un 0 leído 8); la segunda leyó bien 200000580.
+  const r = {
+    lista: [{ of: "200000580", destino: "21 DE MAYO 123", estado: "firme" }],
+    deLectura: { 200000588: "200000580", 200000580: "200000580" },
+    total: null,
+  };
+  const leido = lineasDelBarrido(r, { 200000588: true, 200000111: false });
+  assert.deepEqual(leido.dudan, ["200000588"]);
+  assert.deepEqual(leido.sobran, [], "no se borra: lo ya leído no vuelve atrás");
+  // Una por confirmar que sigue en la lectura, o una firme que no es mala lectura de otra, no dudan.
+  assert.deepEqual(lineasDelBarrido(r, { 200000580: true }).dudan, []);
+  // Avisada una vez, sale de las entregadas: el «Terminar» siguiente no la vuelve a poner por confirmar.
+  assert.equal("200000588" in leido.entregadas, false);
+  // Una firme armada dígito a dígito (nunca leída tal cual) que otra pasada reemplazó también duda.
+  const armada = lineasDelBarrido({ ...r, deLectura: { 200000580: "200000580" } }, { 200000588: true });
+  assert.deepEqual(armada.dudan, ["200000588"]);
+});
+
+test("el pie leído «VALORS» ($ por S) también cierra la dirección; «LOS VALORES» no", () => {
+  const texto = (pie) => ["200000001 1 0 1 ANA SOTO ARICA", "DIRECCION", "21 DE MAYO 123 .", pie, "0 CTAC 0"].join("\n");
+  assert.deepEqual(leerNomina(texto("VALORS")), [{ of: "200000001", destino: "21 DE MAYO 123" }]);
+  const calle = ["200000001 1 0 1 ANA SOTO ARICA", "DIRECCION", "LOS VALORES 890 .", "VALOR $ FORMA PAGO DD"].join("\n");
+  assert.deepEqual(leerNomina(calle), [{ of: "200000001", destino: "LOS VALORES 890" }]);
+});
+
+test("otra casa de la misma calle: el renglón de valores colado tras el « .» no es el número de casa (revisión 2026-12-02)", () => {
+  const con = (...textos) => ({ destino: textos[0], destinos: Object.fromEntries(textos.map((t) => [JSON.stringify(t), 1])) });
+  const a = con("18 DE SEPTIEMBRE 179", "18 DE SEPTIEMBRE 179 . 0 CTAC 0");
+  const b = con("18 DE SEPTIEMBRE 1944", "18 DE SEPTIEMBRE 1944 . 0 CTAC 0");
+  assert.equal(otraCasaEnLaMismaCalle(a, b), true, "179 y 1944 son dos casas, aunque las dos terminen en «0 CTAC 0»");
+  assert.equal(otraCasaEnLaMismaCalle(a, con("18 DE SEPTIEMBRE 1944", "18 DE SEPTIEMBRE 179")), false, "una lectura con el mismo número es la misma casa");
+  assert.equal(otraCasaEnLaMismaCalle(con("PASAJE 1 2345"), con("PASAJE 1 678")), true, "el número del pasaje es parte de la calle");
+  assert.equal(otraCasaEnLaMismaCalle(a, con("BOLOGNESI 160")), false, "otra calle: no decide");
+});
+
+test("una OF vista en un tercio de los cuadros de otra, juntas y con su misma dirección firme, queda por confirmar (revisión 2026-12-02)", () => {
+  const rango = (desde, n) => new Set(Array.from({ length: n }, (_, k) => desde + k));
+  const linea = (of, cuadros, orden, destino = "PATRICIO LYNCH 3088") =>
+    ({ of, destino, cuadros, firme: true, destinoFirme: true, lecturas: 1, bultos: 1, porPagar: false, orden, corregidas: 0 });
+  // La real se vio en 15 cuadros; la mala lectura, en 3 de ellos (junto a la real).
+  const bloques = [{ cuadros: rango(10, 15) }, { cuadros: rango(14, 3) }];
+  const r = revisarParecidas(bloques, [linea("200000873", 15, 1), linea("200000878", 3, 2)]);
+  assert.deepEqual([...r.dobles], [1], "la débil queda por confirmar");
+  assert.equal(r.malas.size, 0, "no se bota: podría ser otro encargo a la misma casa");
+  // Dos encargos a la misma casa, vistos parecido: los dos firmes.
+  const parejos = revisarParecidas([{ cuadros: rango(10, 15) }, { cuadros: rango(11, 14) }], [linea("200000873", 15, 1), linea("200000874", 14, 2)]);
+  assert.deepEqual([...parejos.dobles], []);
+  // Con otra dirección firme, dos encargos.
+  const otra = revisarParecidas(bloques, [linea("200000873", 15, 1), linea("200000878", 3, 2, "PATRICIO LYNCH 3144")]);
+  assert.deepEqual([...otra.dobles], []);
 });

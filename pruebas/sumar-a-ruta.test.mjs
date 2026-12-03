@@ -9,8 +9,8 @@ import assert from "node:assert/strict";
 
 const { lugarMasBarato, lugarParaReintentar, MIN_REINTENTO } = await import("@/lib/encomiendas/local/planificar");
 const almacen = await import("@/lib/encomiendas/local/almacen");
-const { guardarPedido, guardarRuta, leerRuta, marcarResultado } = almacen;
-const { dejarParaMasTarde, sumarALaRuta } = await import("@/lib/encomiendas/local/sumar-a-ruta");
+const { guardarPedido, guardarRuta, leerPedidos, leerRuta, marcarResultado } = almacen;
+const { agregarPedidoDeDireccion, dejarParaMasTarde, sumarALaRuta } = await import("@/lib/encomiendas/local/sumar-a-ruta");
 const idb = await import("@/lib/encomiendas/local/idb");
 
 // ---------------------------------------------------------------- puras
@@ -129,4 +129,37 @@ test("sumar a la ruta: el pedido tardío entra de pasada y la parada activa no s
   assert.equal(orden.indexOf(tardio), orden.indexOf(ids[5]) + 1);
   assert.ok(!orden.includes(sinPunto), "entró un pedido sin punto");
   assert.equal(await sumarALaRuta(HOY), 0, "la segunda vez no hay nada que sumar");
+});
+
+test("sumar a la ruta solo los pedidos dados: los demás de afuera esperan", async () => {
+  const ids = await rutaEnCurso();
+  const uno = await pedido(20, BASE.lat - 6.5 * 0.009);
+  const otro = await pedido(21, BASE.lat - 3.5 * 0.009);
+  assert.equal(await sumarALaRuta(HOY, [uno]), 1);
+  const orden = (await leerRuta(HOY)).orden;
+  assert.ok(orden.includes(uno));
+  assert.ok(!orden.includes(otro), "entró uno que no se pidió");
+  assert.equal(orden[0], ids[0], "se movió la parada activa");
+});
+
+test("buscador: la dirección elegida se crea y entra a la ruta de una vez (dueño, 2026-12-01)", async () => {
+  const ids = await rutaEnCurso();
+  const afuera = await pedido(22, BASE.lat - 2.5 * 0.009);
+  const { pedido: nuevo, parada } = await agregarPedidoDeDireccion(HOY, { direccion: "GPG2+2RW ARICA", lat: BASE.lat - 4.5 * 0.009, lng: BASE.lng });
+  assert.equal(nuevo.direccion, "GPG2+2RW ARICA");
+  assert.equal(nuevo.nombre, "");
+  assert.equal(nuevo.telefono, "");
+  assert.equal(nuevo.porPagar, false, "«No se cobra», como el Nuevo pedido");
+  assert.equal(nuevo.origenCarga, "manual");
+  assert.deepEqual(nuevo.problemas ?? [], [], "la eligió el conductor: sin ⚠");
+  const orden = (await leerRuta(HOY)).orden;
+  assert.equal(orden.indexOf(nuevo.id), orden.indexOf(ids[3]) + 1, "entra de pasada, entre el 4.º y el 5.º");
+  assert.equal(parada, orden.indexOf(nuevo.id) + 1);
+  assert.ok(!orden.includes(afuera), "el otro de afuera sigue esperando su «Agregar a la ruta»");
+});
+
+test("buscador: sin ruta, la dirección elegida queda como pedido", async () => {
+  const { pedido: nuevo, parada } = await agregarPedidoDeDireccion(HOY, { direccion: "Calle Ejemplo 56", lat: BASE.lat, lng: BASE.lng });
+  assert.equal(parada, null);
+  assert.ok((await leerPedidos(HOY)).some((p) => p.id === nuevo.id));
 });

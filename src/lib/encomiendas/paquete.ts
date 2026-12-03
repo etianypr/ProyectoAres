@@ -18,16 +18,14 @@ export type ReferenciaPaquete = {
   nota: string | null;
 };
 
-/** Lo que necesitan de un pedido la búsqueda y el nombre en pantalla. */
-type PedidoConOf = { nombre: string; of: string | null; resultado: string };
+/** Lo que necesita de un pedido el nombre en pantalla. */
+type PedidoConOf = { nombre: string; of: string | null };
 
 /** Largo de casi todas las OF. No es una regla: una OF de otro largo vale igual
  *  y va marcada (terreno 2026-10-28: una de 7 dígitos; "no tenemos que
  *  regirnos a una estructura de códigos"). */
 export const LARGO_OF = 9;
 export const LARGO_NOTA_PAQUETE = 40;
-/** Con menos dígitos casi todo coincide: la búsqueda no sirve. */
-export const MIN_DIGITOS_BUSQUEDA = 3;
 
 /** "123456789" → "123 456 789"; "7000123" → "7 000 123". Lo que no son solo
  *  dígitos queda como vino. */
@@ -93,13 +91,6 @@ export function notaPaquete(texto: string): string | null {
 /** Una referencia sin ningún dato es lo mismo que no tenerla. */
 export function referenciaOVacia(ref: ReferenciaPaquete): ReferenciaPaquete | null {
   return ref.tipo || ref.tamano || ref.color || ref.nota ? ref : null;
-}
-
-/** Pedidos pendientes del día cuya OF termina en esos dígitos (≥ 3). */
-export function buscarPorOf<P extends PedidoConOf>(pedidos: P[], digitos: string): P[] {
-  const buscado = digitos.replace(/\D/g, "");
-  if (buscado.length < MIN_DIGITOS_BUSQUEDA) return [];
-  return pedidos.filter((p) => p.resultado === "pendiente" && p.of != null && p.of.endsWith(buscado));
 }
 
 /** La línea de abajo de una parada (dueño, 2026-11-16: «lo principal es la dirección; la OF

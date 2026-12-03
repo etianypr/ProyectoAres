@@ -2,8 +2,8 @@
 // pantalla y, por cada cuadro, los códigos y los renglones de texto que lee ML
 // Kit en el teléfono. Usa el plugin propio `EscanerVivo`
 // (android/…/EscanerVivoPlugin.java). Ni los cuadros ni su texto salen del
-// teléfono. Fuera de la APK, o con una APK anterior a la 1.6.0, no está: quien lo
-// usa sigue con el escaneo de siempre.
+// teléfono. Fuera de la APK, o con una APK anterior a la 1.6.0, no está: la cámara
+// no abre y se ingresa la OF a mano.
 import { Capacitor, registerPlugin, type PluginListenerHandle } from "@capacitor/core";
 import { esApp } from "./entorno";
 
@@ -25,6 +25,11 @@ type RenglonVivo = {
 /** Lo que dio un cuadro de la cámara. */
 export type CuadroVivo = {
   codigos: string[];
+  /** Desde la APK 1.17.0: cada código con su caja, en píxeles del cuadro derecho (antes no viene). */
+  cajasCodigos?: { valor: string; x: number; y: number; ancho: number; alto: number }[];
+  /** Desde la APK 1.17.0: el giro extra con que se leyó el texto (girarTextoVivo). Con giro, las
+   *  cajas del texto y las de los códigos no están en el mismo dibujo. */
+  giroTexto?: number;
   renglones: RenglonVivo[];
   /** Tamaño del cuadro derecho. */
   ancho: number;
@@ -89,12 +94,18 @@ export type FlechaViva = { sentido: "arriba" | "abajo"; tipo: "falta" | "hueco";
  *  de 1/30 s por cuadro; `cortaOscura`: además un punto menos de exposición. */
 export type ExposicionViva = "auto" | "corta" | "cortaOscura";
 
+/** Cómo enfoca la cámara al barrer la nómina (ensayo en el V2430, 2026-12-03): «continuo» (el de
+ *  siempre), «video» (continuo más suave), «fijo» (al leerse nítida el lente se queda donde está) y
+ *  «tocar» (enfoca al centro al leerse nítida y se queda). Una APK anterior a la 1.18.0 lo ignora. */
+export type EnfoqueVivo = "continuo" | "video" | "fijo" | "tocar";
+
 /** `codigos: false`: no se buscan códigos de barras en cada cuadro (la nómina no trae).
  *  Una APK anterior a la de la 034 ignora `codigos` y `exposicion`. */
 type OpcionesEscanerVivo = {
   captura?: boolean;
   codigos?: boolean;
   exposicion?: ExposicionViva;
+  enfoque?: EnfoqueVivo;
   /** El visor de «Cargar la guía» (spec 034): la vista previa y la foto en alta, sin leer
    *  cada cuadro (no llega ningún `cuadro`). */
   visor?: boolean;
@@ -128,33 +139,9 @@ export function escanerVivoDisponible(): boolean {
   return esApp() && Capacitor.isPluginAvailable("EscanerVivo");
 }
 
-// Los dos escáneres tienen su riesgo en el teléfono del conductor (V2430, 4 GB):
-//   · En vivo: cada redibujo de ARES espera a la GPU 1 a 5 s y un toque durante
-//     una traba de más de 8 s cierra la app (ANR, ensayo 2026-11-09).
-//   · El de Google: mientras está abierto, Android cierra ARES por memoria en 5
-//     de 7 intentos (`am_kill … low memory`, 2026-11-10); el código leído se
-//     pierde y ARES se recarga.
-// Queda en vivo, como lo dejó el dueño, y el de Google se elige en Diagnóstico
-// si la cámara en vivo se traba ese día (auditoría del día real, 2026-11-10).
-const CLAVE_CLASICO = "ares.escaner-clasico";
-
-/** ¿El conductor eligió el escáner de Google en Diagnóstico? Por defecto, no. */
-export function escanerClasicoElegido(): boolean {
-  try {
-    return globalThis.localStorage?.getItem(CLAVE_CLASICO) === "si";
-  } catch {
-    return false;
-  }
-}
-
-export function elegirEscanerClasico(elegido: boolean): void {
-  try {
-    if (elegido) globalThis.localStorage?.setItem(CLAVE_CLASICO, "si");
-    else globalThis.localStorage?.removeItem(CLAVE_CLASICO);
-  } catch {
-    // Sin localStorage queda la cámara en vivo.
-  }
-}
+// Es el único escáner de etiquetas: el de Google (que además hacía que Android cerrara
+// ARES por memoria en 5 de 7 intentos, 2026-11-10) salió por completo (dueño, 2026-12-02).
+// Sin cámara, la OF se ingresa a mano en la misma pantalla (escaner-vivo.tsx).
 
 const CLAVE_EXPOSICION = "ares.barrido-exposicion";
 const EXPOSICIONES: ExposicionViva[] = ["auto", "corta", "cortaOscura"];
@@ -175,6 +162,31 @@ export function elegirExposicionDelBarrido(exposicion: ExposicionViva): void {
     globalThis.localStorage?.setItem(CLAVE_EXPOSICION, exposicion);
   } catch {
     // Sin localStorage queda la exposición por defecto.
+  }
+}
+
+const CLAVE_ENFOQUE = "ares.barrido-enfoque";
+const ENFOQUES: EnfoqueVivo[] = ["continuo", "video", "fijo", "tocar"];
+
+/** El enfoque del barrido de la nómina, elegido en Diagnóstico para medirlo. Por defecto «video»
+ *  (2026-12-03, frente al monitor, renglones leídos idénticos por cuadro: video 3,0–5,1, promedio
+ *  4,0; fijo 2,2–7,9 según cuándo congele; continuo 3,2). Con pantallas y el teléfono en la mano
+ *  la distancia cambia todo el tiempo: el continuo de video se ajusta sin saltos (dueño: «por lo
+ *  general se leerán pantallas y habrá mucho movimiento»). */
+export function enfoqueDelBarrido(): EnfoqueVivo {
+  try {
+    const guardado = globalThis.localStorage?.getItem(CLAVE_ENFOQUE) as EnfoqueVivo | null;
+    return guardado && ENFOQUES.includes(guardado) ? guardado : "video";
+  } catch {
+    return "video";
+  }
+}
+
+export function elegirEnfoqueDelBarrido(enfoque: EnfoqueVivo): void {
+  try {
+    globalThis.localStorage?.setItem(CLAVE_ENFOQUE, enfoque);
+  } catch {
+    // Sin localStorage queda el enfoque por defecto.
   }
 }
 
@@ -224,11 +236,6 @@ export function elegirCamaraDelTelefono(elegida: boolean): void {
  *  visor se sabe recién al prenderla (`CamaraViva.visor`). */
 export function usarVisorVivo(): boolean {
   return escanerVivoDisponible() && !camaraDelTelefonoElegida();
-}
-
-/** ¿«Cargar el auto» y «Escanear la etiqueta» abren la cámara en vivo? */
-export function usarEscanerVivo(): boolean {
-  return escanerVivoDisponible() && !escanerClasicoElegido();
 }
 
 /** Prende la cámara y llama a `alCuadro` con cada cuadro leído. Devuelve qué

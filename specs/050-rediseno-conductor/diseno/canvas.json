@@ -1,0 +1,1590 @@
+{
+  "v": 3,
+  "attachments": {},
+  "boards": {
+    "C1-ruta-lista.dc.html": {
+      "h": 844,
+      "page": "carga",
+      "title": "Ruta lista",
+      "w": 390,
+      "x": 0,
+      "y": 0
+    },
+    "C10-corregir-telefono.dc.html": {
+      "h": 844,
+      "page": "carga",
+      "title": "Corregir teléfono",
+      "w": 390,
+      "x": 1410,
+      "y": 964
+    },
+    "C11-otra-parada.dc.html": {
+      "h": 844,
+      "page": "carga",
+      "title": "Paquete de otra parada",
+      "w": 390,
+      "x": 1880,
+      "y": 964
+    },
+    "C12-describir-paquete.dc.html": {
+      "h": 844,
+      "page": "carga",
+      "title": "Describir paquete",
+      "w": 390,
+      "x": 2350,
+      "y": 964
+    },
+    "C2-vivo-leyendo.dc.html": {
+      "h": 844,
+      "page": "carga",
+      "title": "Escáner: leyendo",
+      "w": 390,
+      "x": 470,
+      "y": 0
+    },
+    "C3-vivo-leida.dc.html": {
+      "h": 844,
+      "page": "carga",
+      "title": "Escáner: leída",
+      "w": 390,
+      "x": 940,
+      "y": 0
+    },
+    "C4-vivo-no-esta.dc.html": {
+      "h": 844,
+      "page": "carga",
+      "title": "No está en la guía",
+      "w": 390,
+      "x": 1410,
+      "y": 0
+    },
+    "C5-vivo-otra-direccion.dc.html": {
+      "h": 844,
+      "page": "carga",
+      "title": "Otra dirección",
+      "w": 390,
+      "x": 1880,
+      "y": 0
+    },
+    "C6-ingresar-of.dc.html": {
+      "h": 844,
+      "page": "carga",
+      "title": "Ingresar OF",
+      "w": 390,
+      "x": 2350,
+      "y": 0
+    },
+    "C7-resultado-foto.dc.html": {
+      "h": 844,
+      "page": "carga",
+      "title": "Resultado (escáner de Google)",
+      "w": 390,
+      "x": 0,
+      "y": 964
+    },
+    "C8-iniciar-faltan.dc.html": {
+      "h": 844,
+      "page": "carga",
+      "title": "Iniciar con faltantes",
+      "w": 390,
+      "x": 470,
+      "y": 964
+    },
+    "C9-sin-camara.dc.html": {
+      "h": 844,
+      "page": "carga",
+      "title": "Sin cámara",
+      "w": 390,
+      "x": 940,
+      "y": 964
+    },
+    "Carril.dc.html": {
+      "h": 120,
+      "page": "sistema",
+      "title": "Componente · Carril superior",
+      "w": 390,
+      "x": 2000,
+      "y": 117
+    },
+    "Controles.dc.html": {
+      "h": 60,
+      "page": "sistema",
+      "title": "Componente · Controles del mapa",
+      "w": 414,
+      "x": 2000,
+      "y": 301
+    },
+    "D1-ruta-completada.dc.html": {
+      "h": 844,
+      "page": "cierre",
+      "title": "Ruta completada",
+      "w": 390,
+      "x": 0,
+      "y": 0
+    },
+    "D2-no-entregados.dc.html": {
+      "h": 844,
+      "page": "cierre",
+      "title": "Cerrar día",
+      "w": 390,
+      "x": 470,
+      "y": 0
+    },
+    "D3-confirmar-separados.dc.html": {
+      "h": 844,
+      "page": "cierre",
+      "title": "Confirmar: ya están separados",
+      "w": 390,
+      "x": 940,
+      "y": 0
+    },
+    "D4-agregar-a-ruta.dc.html": {
+      "h": 844,
+      "page": "cierre",
+      "title": "Pedido nuevo con ruta completada",
+      "w": 390,
+      "x": 1410,
+      "y": 0
+    },
+    "J1-encomiendas.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "page": "panel",
+      "title": "Encomiendas",
+      "w": 1280,
+      "x": 0,
+      "y": 0
+    },
+    "J10-sin-regla.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "page": "panel",
+      "title": "Sin regla de pago",
+      "w": 1280,
+      "x": 1360,
+      "y": 4080
+    },
+    "J2-dia.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "page": "panel",
+      "title": "Detalle del día",
+      "w": 1280,
+      "x": 1360,
+      "y": 0
+    },
+    "J3-conductores.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "page": "panel",
+      "title": "Conductores",
+      "w": 1280,
+      "x": 0,
+      "y": 1020
+    },
+    "J4-nuevo-conductor.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "page": "panel",
+      "title": "Nuevo conductor",
+      "w": 1280,
+      "x": 1360,
+      "y": 1020
+    },
+    "J5-configuracion.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "page": "panel",
+      "title": "Configuración",
+      "w": 1280,
+      "x": 0,
+      "y": 2040
+    },
+    "J6-regla-pago.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "page": "panel",
+      "title": "Regla de pago",
+      "w": 1280,
+      "x": 1360,
+      "y": 2040
+    },
+    "J7-comparar-ingresos.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "page": "panel",
+      "title": "Comparar ingresos",
+      "w": 1280,
+      "x": 0,
+      "y": 3060
+    },
+    "J8-agregar-dia.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "page": "panel",
+      "title": "Agregar día trabajado",
+      "w": 1280,
+      "x": 1360,
+      "y": 3060
+    },
+    "J9-conductor-abierto.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "page": "panel",
+      "title": "Conductor: ficha abierta",
+      "w": 1280,
+      "x": 0,
+      "y": 4080
+    },
+    "M1-menu.dc.html": {
+      "h": 844,
+      "page": "extras",
+      "title": "Menú",
+      "w": 390,
+      "x": 0,
+      "y": 0
+    },
+    "M10-olvide-clave.dc.html": {
+      "h": 844,
+      "page": "extras",
+      "title": "¿Olvidaste tu contraseña?",
+      "w": 390,
+      "x": 940,
+      "y": 964
+    },
+    "M11-nuevo-pedido.dc.html": {
+      "h": 844,
+      "page": "extras",
+      "title": "Nuevo pedido",
+      "w": 390,
+      "x": 1410,
+      "y": 964
+    },
+    "M12-cerrar-sesion.dc.html": {
+      "h": 844,
+      "page": "extras",
+      "title": "Cerrar sesión",
+      "w": 390,
+      "x": 1880,
+      "y": 964
+    },
+    "M13-actualizacion.dc.html": {
+      "h": 844,
+      "page": "extras",
+      "title": "Actualización disponible",
+      "w": 390,
+      "x": 2350,
+      "y": 964
+    },
+    "M14-cargando.dc.html": {
+      "h": 844,
+      "page": "extras",
+      "title": "Cargando ruta",
+      "w": 390,
+      "x": 2820,
+      "y": 964
+    },
+    "M2-buscar-of.dc.html": {
+      "h": 844,
+      "page": "extras",
+      "title": "Buscar por OF",
+      "w": 390,
+      "x": 470,
+      "y": 0
+    },
+    "M3-pedido.dc.html": {
+      "h": 844,
+      "page": "extras",
+      "title": "Pedido",
+      "w": 390,
+      "x": 940,
+      "y": 0
+    },
+    "M4-ayuda.dc.html": {
+      "h": 844,
+      "page": "extras",
+      "title": "Ayuda",
+      "w": 390,
+      "x": 1410,
+      "y": 0
+    },
+    "M5-diagnostico.dc.html": {
+      "h": 844,
+      "page": "extras",
+      "title": "Diagnóstico",
+      "w": 390,
+      "x": 1880,
+      "y": 0
+    },
+    "M6-login.dc.html": {
+      "h": 844,
+      "page": "extras",
+      "title": "Iniciar sesión",
+      "w": 390,
+      "x": 2350,
+      "y": 0
+    },
+    "M7-error.dc.html": {
+      "h": 844,
+      "page": "extras",
+      "title": "Error al abrir",
+      "w": 390,
+      "x": 2820,
+      "y": 0
+    },
+    "M8-accesibilidad.dc.html": {
+      "h": 844,
+      "page": "extras",
+      "title": "Accesibilidad",
+      "w": 390,
+      "x": 0,
+      "y": 964
+    },
+    "M9-clave-nueva.dc.html": {
+      "h": 844,
+      "page": "extras",
+      "title": "Contraseña nueva",
+      "w": 390,
+      "x": 470,
+      "y": 964
+    },
+    "Main.dc.html": {
+      "h": 1180,
+      "page": "sistema",
+      "title": "Sistema: colores, letra y botones",
+      "w": 1317,
+      "x": 0,
+      "y": 0
+    },
+    "Mapa.dc.html": {
+      "h": 844,
+      "page": "sistema",
+      "title": "Componente · Mapa",
+      "w": 390,
+      "x": 1447,
+      "y": 28
+    },
+    "O1-listos.dc.html": {
+      "h": 844,
+      "page": "ruta",
+      "title": "Pedidos listos",
+      "w": 390,
+      "x": 0,
+      "y": 0
+    },
+    "O2-optimizando.dc.html": {
+      "h": 844,
+      "page": "ruta",
+      "title": "Optimizando",
+      "w": 390,
+      "x": 470,
+      "y": 0
+    },
+    "O3-propuesta.dc.html": {
+      "h": 844,
+      "page": "ruta",
+      "title": "Ruta propuesta",
+      "w": 390,
+      "x": 940,
+      "y": 0
+    },
+    "O4-alternativas.dc.html": {
+      "h": 844,
+      "page": "ruta",
+      "title": "Tres alternativas",
+      "w": 390,
+      "x": 1410,
+      "y": 0
+    },
+    "O5-corregir.dc.html": {
+      "h": 844,
+      "page": "ruta",
+      "title": "Parada lejana",
+      "w": 390,
+      "x": 1880,
+      "y": 0
+    },
+    "O6-desde-otra.dc.html": {
+      "h": 844,
+      "page": "ruta",
+      "title": "Desde otra dirección",
+      "w": 390,
+      "x": 0,
+      "y": 938
+    },
+    "O7-propuesta-recogida.dc.html": {
+      "h": 844,
+      "page": "ruta",
+      "title": "¿Descartar ruta?",
+      "w": 390,
+      "x": 2386,
+      "y": 0
+    },
+    "P1-parada.dc.html": {
+      "h": 844,
+      "page": "recorrer",
+      "title": "Parada activa",
+      "w": 390,
+      "x": 0,
+      "y": 0
+    },
+    "P10-desvio.dc.html": {
+      "h": 844,
+      "page": "recorrer",
+      "title": "Desvío: línea nueva",
+      "w": 390,
+      "x": 940,
+      "y": 964
+    },
+    "P11-reordenar.dc.html": {
+      "h": 844,
+      "page": "recorrer",
+      "title": "Dirección modificada",
+      "w": 390,
+      "x": 1410,
+      "y": 964
+    },
+    "P12-cambiar-cerrada.dc.html": {
+      "h": 844,
+      "page": "recorrer",
+      "title": "Cambiar una parada cerrada",
+      "w": 390,
+      "x": 1880,
+      "y": 964
+    },
+    "P2-sin-telefono.dc.html": {
+      "h": 844,
+      "page": "recorrer",
+      "title": "Editar pedido",
+      "w": 390,
+      "x": 470,
+      "y": 0
+    },
+    "P3-ruta-del-dia.dc.html": {
+      "h": 844,
+      "page": "recorrer",
+      "title": "Hoja abierta: ruta del día",
+      "w": 390,
+      "x": 940,
+      "y": 0
+    },
+    "P4-no-se-entrega.dc.html": {
+      "h": 844,
+      "page": "recorrer",
+      "title": "No se entrega",
+      "w": 390,
+      "x": 1410,
+      "y": 0
+    },
+    "P5-otro-horario.dc.html": {
+      "h": 844,
+      "page": "recorrer",
+      "title": "Otro horario",
+      "w": 390,
+      "x": 1880,
+      "y": 0
+    },
+    "P6-cerca.dc.html": {
+      "h": 844,
+      "page": "recorrer",
+      "title": "Paradas cerca",
+      "w": 390,
+      "x": 2350,
+      "y": 0
+    },
+    "P7-deshacer.dc.html": {
+      "h": 844,
+      "page": "recorrer",
+      "title": "Entrega registrada",
+      "w": 390,
+      "x": 2820,
+      "y": 0
+    },
+    "P8-dos-paquetes.dc.html": {
+      "h": 844,
+      "page": "recorrer",
+      "title": "2 paquetes aquí",
+      "w": 390,
+      "x": 0,
+      "y": 964
+    },
+    "P9-burbuja.dc.html": {
+      "h": 844,
+      "page": "recorrer",
+      "title": "Burbuja sobre Google Maps",
+      "w": 390,
+      "x": 470,
+      "y": 964
+    },
+    "PanelLateral.dc.html": {
+      "h": 900,
+      "page": "sistema",
+      "title": "Componente · Barra lateral del panel",
+      "w": 256,
+      "x": 2584,
+      "y": 0
+    },
+    "V2G1-dia-vacio.dc.html": {
+      "h": 844,
+      "page": "guia2",
+      "title": "Día vacío",
+      "w": 390,
+      "x": 0,
+      "y": 0
+    },
+    "V2G10-listo.dc.html": {
+      "h": 844,
+      "page": "guia2",
+      "title": "Listo",
+      "w": 390,
+      "x": 1410,
+      "y": 964
+    },
+    "V2G11-bandeja-fotos.dc.html": {
+      "h": 844,
+      "page": "guia2",
+      "title": "Tope de 6 fotos",
+      "w": 390,
+      "x": 1880,
+      "y": 964
+    },
+    "V2G12-descartar.dc.html": {
+      "h": 844,
+      "page": "guia2",
+      "title": "¿Descartar fotos?",
+      "w": 390,
+      "x": 2350,
+      "y": 964
+    },
+    "V2G2-fotos.dc.html": {
+      "h": 844,
+      "page": "guia2",
+      "title": "Fotos: cámara",
+      "w": 390,
+      "x": 470,
+      "y": 0
+    },
+    "V2G3-fotos-3.dc.html": {
+      "h": 844,
+      "page": "guia2",
+      "title": "Fotos: 3 tomadas",
+      "w": 390,
+      "x": 940,
+      "y": 0
+    },
+    "V2G4-leyendo.dc.html": {
+      "h": 844,
+      "page": "guia2",
+      "title": "Leyendo guía",
+      "w": 390,
+      "x": 1410,
+      "y": 0
+    },
+    "V2G5-nomina.dc.html": {
+      "h": 844,
+      "page": "guia2",
+      "title": "Escanear la nómina",
+      "w": 390,
+      "x": 1880,
+      "y": 0
+    },
+    "V2G6-pegar.dc.html": {
+      "h": 844,
+      "page": "guia2",
+      "title": "Pegar texto",
+      "w": 390,
+      "x": 2350,
+      "y": 0
+    },
+    "V2G7-revisar-aviso.dc.html": {
+      "h": 844,
+      "page": "guia2",
+      "title": "Revisar: línea con ⚠",
+      "w": 390,
+      "x": 0,
+      "y": 964
+    },
+    "V2G8-revisar-lineas.dc.html": {
+      "h": 844,
+      "page": "guia2",
+      "title": "Revisar: líneas",
+      "w": 390,
+      "x": 470,
+      "y": 964
+    },
+    "V2G9-ubicando.dc.html": {
+      "h": 844,
+      "page": "guia2",
+      "title": "Ubicando direcciones",
+      "w": 390,
+      "x": 940,
+      "y": 964
+    },
+    "hoy-C-sin-escanear.dc.html": {
+      "h": 775,
+      "page": "hoy",
+      "title": "Paquetes sin escanear",
+      "w": 384,
+      "x": 4400,
+      "y": 3300
+    },
+    "hoy-C1-escaneado-1.dc.html": {
+      "h": 775,
+      "page": "hoy",
+      "title": "1 de 9 escaneados",
+      "w": 384,
+      "x": 3520,
+      "y": 3300
+    },
+    "hoy-C1-hoja-abierta.dc.html": {
+      "h": 775,
+      "page": "hoy",
+      "title": "Hoja de carga abierta",
+      "w": 384,
+      "x": 440,
+      "y": 3300
+    },
+    "hoy-C1-ruta-lista.dc.html": {
+      "h": 775,
+      "page": "hoy",
+      "title": "0 de 9 escaneados",
+      "w": 384,
+      "x": 0,
+      "y": 3300
+    },
+    "hoy-C10-corregir-telefono.dc.html": {
+      "h": 775,
+      "page": "hoy",
+      "title": "Corregir teléfono",
+      "w": 384,
+      "x": 2200,
+      "y": 3300
+    },
+    "hoy-C11-otra-parada.dc.html": {
+      "h": 775,
+      "page": "hoy",
+      "title": "Paquete de otra parada",
+      "w": 384,
+      "x": 4840,
+      "y": 4400
+    },
+    "hoy-C12-paquete.dc.html": {
+      "h": 775,
+      "page": "hoy",
+      "title": "Paquete y descripción",
+      "w": 384,
+      "x": 4840,
+      "y": 2200
+    },
+    "hoy-C2-escaner.dc.html": {
+      "h": 775,
+      "page": "hoy",
+      "title": "Escáner en vivo",
+      "w": 384,
+      "x": 880,
+      "y": 3300
+    },
+    "hoy-C3-resultado.dc.html": {
+      "h": 775,
+      "page": "hoy",
+      "title": "Parada 3 de 9",
+      "w": 384,
+      "x": 1760,
+      "y": 3300
+    },
+    "hoy-C4-no-esta.dc.html": {
+      "h": 775,
+      "page": "hoy",
+      "title": "No está en los pedidos de hoy",
+      "w": 384,
+      "x": 2640,
+      "y": 3300
+    },
+    "hoy-C6-ingresar-of.dc.html": {
+      "h": 775,
+      "page": "hoy",
+      "title": "Ingresar OF",
+      "w": 384,
+      "x": 1320,
+      "y": 3300
+    },
+    "hoy-C8-iniciar-faltan.dc.html": {
+      "h": 775,
+      "page": "hoy",
+      "title": "Faltan 8 · Iniciar de todos modos",
+      "w": 384,
+      "x": 3960,
+      "y": 3300
+    },
+    "hoy-D0-dia-sin-cerrar.dc.html": {
+      "h": 775,
+      "page": "hoy",
+      "title": "Día sin cerrar (de ayer)",
+      "w": 384,
+      "x": 880,
+      "y": 5500
+    },
+    "hoy-D1-ruta-completada.dc.html": {
+      "h": 775,
+      "page": "hoy",
+      "title": "Ruta completada",
+      "w": 384,
+      "x": 0,
+      "y": 5500
+    },
+    "hoy-D2-dia-finalizado.dc.html": {
+      "h": 775,
+      "page": "hoy",
+      "title": "Día finalizado",
+      "w": 384,
+      "x": 440,
+      "y": 5500
+    },
+    "hoy-D3-confirmar-separados.dc.html": {
+      "h": 775,
+      "page": "hoy",
+      "title": "Sí, ya están separados",
+      "w": 384,
+      "x": 1320,
+      "y": 5500
+    },
+    "hoy-D4-agregar-a-ruta.dc.html": {
+      "h": 775,
+      "page": "hoy",
+      "title": "Pedido fuera de la ruta",
+      "w": 384,
+      "x": 5720,
+      "y": 4400
+    },
+    "hoy-G1-dia-vacio.dc.html": {
+      "h": 775,
+      "page": "hoy",
+      "title": "Sin pedidos para hoy",
+      "w": 384,
+      "x": 0,
+      "y": 0
+    },
+    "hoy-G10-listo.dc.html": {
+      "h": 775,
+      "page": "hoy",
+      "title": "Listo: 9 pedidos",
+      "w": 384,
+      "x": 3520,
+      "y": 0
+    },
+    "hoy-G12-descartar.dc.html": {
+      "h": 775,
+      "page": "hoy",
+      "title": "¿Descartar líneas leídas?",
+      "w": 384,
+      "x": 3080,
+      "y": 0
+    },
+    "hoy-G2-fotos.dc.html": {
+      "h": 775,
+      "page": "hoy",
+      "title": "Cargar guía: foto",
+      "w": 384,
+      "x": 440,
+      "y": 0
+    },
+    "hoy-G5-nomina.dc.html": {
+      "h": 775,
+      "page": "hoy",
+      "title": "Nóminas físicas",
+      "w": 384,
+      "x": 880,
+      "y": 0
+    },
+    "hoy-G6-pegar-vacio.dc.html": {
+      "h": 775,
+      "page": "hoy",
+      "title": "Pegar texto",
+      "w": 384,
+      "x": 1320,
+      "y": 0
+    },
+    "hoy-G6-pegar.dc.html": {
+      "h": 775,
+      "page": "hoy",
+      "title": "Texto pegado",
+      "w": 384,
+      "x": 1760,
+      "y": 0
+    },
+    "hoy-G7-corregir-linea.dc.html": {
+      "h": 775,
+      "page": "hoy",
+      "title": "Corregir una línea",
+      "w": 384,
+      "x": 2640,
+      "y": 0
+    },
+    "hoy-G8-revisar.dc.html": {
+      "h": 775,
+      "page": "hoy",
+      "title": "Revisar líneas",
+      "w": 384,
+      "x": 2200,
+      "y": 0
+    },
+    "hoy-M1-menu.dc.html": {
+      "h": 775,
+      "page": "hoy",
+      "title": "Menú",
+      "w": 384,
+      "x": 0,
+      "y": 6600
+    },
+    "hoy-M11-agregar-manual.dc.html": {
+      "h": 775,
+      "page": "hoy",
+      "title": "Nuevo pedido (manual)",
+      "w": 384,
+      "x": 1760,
+      "y": 6600
+    },
+    "hoy-M11-nuevo-pedido.dc.html": {
+      "h": 775,
+      "page": "hoy",
+      "title": "Agregar como pedido",
+      "w": 384,
+      "x": 3080,
+      "y": 3300
+    },
+    "hoy-M12-cerrar-sesion.dc.html": {
+      "h": 775,
+      "page": "hoy",
+      "title": "Cerrar sesión",
+      "w": 384,
+      "x": 1320,
+      "y": 6600
+    },
+    "hoy-M2-buscar-of.dc.html": {
+      "h": 775,
+      "page": "hoy",
+      "title": "Buscar paquete por OF",
+      "w": 384,
+      "x": 440,
+      "y": 6600
+    },
+    "hoy-M3-pedido-editar.dc.html": {
+      "h": 775,
+      "page": "hoy",
+      "title": "Editar pedido",
+      "w": 384,
+      "x": 4400,
+      "y": 2200
+    },
+    "hoy-M4-ayuda.dc.html": {
+      "h": 775,
+      "page": "hoy",
+      "title": "Ayuda",
+      "w": 384,
+      "x": 3960,
+      "y": 0
+    },
+    "hoy-M5-diagnostico-1.dc.html": {
+      "h": 775,
+      "page": "hoy",
+      "title": "Diagnóstico (1)",
+      "w": 384,
+      "x": 2200,
+      "y": 6600
+    },
+    "hoy-M5-diagnostico-2.dc.html": {
+      "h": 775,
+      "page": "hoy",
+      "title": "Diagnóstico (2)",
+      "w": 384,
+      "x": 2640,
+      "y": 6600
+    },
+    "hoy-M5-diagnostico-3.dc.html": {
+      "h": 775,
+      "page": "hoy",
+      "title": "Diagnóstico (3)",
+      "w": 384,
+      "x": 3080,
+      "y": 6600
+    },
+    "hoy-M8-accesibilidad.dc.html": {
+      "h": 775,
+      "page": "hoy",
+      "title": "Accesibilidad",
+      "w": 384,
+      "x": 880,
+      "y": 6600
+    },
+    "hoy-O1-hoja-abierta.dc.html": {
+      "h": 775,
+      "page": "hoy",
+      "title": "Hoja abierta",
+      "w": 384,
+      "x": 440,
+      "y": 2200
+    },
+    "hoy-O1-listos.dc.html": {
+      "h": 775,
+      "page": "hoy",
+      "title": "9 pedidos listos",
+      "w": 384,
+      "x": 0,
+      "y": 2200
+    },
+    "hoy-O2-optimizando.dc.html": {
+      "h": 775,
+      "page": "hoy",
+      "title": "Optimizando ruta",
+      "w": 384,
+      "x": 1760,
+      "y": 2200
+    },
+    "hoy-O3-propuesta-avisos.dc.html": {
+      "h": 775,
+      "page": "hoy",
+      "title": "Propuesta con ⚠",
+      "w": 384,
+      "x": 2640,
+      "y": 2200
+    },
+    "hoy-O3-propuesta.dc.html": {
+      "h": 775,
+      "page": "hoy",
+      "title": "Ruta propuesta + lejana",
+      "w": 384,
+      "x": 2200,
+      "y": 2200
+    },
+    "hoy-O4-invertida.dc.html": {
+      "h": 775,
+      "page": "hoy",
+      "title": "Orden invertido",
+      "w": 384,
+      "x": 3080,
+      "y": 2200
+    },
+    "hoy-O5-mantener.dc.html": {
+      "h": 775,
+      "page": "hoy",
+      "title": "Lejana mantenida",
+      "w": 384,
+      "x": 3520,
+      "y": 2200
+    },
+    "hoy-O6-desde-otra.dc.html": {
+      "h": 775,
+      "page": "hoy",
+      "title": "Desde: otra dirección",
+      "w": 384,
+      "x": 1320,
+      "y": 2200
+    },
+    "hoy-O6-desde.dc.html": {
+      "h": 775,
+      "page": "hoy",
+      "title": "Desde: Central",
+      "w": 384,
+      "x": 880,
+      "y": 2200
+    },
+    "hoy-O7-descartar.dc.html": {
+      "h": 775,
+      "page": "hoy",
+      "title": "¿Descartar?",
+      "w": 384,
+      "x": 3960,
+      "y": 2200
+    },
+    "hoy-P1-parada-2.dc.html": {
+      "h": 775,
+      "page": "hoy",
+      "title": "Parada con aviso",
+      "w": 384,
+      "x": 1320,
+      "y": 4400
+    },
+    "hoy-P1-parada.dc.html": {
+      "h": 775,
+      "page": "hoy",
+      "title": "Parada activa",
+      "w": 384,
+      "x": 0,
+      "y": 4400
+    },
+    "hoy-P12-cambiar-cerrada.dc.html": {
+      "h": 775,
+      "page": "hoy",
+      "title": "Cambiar parada cerrada",
+      "w": 384,
+      "x": 5280,
+      "y": 4400
+    },
+    "hoy-P2-aviso-antes.dc.html": {
+      "h": 775,
+      "page": "hoy",
+      "title": "Aviso 2 paradas antes",
+      "w": 384,
+      "x": 880,
+      "y": 4400
+    },
+    "hoy-P2-ingresar-telefono.dc.html": {
+      "h": 775,
+      "page": "hoy",
+      "title": "Ingresar teléfono",
+      "w": 384,
+      "x": 2640,
+      "y": 4400
+    },
+    "hoy-P2-ver-aviso.dc.html": {
+      "h": 775,
+      "page": "hoy",
+      "title": "⚠ aproximada: mitad de cuadra",
+      "w": 384,
+      "x": 3520,
+      "y": 1100
+    },
+    "hoy-P3-hoja-abierta.dc.html": {
+      "h": 775,
+      "page": "hoy",
+      "title": "Hoja abierta: ruta del día",
+      "w": 384,
+      "x": 440,
+      "y": 4400
+    },
+    "hoy-P4-no-se-entrega.dc.html": {
+      "h": 775,
+      "page": "hoy",
+      "title": "No se entrega",
+      "w": 384,
+      "x": 1760,
+      "y": 4400
+    },
+    "hoy-P5-otro-horario.dc.html": {
+      "h": 775,
+      "page": "hoy",
+      "title": "Otro horario",
+      "w": 384,
+      "x": 2200,
+      "y": 4400
+    },
+    "hoy-P6-cerca.dc.html": {
+      "h": 775,
+      "page": "hoy",
+      "title": "1 cerca",
+      "w": 384,
+      "x": 3960,
+      "y": 4400
+    },
+    "hoy-P7-deshacer.dc.html": {
+      "h": 775,
+      "page": "hoy",
+      "title": "Entrega registrada · Deshacer",
+      "w": 384,
+      "x": 3080,
+      "y": 4400
+    },
+    "hoy-P7-varias-cerradas.dc.html": {
+      "h": 775,
+      "page": "hoy",
+      "title": "3 paradas cerradas",
+      "w": 384,
+      "x": 3520,
+      "y": 4400
+    },
+    "hoy-P8-dos-paquetes.dc.html": {
+      "h": 775,
+      "page": "hoy",
+      "title": "2 paquetes aquí",
+      "w": 384,
+      "x": 4400,
+      "y": 4400
+    },
+    "hoy-R-aviso-2.dc.html": {
+      "h": 775,
+      "page": "hoy",
+      "title": "⚠ 2 de 4: no figura en la guía",
+      "w": 384,
+      "x": 2640,
+      "y": 1100
+    },
+    "hoy-R-aviso-4.dc.html": {
+      "h": 775,
+      "page": "hoy",
+      "title": "⚠ 4 de 4: calle en 3 lugares",
+      "w": 384,
+      "x": 3080,
+      "y": 1100
+    },
+    "hoy-R1-hoja-1.dc.html": {
+      "h": 775,
+      "page": "hoy",
+      "title": "Hoja: por resolver (1)",
+      "w": 384,
+      "x": 440,
+      "y": 1100
+    },
+    "hoy-R1-hoja-2.dc.html": {
+      "h": 775,
+      "page": "hoy",
+      "title": "Hoja: por resolver (2)",
+      "w": 384,
+      "x": 880,
+      "y": 1100
+    },
+    "hoy-R1-hoja-3.dc.html": {
+      "h": 775,
+      "page": "hoy",
+      "title": "Hoja: por resolver (3)",
+      "w": 384,
+      "x": 1320,
+      "y": 1100
+    },
+    "hoy-R1-hoja-4.dc.html": {
+      "h": 775,
+      "page": "hoy",
+      "title": "Hoja: por resolver (4)",
+      "w": 384,
+      "x": 1760,
+      "y": 1100
+    },
+    "hoy-R1-lista.dc.html": {
+      "h": 775,
+      "page": "hoy",
+      "title": "⚠ 1 de 4: sin ubicar",
+      "w": 384,
+      "x": 2200,
+      "y": 1100
+    },
+    "hoy-R1-por-resolver.dc.html": {
+      "h": 775,
+      "page": "hoy",
+      "title": "10 pedidos · 4 por resolver",
+      "w": 384,
+      "x": 0,
+      "y": 1100
+    },
+    "hoy-R6-optimizar-con-avisos.dc.html": {
+      "h": 775,
+      "page": "hoy",
+      "title": "Optimizar con advertencias",
+      "w": 384,
+      "x": 3960,
+      "y": 1100
+    },
+    "hoy-R7-borrar-pedidos.dc.html": {
+      "h": 775,
+      "page": "hoy",
+      "title": "¿Borrar 9 pedidos?",
+      "w": 384,
+      "x": 4400,
+      "y": 1100
+    }
+  },
+  "createdOnFiles": {
+    "at": "2026-11-30T09:30:00Z",
+    "v": 1
+  },
+  "designSystems": [],
+  "launch": {
+    "page": "hoy",
+    "view": "canvas"
+  },
+  "noteOrder": [
+    "t-sistema",
+    "n-sistema",
+    "t-ruta",
+    "t-carga",
+    "t-recorrer",
+    "t-cierre",
+    "t-extras",
+    "t-panel",
+    "t-hoy-0",
+    "t-hoy-1",
+    "t-hoy-2",
+    "t-hoy-3",
+    "t-hoy-4",
+    "t-hoy-5",
+    "t-hoy-6",
+    "n-hoy",
+    "n-hoy-2",
+    "t-guia2",
+    "n-guia2",
+    "note-g9qav3",
+    "note-1pe1vm",
+    "note-281o00"
+  ],
+  "notes": {
+    "n-guia2": {
+      "page": "guia2",
+      "text": "Cambios frente a la página 1:\n• Título grande en cada paso (qué hacer) y bajada gris (contexto).\n• Barra de pasos más visible; «Listo» ya no muestra ✓ antes de tiempo.\n• Foto / Nómina como selector arriba, no como texto chico abajo.\n• Listas y tarjetas ocupan el alto disponible (G8, G9, G10).\n• Cifras coherentes: 27 pedidos · 3 por confirmar en todas.\n• Escala de texto 24 / 15 / 13 / 12 px.\n• Colores con variables de ares.css.",
+      "w": 400,
+      "x": 2840,
+      "y": 0
+    },
+    "n-hoy": {
+      "page": "hoy",
+      "text": "Capturas reales de la APK de prueba 1.16.0, tomadas el 30-11-2026 en el V2430, con pedidos inventados (Plus Codes y OF 300 000 …). El nombre de la cuenta está tapado.\n\nEl mapa sale vacío en esta APK: no dibuja el mapa ni la línea de la ruta, solo el auto y los números. Hay que revisarlo aparte.\n\nNo se capturaron, y quedan redibujadas en las páginas «editable»: fotos de la guía y su lectura con IA (gasta cuota), lectura de una etiqueta real, burbuja sobre Google Maps (mostraría la ubicación real), inicio de sesión y el panel del jefe (piden otra cuenta).",
+      "w": 460,
+      "x": 6260,
+      "y": 0
+    },
+    "n-hoy-2": {
+      "page": "hoy",
+      "text": "Para el rediseño: las páginas «editable» tienen las mismas pantallas redibujadas con piezas compartidas (Mapa, Carril, Controles y la barra lateral del panel en «Sistema», colores en ares.css).",
+      "w": 460,
+      "x": 6260,
+      "y": 1100
+    },
+    "n-sistema": {
+      "page": "sistema",
+      "text": "Mapa, Carril, Controles y la barra lateral del panel se usan dentro de cada pantalla: al editarlos aquí, cambian en todas. La hoja de estilo compartida es ares.css (colores como variables).",
+      "w": 420,
+      "x": 1447,
+      "y": 929
+    },
+    "note-1pe1vm": {
+      "page": "guia2",
+      "text": "esta funcion de confirmar deberia no expandirse automaticamente sino que deberia salir marcado y cada una de las of se pueda abrir de forma individual\nel boton confirma 3 lineas para seguir, debe decir algo como confirmar n lecturas (n tambien considera las alertas)",
+      "w": 240,
+      "x": 545,
+      "y": 1868
+    },
+    "note-281o00": {
+      "page": "guia2",
+      "text": "siguientes deberia esta anclado hay hasta que solo haya 1 y las opciones deberian siempre estar ahi pero de forma que hay que escrolear hacia abajo para ver las otras opciones",
+      "w": 240,
+      "x": 1485,
+      "y": 1868
+    },
+    "note-g9qav3": {
+      "page": "guia2",
+      "text": "en escanear la nomina, la foto del pedido debe sacarse una vez que se haga la vinculacion efectiva de numero de of con la lectura de la of leida\nla camara en vivo deberia mostrar todo lo que la camara esta viendo para que sea mas robusta la respuesta\ncuando se apreta ",
+      "w": 240,
+      "x": 1955,
+      "y": -269
+    },
+    "t-carga": {
+      "kind": "title1",
+      "maxW": 2740,
+      "page": "carga",
+      "text": "4 · Cargar vehículo: escanear cada paquete",
+      "w": 240,
+      "x": 0,
+      "y": -300
+    },
+    "t-cierre": {
+      "kind": "title1",
+      "maxW": 1800,
+      "page": "cierre",
+      "text": "6 · Cerrar día",
+      "w": 240,
+      "x": 0,
+      "y": -300
+    },
+    "t-extras": {
+      "kind": "title1",
+      "maxW": 3210,
+      "page": "extras",
+      "text": "Menú, búsqueda, pedido, ayuda y sesión",
+      "w": 240,
+      "x": 0,
+      "y": -300
+    },
+    "t-guia2": {
+      "kind": "title1",
+      "maxW": 2740,
+      "page": "guia2",
+      "text": "1.2 · Cargar guía: propuesta de rediseño",
+      "w": 240,
+      "x": 0,
+      "y": -300
+    },
+    "t-hoy-0": {
+      "kind": "title1",
+      "maxW": 4400,
+      "page": "hoy",
+      "text": "1 · Cargar guía",
+      "w": 240,
+      "x": 0,
+      "y": -140
+    },
+    "t-hoy-1": {
+      "kind": "title1",
+      "maxW": 4840,
+      "page": "hoy",
+      "text": "2 · Resolver ⚠",
+      "w": 240,
+      "x": 0,
+      "y": 960
+    },
+    "t-hoy-2": {
+      "kind": "title1",
+      "maxW": 5280,
+      "page": "hoy",
+      "text": "3 · Optimizar ruta",
+      "w": 240,
+      "x": 0,
+      "y": 2060
+    },
+    "t-hoy-3": {
+      "kind": "title1",
+      "maxW": 4840,
+      "page": "hoy",
+      "text": "4 · Cargar vehículo",
+      "w": 240,
+      "x": 0,
+      "y": 3160
+    },
+    "t-hoy-4": {
+      "kind": "title1",
+      "maxW": 6160,
+      "page": "hoy",
+      "text": "5 · Recorrer",
+      "w": 240,
+      "x": 0,
+      "y": 4260
+    },
+    "t-hoy-5": {
+      "kind": "title1",
+      "maxW": 1760,
+      "page": "hoy",
+      "text": "6 · Cerrar día",
+      "w": 240,
+      "x": 0,
+      "y": 5360
+    },
+    "t-hoy-6": {
+      "kind": "title1",
+      "maxW": 3520,
+      "page": "hoy",
+      "text": "Menú y sesión",
+      "w": 240,
+      "x": 0,
+      "y": 6460
+    },
+    "t-panel": {
+      "kind": "title1",
+      "maxW": 2640,
+      "page": "panel",
+      "text": "Panel del jefe (escritorio)",
+      "w": 240,
+      "x": 0,
+      "y": -300
+    },
+    "t-recorrer": {
+      "kind": "title1",
+      "maxW": 3210,
+      "page": "recorrer",
+      "text": "5 · Recorrer: ARES guía y cada parada se cierra",
+      "w": 240,
+      "x": 0,
+      "y": -300
+    },
+    "t-ruta": {
+      "kind": "title1",
+      "maxW": 2270,
+      "page": "ruta",
+      "text": "3 · Optimizar ruta",
+      "w": 240,
+      "x": 0,
+      "y": -300
+    },
+    "t-sistema": {
+      "kind": "title1",
+      "maxW": 2140,
+      "page": "sistema",
+      "text": "Sistema «Plano» y componentes compartidos",
+      "w": 240,
+      "x": 0,
+      "y": -300
+    }
+  },
+  "order": [
+    "hoy-G1-dia-vacio.dc.html",
+    "hoy-G2-fotos.dc.html",
+    "hoy-G5-nomina.dc.html",
+    "hoy-G6-pegar-vacio.dc.html",
+    "hoy-G6-pegar.dc.html",
+    "hoy-G8-revisar.dc.html",
+    "hoy-G7-corregir-linea.dc.html",
+    "hoy-G12-descartar.dc.html",
+    "hoy-G10-listo.dc.html",
+    "hoy-M4-ayuda.dc.html",
+    "hoy-R1-por-resolver.dc.html",
+    "hoy-R1-hoja-1.dc.html",
+    "hoy-R1-hoja-2.dc.html",
+    "hoy-R1-hoja-3.dc.html",
+    "hoy-R1-hoja-4.dc.html",
+    "hoy-R1-lista.dc.html",
+    "hoy-R-aviso-2.dc.html",
+    "hoy-R-aviso-4.dc.html",
+    "hoy-P2-ver-aviso.dc.html",
+    "hoy-R6-optimizar-con-avisos.dc.html",
+    "hoy-R7-borrar-pedidos.dc.html",
+    "hoy-O1-listos.dc.html",
+    "hoy-O1-hoja-abierta.dc.html",
+    "hoy-O6-desde.dc.html",
+    "hoy-O6-desde-otra.dc.html",
+    "hoy-O2-optimizando.dc.html",
+    "hoy-O3-propuesta.dc.html",
+    "hoy-O3-propuesta-avisos.dc.html",
+    "hoy-O4-invertida.dc.html",
+    "hoy-O5-mantener.dc.html",
+    "hoy-O7-descartar.dc.html",
+    "hoy-M3-pedido-editar.dc.html",
+    "hoy-C12-paquete.dc.html",
+    "hoy-C1-ruta-lista.dc.html",
+    "hoy-C1-hoja-abierta.dc.html",
+    "hoy-C2-escaner.dc.html",
+    "hoy-C6-ingresar-of.dc.html",
+    "hoy-C3-resultado.dc.html",
+    "hoy-C10-corregir-telefono.dc.html",
+    "hoy-C4-no-esta.dc.html",
+    "hoy-M11-nuevo-pedido.dc.html",
+    "hoy-C1-escaneado-1.dc.html",
+    "hoy-C8-iniciar-faltan.dc.html",
+    "hoy-C-sin-escanear.dc.html",
+    "hoy-P1-parada.dc.html",
+    "hoy-P3-hoja-abierta.dc.html",
+    "hoy-P2-aviso-antes.dc.html",
+    "hoy-P1-parada-2.dc.html",
+    "hoy-P4-no-se-entrega.dc.html",
+    "hoy-P5-otro-horario.dc.html",
+    "hoy-P2-ingresar-telefono.dc.html",
+    "hoy-P7-deshacer.dc.html",
+    "hoy-P7-varias-cerradas.dc.html",
+    "hoy-P6-cerca.dc.html",
+    "hoy-P8-dos-paquetes.dc.html",
+    "hoy-C11-otra-parada.dc.html",
+    "hoy-P12-cambiar-cerrada.dc.html",
+    "hoy-D4-agregar-a-ruta.dc.html",
+    "hoy-D1-ruta-completada.dc.html",
+    "hoy-D2-dia-finalizado.dc.html",
+    "hoy-D0-dia-sin-cerrar.dc.html",
+    "hoy-D3-confirmar-separados.dc.html",
+    "hoy-M1-menu.dc.html",
+    "hoy-M2-buscar-of.dc.html",
+    "hoy-M8-accesibilidad.dc.html",
+    "hoy-M12-cerrar-sesion.dc.html",
+    "hoy-M11-agregar-manual.dc.html",
+    "hoy-M5-diagnostico-1.dc.html",
+    "hoy-M5-diagnostico-2.dc.html",
+    "hoy-M5-diagnostico-3.dc.html",
+    "C1-ruta-lista.dc.html",
+    "C2-vivo-leyendo.dc.html",
+    "C3-vivo-leida.dc.html",
+    "C4-vivo-no-esta.dc.html",
+    "C5-vivo-otra-direccion.dc.html",
+    "C6-ingresar-of.dc.html",
+    "C7-resultado-foto.dc.html",
+    "C8-iniciar-faltan.dc.html",
+    "C9-sin-camara.dc.html",
+    "C10-corregir-telefono.dc.html",
+    "C11-otra-parada.dc.html",
+    "C12-describir-paquete.dc.html",
+    "P1-parada.dc.html",
+    "P2-sin-telefono.dc.html",
+    "P3-ruta-del-dia.dc.html",
+    "P4-no-se-entrega.dc.html",
+    "P5-otro-horario.dc.html",
+    "P6-cerca.dc.html",
+    "P7-deshacer.dc.html",
+    "P8-dos-paquetes.dc.html",
+    "P9-burbuja.dc.html",
+    "P10-desvio.dc.html",
+    "P11-reordenar.dc.html",
+    "P12-cambiar-cerrada.dc.html",
+    "D1-ruta-completada.dc.html",
+    "D2-no-entregados.dc.html",
+    "D3-confirmar-separados.dc.html",
+    "D4-agregar-a-ruta.dc.html",
+    "J1-encomiendas.dc.html",
+    "J2-dia.dc.html",
+    "J3-conductores.dc.html",
+    "J4-nuevo-conductor.dc.html",
+    "J5-configuracion.dc.html",
+    "J6-regla-pago.dc.html",
+    "J7-comparar-ingresos.dc.html",
+    "J8-agregar-dia.dc.html",
+    "J9-conductor-abierto.dc.html",
+    "J10-sin-regla.dc.html",
+    "Main.dc.html",
+    "Mapa.dc.html",
+    "Carril.dc.html",
+    "Controles.dc.html",
+    "PanelLateral.dc.html",
+    "O1-listos.dc.html",
+    "O2-optimizando.dc.html",
+    "O3-propuesta.dc.html",
+    "O4-alternativas.dc.html",
+    "O5-corregir.dc.html",
+    "O6-desde-otra.dc.html",
+    "O7-propuesta-recogida.dc.html",
+    "V2G1-dia-vacio.dc.html",
+    "V2G2-fotos.dc.html",
+    "V2G3-fotos-3.dc.html",
+    "V2G4-leyendo.dc.html",
+    "V2G5-nomina.dc.html",
+    "V2G6-pegar.dc.html",
+    "V2G7-revisar-aviso.dc.html",
+    "V2G8-revisar-lineas.dc.html",
+    "V2G9-ubicando.dc.html",
+    "V2G10-listo.dc.html",
+    "V2G11-bandeja-fotos.dc.html",
+    "V2G12-descartar.dc.html",
+    "M1-menu.dc.html",
+    "M2-buscar-of.dc.html",
+    "M3-pedido.dc.html",
+    "M4-ayuda.dc.html",
+    "M5-diagnostico.dc.html",
+    "M6-login.dc.html",
+    "M7-error.dc.html",
+    "M8-accesibilidad.dc.html",
+    "M9-clave-nueva.dc.html",
+    "M10-olvide-clave.dc.html",
+    "M11-nuevo-pedido.dc.html",
+    "M12-cerrar-sesion.dc.html",
+    "M13-actualizacion.dc.html",
+    "M14-cargando.dc.html"
+  ],
+  "pages": [
+    {
+      "id": "hoy",
+      "name": "App hoy (capturas reales)"
+    },
+    {
+      "id": "sistema",
+      "name": "Sistema"
+    },
+    {
+      "id": "guia2",
+      "name": "1 · Cargar guía · propuesta"
+    },
+    {
+      "id": "ruta",
+      "name": "3 · Optimizar ruta · editable"
+    },
+    {
+      "id": "carga",
+      "name": "4 · Cargar vehículo · editable"
+    },
+    {
+      "id": "recorrer",
+      "name": "5 · Recorrer · editable"
+    },
+    {
+      "id": "cierre",
+      "name": "6 · Cerrar día · editable"
+    },
+    {
+      "id": "extras",
+      "name": "Menú, pedido y sesión · editable"
+    },
+    {
+      "id": "panel",
+      "name": "Panel del jefe · editable"
+    }
+  ],
+  "title": "ARES — App del conductor"
+}

@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Ayuda</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./ares.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div class="app pantalla">
+  <div class="ventana">
+    <header class="ventana-cabecera" style="padding: 16px 8px 14px 16px; gap: 12px; box-shadow: 0 1px 0 var(--divisor)">
+      <span class="num-parada" style="background: var(--marca); box-shadow: 0 4px 12px rgba(196,73,26,.3)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01"></path></svg></span>
+      <div style="flex: 1; min-width: 0"><h1 class="titulo-hoja">Ayuda</h1></div>
+      <button class="btn-ico" type="button" aria-label="Cerrar"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"></path></svg></button>
+    </header>
+    <div class="ventana-cuerpo" style="padding-top: 16px; gap: 10px">
+      <article class="tarjeta" style="padding: 14px; display: flex; gap: 12px; align-items: flex-start">
+        <span class="icono-tile" style="width: 36px; height: 36px; border-radius: 10px; background: var(--marca); color: #fff; box-shadow: 0 3px 8px rgba(196,73,26,.28)"><svg class="i i-s" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3Z"></path><circle cx="12" cy="13" r="3"></circle></svg></span>
+        <div style="flex: 1; display: flex; flex-direction: column; gap: 4px"><h2 style="margin: 0 0 2px; font: 800 15px Manrope, sans-serif">Cargar guía</h2><p class="texto-1 apagado" style="margin: 0">Toma una foto de cada parte de la guía con el botón redondo, o pega el texto. «Leer N fotos» las lee juntas.</p><p class="texto-1 apagado" style="margin: 0">Las líneas con ⚠ aparecen de a una: «Quitar» o «Confirmar». No se puede seguir mientras queden direcciones por resolver.</p></div>
+      </article>
+      <article class="tarjeta" style="padding: 14px; display: flex; gap: 12px; align-items: flex-start">
+        <span class="icono-tile" style="width: 36px; height: 36px; border-radius: 10px; background: var(--marca); color: #fff; box-shadow: 0 3px 8px rgba(196,73,26,.28)"><svg class="i i-s" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="19" r="3"></circle><path d="M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15"></path><circle cx="18" cy="5" r="3"></circle></svg></span>
+        <div style="flex: 1; display: flex; flex-direction: column; gap: 4px"><h2 style="margin: 0 0 2px; font: 800 15px Manrope, sans-serif">Optimizar ruta</h2><p class="texto-1 apagado" style="margin: 0">«Optimizar ruta» → elige una alternativa → «Usar esta ruta».</p><p class="texto-1 apagado" style="margin: 0">Para recorrerla al revés: «Invertir orden de ruta».</p></div>
+      </article>
+      <article class="tarjeta" style="padding: 14px; display: flex; gap: 12px; align-items: flex-start">
+        <span class="icono-tile" style="width: 36px; height: 36px; border-radius: 10px; background: var(--marca); color: #fff; box-shadow: 0 3px 8px rgba(196,73,26,.28)"><svg class="i i-s" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M7 12h10"></path></svg></span>
+        <div style="flex: 1; display: flex; flex-direction: column; gap: 4px"><h2 style="margin: 0 0 2px; font: 800 15px Manrope, sans-serif">Cargar vehículo</h2><p class="texto-1 apagado" style="margin: 0">Escanea cada paquete: la app te dice en qué parada va.</p></div>
+      </article>
+      <article class="tarjeta" style="padding: 14px; display: flex; gap: 12px; align-items: flex-start">
+        <span class="icono-tile" style="width: 36px; height: 36px; border-radius: 10px; background: var(--ok); color: #fff; box-shadow: 0 3px 8px rgba(15,107,69,.28)"><svg class="i i-s" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 16V8a2 2 0 0 0-1-1.7l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.7l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16ZM3.3 7 12 12l8.7-5M12 22V12"></path></svg></span>
+        <div style="flex: 1; display: flex; flex-direction: column; gap: 4px"><h2 style="margin: 0 0 2px; font: 800 15px Manrope, sans-serif">En cada parada</h2><p class="texto-1 apagado" style="margin: 0">Verde: pedido entregado. Rojo: no se entrega. El botón redondo del medio escanea la etiqueta.</p><p class="texto-1 apagado" style="margin: 0">Si hay varios pedidos en la parada, desliza para verlos. «Deshacer» aparece arriba unos segundos.</p></div>
+      </article>
+      <article class="tarjeta" style="padding: 14px; display: flex; gap: 12px; align-items: flex-start">
+        <span class="icono-tile" style="width: 36px; height: 36px; border-radius: 10px; background: var(--texto); color: #fff; box-shadow: 0 3px 8px rgba(34,26,21,.25)"><svg class="i i-s" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"></rect><path d="M8 11V7a4 4 0 0 1 8 0v4"></path></svg></span>
+        <div style="flex: 1; display: flex; flex-direction: column; gap: 4px"><h2 style="margin: 0 0 2px; font: 800 15px Manrope, sans-serif">Cerrar día</h2><p class="texto-1 apagado" style="margin: 0">Al terminar, revisa los no entregados y confirma: se borran del dispositivo los datos de los clientes.</p></div>
+      </article>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

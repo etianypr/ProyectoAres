@@ -8,7 +8,7 @@ import type { ResultadoUbicacion } from "@/lib/geo/geocoding";
 import type { LineaParaCrear, OrigenCarga } from "./almacen";
 import { crearDesdeGuia, leerPedidos } from "./almacen";
 import { corregirDirecciones, type Corregir, type PropuestaCorreccion, type ResumenCorreccion } from "./corregir-direcciones";
-import { hayRed, ubicarCarga } from "./ubicar-carga";
+import { hayRed, ubicarCarga, type AvisoDireccion } from "./ubicar-carga";
 
 /** Qué pasó con la IA: apagada (sin clave o sin «Corregir con IA»), sin señal,
  *  cortada por el conductor, preguntada, o no hizo falta (null). */
@@ -24,6 +24,8 @@ export type ResumenCarga = {
   sinSenal: boolean;
   /** El conductor tocó «Dejar de ubicar». */
   cortado: boolean;
+  /** Los que no se alcanzaron a preguntar: «Listo» los reintenta solo (dueño, 2026-12-01). */
+  sinIntentar?: string[];
   ia: EstadoIA;
   /** Lo que la IA miró y no supo arreglar. */
   sinArreglo: number;
@@ -41,6 +43,7 @@ export async function cargarLineasGuia(
     lecturaIA,
     senal,
     alAvanzar,
+    alDireccion,
     alCrear,
     ubicar,
     corregir,
@@ -51,6 +54,8 @@ export async function cargarLineasGuia(
     lecturaIA: boolean;
     senal?: AbortSignal;
     alAvanzar?: (fase: FaseCarga, hechos: number, total: number) => void;
+    /** Cada dirección al buscarla y al quedar: la lista «En vivo» (spec 050). */
+    alDireccion?: (aviso: AvisoDireccion) => void;
     /** Los pedidos ya quedaron en el teléfono: la pantalla los vuelve a leer. */
     alCrear?: () => void;
     /** Para las pruebas: los buscadores y la IA. */
@@ -74,6 +79,7 @@ export async function cargarLineasGuia(
       enLinea,
       ubicar,
       alAvanzar: (hechos, total) => alAvanzar?.("ubicando", hechos, total),
+      alDireccion,
     }),
   );
   const porId = new Map(creados.map((p) => [p.id, p.direccion]));
@@ -84,6 +90,7 @@ export async function cargarLineasGuia(
     sinUbicar: u.sinUbicar.map((id) => ({ id, direccion: porId.get(id) ?? "" })),
     sinSenal: u.sinSenal,
     cortado: u.cortado,
+    sinIntentar: u.sinIntentar,
     ia: null,
     sinArreglo: 0,
     propuestas: [],

@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Ingresar OF</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./ares.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div class="app pantalla" style="background: #0f0c0a">
+  <div class="barra-camara">
+    <h1 style="flex: 1; margin: 0; font: 600 17px Manrope, sans-serif">Cargar vehículo</h1>
+    <span style="padding: 4px 10px; border-radius: 999px; background: rgba(255,255,255,.2); font: 600 13px Manrope, sans-serif">14 de 24</span>
+    <button type="button" aria-label="Cerrar" style="width: 44px; height: 44px; border: 0; border-radius: 999px; background: transparent; color: #fff; display: flex; align-items: center; justify-content: center"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"></path></svg></button>
+  </div>
+  <section style="position: absolute; left: 0; right: 0; top: 300px; background: #fdfbf9; border-radius: 26px 26px 0 0; bottom: 0; padding: 20px 16px; display: flex; flex-direction: column; gap: 10px">
+    <p style="margin: 0; font: 500 14px Manrope, sans-serif; color: #b3261e">El código no corresponde a una etiqueta de Starken.</p>
+    <label class="campo" style="flex-direction: row; align-items: center; border-color: #c4491a; box-shadow: 0 0 0 3.5px rgba(196,73,26,.22)">
+      <span style="flex: 1; display: flex; flex-direction: column"><span class="campo-etiqueta" style="color: #c4491a">OF</span><input class="mono" value="300 000 1" placeholder="123 456 789" style="border: 0; background: transparent; padding: 0; font: 600 18px 'IBM Plex Mono', monospace; color: #221a15; outline: none"></span>
+      <button class="btn-ico" type="button" aria-label="Volver a la cámara" style="margin-right: -6px"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"></path></svg></button>
+    </label>
+    <button class="btn btn-marca" type="button">Buscar esta OF</button>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

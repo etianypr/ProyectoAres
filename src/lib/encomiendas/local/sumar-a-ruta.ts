@@ -6,13 +6,15 @@
 //   · Un pedido que llegó con la ruta andando: entra donde menos alarga, sin
 //     mover la parada que se está atendiendo (antes había que rehacer todo).
 //   · «Hacer ahora» (spec 023): una parada cercana pasa a ser la próxima.
+//   · Una dirección que no estaba en el día, elegida en el buscador (dueño, 2026-12-01, como
+//     Spoke): se crea el pedido y entra a la ruta de una vez.
 //
 // Con distancias estimadas (línea recta × 1,3): corre sin señal y en el acto.
 
 import { resultadoCerrado } from "@/lib/encomiendas/estados";
 import { deLngLat, type Coordenada } from "@/lib/geo/coordenada";
 import { metrosEnMemoria } from "@/lib/geo/matriz";
-import { leerPedidos, leerRuta, ordenarRuta, pedidosEnOrden, type Pedido } from "./almacen";
+import { anotarPostergado, guardarPedido, leerPedidos, leerRuta, ordenarRuta, pedidosEnOrden, type Pedido } from "./almacen";
 import { retrazarRuta } from "./reubicar";
 import { lugarMasBarato, lugarParaReintentar, metrosEstimados, vueltaEstimada, type MetrosEntre, type PuntoDeRuta, type VueltaDesde } from "./planificar";
 
@@ -20,8 +22,8 @@ type Ubicado = Pedido & PuntoDeRuta;
 const ubicado = (p: Pedido): p is Ubicado => p.lat != null && p.lng != null;
 const coord = (p: Ubicado): Coordenada => ({ lat: p.lat, lng: p.lng });
 
-/** Deja la parada para más tarde. Devuelve en qué lugar de lo pendiente quedó
- *  (1 = la próxima), o null si fue al final. */
+/** Deja la parada para más tarde y la marca `postergado` (el ↻ del carril). Devuelve en qué
+ *  lugar de lo pendiente quedó (1 = la próxima), o null si fue al final. */
 export async function dejarParaMasTarde(fecha: string, pedidoId: string): Promise<number | null> {
   const [ruta, pedidos] = await Promise.all([leerRuta(fecha), leerPedidos(fecha)]);
   if (!ruta) throw new Error("No hay una ruta para ese día.");
@@ -38,6 +40,7 @@ export async function dejarParaMasTarde(fecha: string, pedidoId: string): Promis
   const ids = resto.map((p) => p.id);
   ids.splice(lugar, 0, pedidoId);
   await ordenarRuta(fecha, ids);
+  await anotarPostergado(pedidoId, true);
   return lugar < resto.length ? lugar + 1 : null;
 }
 
@@ -102,11 +105,12 @@ export function fueraDeLaRuta(pedidos: Pedido[], orden: string[]): Ubicado[] {
 
 /** Suma a la ruta en curso los pedidos de afuera que tienen punto, cada uno
  *  donde menos alarga y sin pasar adelante de la parada que se está atendiendo.
- *  Devuelve cuántos entraron. */
-export async function sumarALaRuta(fecha: string): Promise<number> {
+ *  Con `soloIds`, solo esos (el recién agregado desde el buscador): los demás de
+ *  afuera siguen esperando su «Agregar a la ruta». Devuelve cuántos entraron. */
+export async function sumarALaRuta(fecha: string, soloIds?: string[]): Promise<number> {
   const [ruta, pedidos] = await Promise.all([leerRuta(fecha), leerPedidos(fecha)]);
   if (!ruta) throw new Error("No hay una ruta para ese día.");
-  const nuevos = fueraDeLaRuta(pedidos, ruta.orden);
+  const nuevos = fueraDeLaRuta(pedidos, ruta.orden).filter((p) => !soloIds || soloIds.includes(p.id));
   if (nuevos.length === 0) return 0;
 
   const pendientes = pedidosEnOrden(ruta, pedidos).filter((p) => !resultadoCerrado(p.resultado));
@@ -131,4 +135,26 @@ export async function sumarALaRuta(fecha: string): Promise<number> {
   // ninguno puede, queda el anterior.
   if (guardada) await retrazarRuta(fecha);
   return nuevos.length;
+}
+
+/** Una dirección elegida en el buscador que no estaba entre los pedidos del día (dueño,
+ *  2026-12-01: «en Spoke buscas una dirección o OF y si no se encuentra y la dirección existe se
+ *  añade una vez que eliges la dirección buscada»). Se crea el pedido con la dirección y su punto
+ *  (sin nombre ni teléfono: los trae la etiqueta al escanearla; «No se cobra», como el Nuevo
+ *  pedido) y, si hay ruta abierta, entra donde menos alarga. Sin ⚠: la dirección la eligió el
+ *  conductor, como en el formulario. Devuelve el pedido y su número de parada (null sin ruta). */
+export async function agregarPedidoDeDireccion(
+  fecha: string,
+  elegida: { direccion: string; lat: number; lng: number },
+): Promise<{ pedido: Pedido; parada: number | null }> {
+  const pedido = await guardarPedido(
+    { nombre: "", telefono: "", direccion: elegida.direccion, lat: elegida.lat, lng: elegida.lng, notas: null, porPagar: false, montoPorPagar: null },
+    fecha,
+  );
+  const ruta = await leerRuta(fecha);
+  if (!ruta || ruta.cierre) return { pedido, parada: null };
+  await sumarALaRuta(fecha, [pedido.id]);
+  const [despues, pedidos] = await Promise.all([leerRuta(fecha), leerPedidos(fecha)]);
+  const i = despues ? pedidosEnOrden(despues, pedidos).findIndex((p) => p.id === pedido.id) : -1;
+  return { pedido, parada: i >= 0 ? i + 1 : null };
 }

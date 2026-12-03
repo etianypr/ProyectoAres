@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Diagnóstico</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./ares.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div class="app pantalla">
+  <div class="ventana">
+    <div style="flex: none; display: flex; justify-content: center; padding: 10px 0 0; background: var(--tarjeta)"><span style="display: flex; align-items: center; gap: 8px; padding: 4px 4px 4px 12px; border-radius: 999px; background: var(--aviso); color: #fff; font: 800 12px Manrope, sans-serif; letter-spacing: .08em; box-shadow: 0 3px 8px rgba(122,82,0,.28)">MODO PRUEBA<span style="padding: 3px 10px; border-radius: 999px; background: #fff; color: var(--aviso); letter-spacing: 0; font-weight: 700">Desvío</span></span></div>
+    <header class="ventana-cabecera" style="padding: 16px 8px 14px 16px; gap: 12px; box-shadow: 0 1px 0 var(--divisor)">
+      <span class="num-parada" style="background: var(--texto); box-shadow: 0 4px 12px rgba(34,26,21,.25)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3v6a5 5 0 0 0 10 0V3M9 14v3a4 4 0 0 0 8 0v-2"></path><circle cx="17" cy="13" r="2"></circle></svg></span>
+      <div style="flex: 1; min-width: 0"><p style="margin: 0; font: 600 13px Manrope, sans-serif; color: var(--apagado)">App 1.16.0</p><h1 class="titulo-hoja">Diagnóstico</h1></div>
+      <button class="btn-ico" type="button" aria-label="Cerrar"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"></path></svg></button>
+    </header>
+    <div class="ventana-cuerpo" style="padding-top: 14px; gap: 10px">
+      <div class="lista">
+        <div class="fila" style="gap: 12px"><span style="width: 24px; height: 24px; border-radius: 7px; background: var(--ok); color: #fff; display: flex; align-items: center; justify-content: center; flex: none"><svg class="i i-xs" viewBox="0 0 24 24" aria-hidden="true" style="stroke-width: 3"><path d="M20 6 9 17l-5-5"></path></svg></span><span class="texto-1" style="flex: 1; font-weight: 600">App instalada (APK)</span><span class="texto-2 mono">1.16.0</span></div>
+        <div class="fila" style="gap: 12px"><span style="width: 24px; height: 24px; border-radius: 7px; background: var(--ok); color: #fff; display: flex; align-items: center; justify-content: center; flex: none"><svg class="i i-xs" viewBox="0 0 24 24" aria-hidden="true" style="stroke-width: 3"><path d="M20 6 9 17l-5-5"></path></svg></span><span class="texto-1" style="flex: 1; font-weight: 600">Llamar con un toque</span></div>
+        <div class="fila" style="gap: 12px"><span style="width: 24px; height: 24px; border-radius: 7px; background: var(--ok); color: #fff; display: flex; align-items: center; justify-content: center; flex: none"><svg class="i i-xs" viewBox="0 0 24 24" aria-hidden="true" style="stroke-width: 3"><path d="M20 6 9 17l-5-5"></path></svg></span><span class="texto-1" style="flex: 1; font-weight: 600">Ubicación</span></div>
+      </div>
+      <div class="lista">
+        <div class="fila" style="gap: 12px; align-items: flex-start"><span class="icono-tile" style="width: 32px; height: 32px; border-radius: 8px; background: var(--marca); color: #fff; box-shadow: 0 3px 8px rgba(196,73,26,.28)"><svg class="i i-s" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="19" r="3"></circle><path d="M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15"></path><circle cx="18" cy="5" r="3"></circle></svg></span><span style="flex: 1; display: flex; flex-direction: column; gap: 2px"><span style="font: 700 14px Manrope, sans-serif">Rutas</span><span class="texto-2">OpenRouteService hoy: 3 matrices y 12 trazados. Mapa de calles propio: 2026-11-20 · última ruta con 2 vueltas en U.</span></span></div>
+        <div class="fila" style="gap: 12px"><span class="texto-1" style="flex: 1; font-weight: 600">Optimizar con OpenRouteService</span><span role="switch" aria-checked="false" style="width: 48px; height: 28px; border-radius: 999px; background: var(--separador); position: relative; flex: none"><span style="position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 999px; background: #fff; box-shadow: 0 1px 3px rgba(34,26,21,.3)"></span></span></div>
+        <div class="fila" style="gap: 12px"><span class="texto-1" style="flex: 1; font-weight: 600">Navegar con punto de paso</span><span role="switch" aria-checked="true" style="width: 48px; height: 28px; border-radius: 999px; background: var(--marca); position: relative; flex: none; box-shadow: 0 3px 8px rgba(196,73,26,.28)"><span style="position: absolute; top: 3px; right: 3px; width: 22px; height: 22px; border-radius: 999px; background: #fff; box-shadow: 0 1px 3px rgba(34,26,21,.3)"></span></span></div>
+        <div class="fila" style="gap: 12px"><span class="icono-tile" style="width: 32px; height: 32px; border-radius: 8px; background: var(--texto); color: #fff; box-shadow: 0 3px 8px rgba(34,26,21,.25)"><svg class="i i-s" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14"></path></svg></span><span style="flex: 1; display: flex; flex-direction: column; gap: 2px"><span style="font: 700 14px Manrope, sans-serif">Mapa sin conexión</span><span class="texto-2">98 archivos · 2,1 MB · 2026-11-28</span></span><button class="pildora" type="button" style="height: 36px; padding: 0 12px"><svg class="i i-s" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"></path></svg>Arica</button></div>
+      </div>
+      <div class="tarjeta" style="padding: 14px; display: flex; flex-direction: column; gap: 10px; box-shadow: inset 4px 0 0 var(--aviso), 0 0 0 1px var(--borde), 0 1px 2px rgba(34,26,21,.05)">
+        <div style="display: flex; align-items: center; gap: 10px"><span class="icono-tile" style="width: 32px; height: 32px; border-radius: 8px; background: var(--aviso); color: #fff; box-shadow: 0 3px 8px rgba(122,82,0,.28)"><svg class="i i-s" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6M10 3v6L4.5 18.5A2 2 0 0 0 6.2 21h11.6a2 2 0 0 0 1.7-2.5L14 9V3"></path><path d="M7 15h10"></path></svg></span><span style="flex: 1; font: 800 15px Manrope, sans-serif">Modo prueba</span><span class="chip" style="background: var(--aviso); color: #fff">Encendido</span></div>
+        <p class="texto-2" style="margin: 0">Nada se envía a la oficina ni por WhatsApp. Al salir se borran los pedidos de prueba de este dispositivo.</p>
+        <div style="display: flex; align-items: center; gap: 12px"><span class="texto-1" style="flex: 1; font-weight: 600">GPS simulado en la central</span><span role="switch" aria-checked="true" style="width: 48px; height: 28px; border-radius: 999px; background: var(--marca); position: relative; flex: none; box-shadow: 0 3px 8px rgba(196,73,26,.28)"><span style="position: absolute; top: 3px; right: 3px; width: 22px; height: 22px; border-radius: 999px; background: #fff; box-shadow: 0 1px 3px rgba(34,26,21,.3)"></span></span></div>
+        <div style="display: grid; grid-template-columns: auto repeat(4, minmax(0, 1fr)); gap: 6px; align-items: center"><span class="texto-2" style="margin-right: 4px">Velocidad</span><span class="chip chip-contorno mono" style="justify-content: center; height: 32px">×1</span><span class="chip chip-solido mono" style="justify-content: center; height: 32px">×5</span><span class="chip chip-contorno mono" style="justify-content: center; height: 32px">×10</span><span class="chip chip-contorno mono" style="justify-content: center; height: 32px">×20</span></div>
+        <button class="btn btn-secundario" type="button" style="height: 44px; color: var(--aviso)">Salir del modo prueba</button>
+      </div>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

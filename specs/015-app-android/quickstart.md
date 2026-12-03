@@ -9,7 +9,8 @@ gestor de archivos; acceso al Release de GitHub; un usuario conductor.
    Medir el tiempo total (< 5 min).
 3. **Repartir como hoy** (US1): cargar 3 pedidos, generar la ruta, marcar uno entregado.
 4. **Sin señal** (FR-003): cerrar la app, modo avión, abrir: se ve la ruta del día y se puede marcar.
-   Con el primer arranque sin señal se ve `sin-senal.html`.
+   Con el primer arranque sin señal se ve `sin-senal.html`. Antes de la APK 1.18.0 se veía siempre,
+   aunque hubiera copia (ensayo 2026-12-03); desde ella reintenta sola una vez y abre la copia.
 5. **Llamadas** (US2, SC-001/002): 3 números de prueba (contesta >5 s, no contesta, rechaza). Cada
    uno con un toque; al volver: "contestó" / "no contestó" / "no contestó". Corregir uno con un toque.
 6. **Sin permiso** (FR-012): quitar los permisos de teléfono → "Llamar" abre el marcador y pregunta

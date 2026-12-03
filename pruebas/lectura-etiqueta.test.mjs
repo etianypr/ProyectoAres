@@ -46,6 +46,16 @@ test("etiqueta POR PAGAR: destinatario, teléfono +569, monto y bultos", () => {
   assert.equal(formatoEtiqueta(fixture("etiqueta-por-pagar.txt")), "expres");
 });
 
+test("dos DESTINATARIO con nombres distintos (la caja vecina en el cuadro): ninguno, por revisar", () => {
+  // Sin la caja del código (APK 1.16) el texto de dos etiquetas llega junto y ganaba el primero.
+  const dos = "DESTINATARIO: ANA SOTO\nTel. 912345678\nCONTADO\nDESTINATARIO: PEDRO ROJAS\nTel. 987654321";
+  const l = leerEtiqueta(dos);
+  assert.equal(l.destinatario, null);
+  assert.ok(l.dudosos.includes("destinatario"));
+  // El mismo nombre dos veces (o con otra puntuación) es una sola etiqueta.
+  assert.equal(leerEtiqueta("DESTINATARIO: ANA SOTO\nTel. 912345678\nDESTINATARIO: ANA SOTO .").destinatario, "ANA SOTO");
+});
+
 test("etiqueta CONTADO queda pagada aunque traiga monto", () => {
   const e = leerEtiqueta(fixture("etiqueta-contado.txt"));
   assert.equal(e.porPagar, false);
@@ -514,4 +524,12 @@ test("POR PAGAR: la OF debajo de «Total Monto O.F.» no es el monto", () => {
   assert.equal(deVerdad.montoPorPagar, 12990, "el monto de verdad se sigue leyendo");
   const abajo = leerEtiqueta("DESTINATARIO: ANA SOTO\nTel. 912345678\nPOR PAGAR\nTotal Monto O.F.\n$ 9.260");
   assert.equal(abajo.montoPorPagar, 9260);
+});
+
+test("POR PAGAR con una cifra suelta de 1 o 2 dígitos bajo «Total Monto O.F.»: monto por revisar y no se espera un monto que no viene", () => {
+  // La Starken temporal imprime un «42» suelto: antes se cobraban $42; después la etiqueta esperaba para siempre.
+  const l = leerEtiqueta("DESTINATARIO: ANA SOTO\nPOR PAGAR\nTotal Monto O.F.\n42");
+  assert.equal(l.montoPorPagar, null);
+  assert.equal(l.sinMontoImpreso, true);
+  assert.equal(leerEtiqueta("DESTINATARIO: ANA SOTO\nPOR PAGAR\nTotal Monto O.F. 2").sinMontoImpreso, true);
 });

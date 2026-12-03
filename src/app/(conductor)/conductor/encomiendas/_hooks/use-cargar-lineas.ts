@@ -9,23 +9,44 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { LineaGuia } from "@/lib/encomiendas/lectura/guia";
 import { lineasParaCrear } from "@/lib/encomiendas/lectura/telefono-linea";
 import { deshacerCarga, type LineaParaCrear, type OrigenCarga } from "@/lib/encomiendas/local/almacen";
-import { cargarLineasGuia } from "@/lib/encomiendas/local/cargar-lineas";
+import { cargarLineasGuia, type ResumenCarga } from "@/lib/encomiendas/local/cargar-lineas";
+import { contarDirecciones, type AvisoDireccion } from "@/lib/encomiendas/local/ubicar-carga";
+
+/** Cuántas direcciones se ven en «En vivo». */
+const EN_VIVO = 8;
 import type { FinGuia } from "../_componentes/fin-guia";
 import { useAdelantoOsm } from "./use-adelanto-osm";
+
+/** «Listo» sin una carga detrás: nada que deshacer, sin propuestas en memoria (las guardadas
+ *  en los pedidos las lee fin-guia.tsx). */
+const RESUMEN_VACIO: ResumenCarga = {
+  ids: [],
+  ubicados: 0,
+  yaEstaban: 0,
+  sinUbicar: [],
+  sinSenal: false,
+  cortado: false,
+  ia: null,
+  sinArreglo: 0,
+  propuestas: [],
+};
 
 export function useCargarLineas({
   fecha,
   lecturaIA,
   onCreados,
   revisando = null,
+  reanudar = false,
 }: {
   fecha: string;
   lecturaIA: boolean;
   onCreados: () => void;
   /** Las líneas que el conductor está revisando (paso 2), o null: se adelanta OSM (spec 038). */
   revisando?: LineaGuia[] | null;
+  /** Abre en «Listo», sin carga nueva: los lugares por resolver que quedaron (spec 050). */
+  reanudar?: boolean;
 }) {
-  const [fin, setFin] = useState<FinGuia | null>(null);
+  const [fin, setFin] = useState<FinGuia | null>(() => (reanudar ? { tipo: "listo", ...RESUMEN_VACIO } : null));
   const cortar = useRef<AbortController | null>(null);
   // Cerrar la ventana a la fuerza (otra pantalla) corta lo que esté en curso.
   useEffect(() => () => cortar.current?.abort(), []);
@@ -43,14 +64,30 @@ export function useCargarLineas({
     pararAdelanto();
     const control = new AbortController();
     cortar.current = control;
-    setFin({ tipo: "ubicando", hechos: 0, total: lineas.length });
+    // Cuánto falta, con el ritmo de la fase en curso, y la lista «En vivo» con sus cifras
+    // (spec 050, V2G9). La lista guarda la última vez de cada dirección; se muestra lo reciente.
+    let fase = { tipo: "ubicando", desde: Date.now() };
+    let avance: Extract<FinGuia, { hechos: number }> = { tipo: "ubicando", hechos: 0, total: lineas.length, quedan: null };
+    const vivas = new Map<string, AvisoDireccion>();
+    const mostrar = () => setFin({ ...avance, enVivo: [...vivas.values()].reverse().slice(0, EN_VIVO), cuenta: contarDirecciones(vivas.values()) });
+    mostrar();
     try {
       const r = await cargarLineasGuia(lineas, fecha, {
         ...opciones,
         lecturaIA,
         senal: control.signal,
         alCrear: onCreados,
-        alAvanzar: (tipo, hechos, total) => setFin({ tipo, hechos, total }),
+        alAvanzar: (tipo, hechos, total) => {
+          if (fase.tipo !== tipo) fase = { tipo, desde: Date.now() };
+          const quedan = hechos >= 2 ? Math.round((((Date.now() - fase.desde) / hechos) * (total - hechos)) / 1000) : null;
+          avance = { tipo, hechos, total, quedan };
+          mostrar();
+        },
+        alDireccion: (aviso) => {
+          vivas.delete(aviso.id);
+          vivas.set(aviso.id, aviso);
+          mostrar();
+        },
       });
       onCreados();
       setFin({ tipo: "listo", ...r });

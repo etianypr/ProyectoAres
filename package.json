@@ -17,7 +17,8 @@
     "calles": "node scripts/generar-calles.mjs",
     "red": "node scripts/generar-red.mjs",
     "medir": "node --no-warnings --import ./pruebas/registrar.mjs scripts/medir-rutas.mjs",
-    "medir:direcciones": "node --no-warnings --import ./pruebas/registrar.mjs scripts/medir-direcciones.mjs"
+    "medir:direcciones": "node --no-warnings --import ./pruebas/registrar.mjs scripts/medir-direcciones.mjs",
+    "medir:lectura": "node --no-warnings --import ./pruebas/registrar.mjs scripts/medir-lectura.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.3.0",

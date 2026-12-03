@@ -23,6 +23,12 @@ export type ParadaLejana = {
   metrosQueSuma: number;
 };
 
+/** El aviso de una lejana en «Revisar antes de continuar». Una sola fuente: «Mantener» y
+ *  corregirla lo quitan o lo reescriben por su texto (cambiar-propuesta.ts). */
+export function avisoLejana(l: Pick<ParadaLejana, "direccion" | "metrosAlResto" | "metrosQueSuma">): string {
+  return `${l.direccion} queda a ${(l.metrosAlResto / 1000).toFixed(1)} km del resto y agrega ${(l.metrosQueSuma / 1000).toFixed(1)} km a la ruta: revisa la dirección.`;
+}
+
 /** ¿Sigue lejos de todo (la central y las demás paradas), en línea recta? Es lo que
  *  se puede saber sin recalcular, para sacar de los pendientes una parada recién
  *  corregida (spec 037): lo que suma por calle se mide al recalcular la ruta. */

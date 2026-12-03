@@ -12,7 +12,6 @@ const {
   textoReferencia,
   notaPaquete,
   referenciaOVacia,
-  buscarPorOf,
 } = await import("@/lib/encomiendas/paquete");
 const almacen = await import("@/lib/encomiendas/local/almacen");
 const idb = await import("@/lib/encomiendas/local/idb");
@@ -64,15 +63,6 @@ test("la nota se recorta a 40 caracteres", () => {
   assert.equal(notaPaquete("  cinta roja  "), "cinta roja");
   assert.equal(notaPaquete("x".repeat(60)).length, 40);
   assert.equal(notaPaquete("   "), null);
-});
-
-test("buscar por los últimos dígitos de la OF", () => {
-  const p = (id, of, resultado = "pendiente") => ({ id, of, resultado });
-  const pedidos = [p("a", "123456789"), p("b", "999996789"), p("c", "111111111"), p("d", "555556789", "entregado"), p("e", null)];
-  assert.deepEqual(buscarPorOf(pedidos, "6789").map((x) => x.id), ["a", "b"], "varios coinciden; los cerrados no");
-  assert.deepEqual(buscarPorOf(pedidos, "89"), [], "con menos de 3 dígitos no se busca");
-  assert.deepEqual(buscarPorOf(pedidos, "000"), []);
-  assert.deepEqual(buscarPorOf(pedidos, "6 789").map((x) => x.id), ["a", "b"], "los espacios no cuentan");
 });
 
 // ------------------------------------------------------------------- almacén

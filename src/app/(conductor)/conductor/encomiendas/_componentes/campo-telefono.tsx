@@ -55,17 +55,21 @@ export function CampoTelefono({ valor, onCambiar }: { valor: string; onCambiar: 
 }
 
 /** El botón que abre y cierra el campo del teléfono (dueño, 2026-11-13): el campo
- *  no está siempre a la vista; con un teléfono ya anotado se abre de entrada. */
+ *  no está siempre a la vista; con un teléfono ya anotado se abre de entrada. Spec 050: un
+ *  cuadrado sólido de marca de 48 px; abierto, en contorno (no solo por el color: cambia
+ *  el relleno). */
 export function BotonTelefono({ abierto, onClick }: { abierto: boolean; onClick: () => void }) {
   return (
     <button
       type="button"
       onClick={onClick}
-      aria-label="Teléfono"
+      aria-label={abierto ? "Ocultar teléfono" : "Agregar teléfono"}
       aria-expanded={abierto}
       className={cn(
-        "flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border active:scale-[0.97]",
-        abierto ? "border-brand bg-brand-soft text-brand" : "border-separator bg-card text-brand",
+        "flex h-12 w-12 shrink-0 items-center justify-center rounded-campo active:scale-[0.97]",
+        abierto
+          ? "bg-card text-brand shadow-[inset_0_0_0_1.5px_var(--brand)]"
+          : "bg-brand text-brand-foreground shadow-[0_4px_12px_var(--sombra-marca)]",
       )}
     >
       <Phone className="h-4 w-4" />

@@ -16,6 +16,7 @@ import { deLngLat, distanciaMetros, type Coordenada } from "@/lib/geo/coordenada
 import { rutaPorCalles } from "@/lib/geo/ruta-por-calles";
 import {
   anotarHorario,
+  anotarPostergado,
   fijarTrazado,
   leerPedidos,
   leerRuta,
@@ -41,7 +42,12 @@ const coord = (p: Ubicado): Coordenada => ({ lat: p.lat, lng: p.lng });
 type HorarioAntes = Pick<Pedido, "id" | "disponibilidad" | "bloqueHorarioId">;
 
 /** Un cambio de orden que se puede deshacer: el orden de lo pendiente de antes. */
-export type Reorden = { ordenAntes: string[]; horarioAntes?: HorarioAntes };
+export type Reorden = {
+  ordenAntes: string[];
+  horarioAntes?: HorarioAntes;
+  /** «Dejar como pendiente»: cómo estaba la marca del ↻ antes (dueño, 2026-12-02). */
+  postergadoAntes?: { id: string; postergado: boolean };
+};
 
 /** Los pendientes de la ruta, en orden. */
 export function ordenPendiente(ruta: Ruta | null, pedidos: Pedido[]): string[] {
@@ -92,6 +98,8 @@ export async function retrazarRuta(fecha: string): Promise<boolean> {
 export async function volverAlOrden(fecha: string, reorden: Reorden): Promise<void> {
   const h = reorden.horarioAntes;
   if (h) await anotarHorario(h.id, { disponibilidad: h.disponibilidad, bloqueHorarioId: h.bloqueHorarioId });
+  const p = reorden.postergadoAntes;
+  if (p) await anotarPostergado(p.id, p.postergado);
   await ordenarRuta(fecha, reorden.ordenAntes);
 }
 

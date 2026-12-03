@@ -23,17 +23,8 @@
 // que le digan por dónde arrancar.
 
 import { useState } from "react";
-import {
-  AlertTriangle,
-  Check,
-  Clock,
-  CloudOff,
-  PackageCheck,
-  Phone,
-  Trash2,
-  X,
-} from "lucide-react";
-import { formatDistancia } from "@/lib/comun/format";
+import { AlertTriangle, Check, CloudOff, PackageCheck, Trash2, X } from "lucide-react";
+import { formatDistancia, formatDuracion } from "@/lib/comun/format";
 import { cn } from "@/lib/comun/utils";
 import { nombreVisible } from "@/lib/encomiendas/paquete";
 import type { Pedido } from "@/lib/encomiendas/local/almacen";
@@ -41,16 +32,19 @@ import { avisoSinTrazado, type EstrategiaRuta, type PedidoUbicado, type Propuest
 import type { QuitadoDeLaPropuesta } from "../_hooks/use-propuesta";
 import { useAtrasPropio } from "../_hooks/use-atras-propio";
 import { useSegundoToque } from "../_hooks/use-segundo-toque";
-import { CifrasRuta } from "./cifras-ruta";
+import { AlternativasRuta } from "./alternativas-ruta";
+import { BotonInvertir, CifrasRuta, textoInvertida } from "./cifras-ruta";
 import { ListaPropuesta } from "./lista-propuesta";
 import { FranjaPendientes, pendientesDeCorregir } from "./franja-pendientes";
 import { BOTON_PRINCIPAL } from "./botones";
 import { CabeceraPropuesta } from "./cabecera-propuesta";
-import { HOJA } from "./superficies";
+import { BotonCentrar } from "./controles-mapa";
+import { HOJA, TEXTO_2 } from "./superficies";
 
+/** El aviso amarillo (`caja-aviso` del diseño, O5). */
 function Advertencia({ icono, children }: { icono: React.ReactNode; children: React.ReactNode }) {
   return (
-    <p className="mt-2 flex shrink-0 items-start gap-2 rounded-xl bg-warn-bg px-3 py-2 text-xs text-warn">
+    <p className="flex shrink-0 items-start gap-2 rounded-xl bg-warn-bg px-3 py-2 text-[13px] font-medium leading-[1.35] text-warn">
       <span className="mt-0.5 shrink-0">{icono}</span>
       <span className="min-w-0 flex-1">{children}</span>
     </p>
@@ -70,6 +64,7 @@ export function VistaPreviaRuta({
   onEditar,
   onMantener,
   onRecalcular,
+  onCentrar,
 }: {
   propuesta: PropuestaRuta;
   /** Guarda la ruta en el teléfono (ver confirmarRutaLocal). */
@@ -92,6 +87,8 @@ export function VistaPreviaRuta({
   onMantener: (pedidoId: string) => void;
   /** Vuelve a optimizar con las direcciones corregidas. */
   onRecalcular: () => Promise<void>;
+  /** «Centrar» sobre el panel recogido (O7): la ruta entera otra vez en el mapa. */
+  onCentrar: () => void;
 }) {
   const [guardando, setGuardando] = useState(false);
   // Deslizada hacia abajo: la cabecera, la ✕ y «Usar esta ruta», y el mapa con la ruta a
@@ -161,7 +158,7 @@ export function VistaPreviaRuta({
   // Mientras llega el trazado del orden invertido no se toca nada: usarla
   // guardaría el trazado viejo, y otra inversión volvería a consultar (spec 024).
   const invirtiendo = propuesta.esperaTrazado === true;
-  const ocupada = guardando || invirtiendo || recalculando;
+  const ocupada = guardando || invirtiendo || recalculando || cambiando != null;
   // Con una sola no hay nada que comparar, y es el caso normal: si nadie eligió
   // horario, las tres estrategias dan el mismo orden.
   const hayQueComparar = alternativas.length > 1;
@@ -173,127 +170,86 @@ export function VistaPreviaRuta({
 
   const pendientes = pendientesDeCorregir(paradas, lejanas ?? [], sinUbicar, numero);
 
+  const cuantas = paradas.length === 1 ? "1 parada" : `${paradas.length} paradas`;
+  const invertida = propuesta.deAres != null;
+
   return (
-    // Columna con tope de alto: en un teléfono chico, una ruta larga más dos
-    // avisos podía empujar los botones fuera de la pantalla. Lo único que cede
-    // espacio es la lista de paradas (min-h-0 flex-1); el resumen y los botones
-    // están siempre a la vista.
-    //
-    // La mitad de la pantalla, no el 85%: este panel se abre sobre el día,
-    // donde el mapa que dibuja la ruta propuesta es una tarjeta que queda ARRIBA
-    // (ver pantalla.tsx). Con el tope viejo el panel la tapaba entera, así que
-    // se veían los kilómetros y el tiempo de una ruta que no se podía mirar.
-    <div
-      data-propuesta-ruta
-      className={cn(
-        "sube-y-frena flex max-h-[52vh] flex-col px-4 pb-5 pt-2.5",
-        HOJA,
-      )}
-    >
-      <CabeceraPropuesta paradas={paradas.length} plegada={plegada} onPlegada={setPlegada} />
+    // Columna con tope de alto: en un teléfono chico, una ruta larga más dos avisos podía
+    // empujar los botones fuera de la pantalla. Lo único que cede espacio es la lista de
+    // paradas (min-h-0 flex-1); el resumen y los botones están siempre a la vista. El tope
+    // es la altura media del diseño (480 de 844, O3): arriba queda el mapa con la ruta.
+    <div data-propuesta-ruta className={cn("sube-y-frena relative flex max-h-[57dvh] flex-col gap-3 px-4 pb-5", HOJA)}>
+      {/* Recogida, el mapa vuelve a tener sus controles, 20 px sobre el panel (O7). */}
+      {plegada ? (
+        <div className="absolute bottom-full right-3 mb-5">
+          <BotonCentrar siguiendo={false} onCentrar={onCentrar} etiqueta="Mostrar la ruta entera" />
+        </div>
+      ) : null}
+
+      <CabeceraPropuesta
+        titulo={hayQueComparar && !plegada ? "Elegir ruta" : "Ruta propuesta"}
+        plegada={plegada}
+        onPlegada={setPlegada}
+        subtitulo={
+          plegada ? (
+            // Recogida: los km y el tiempo en la cabecera, que es lo único que se ve (O7).
+            <p className="mt-0.5 flex flex-wrap gap-x-3 font-mono text-sm font-semibold">
+              {distanciaM != null ? <span>{formatDistancia(distanciaM)}</span> : null}
+              {duracionS != null ? <span>{formatDuracion(duracionS)}</span> : null}
+              <span className="font-sans font-medium text-muted">{cuantas}</span>
+            </p>
+          ) : (
+            <p className={TEXTO_2}>
+              {cuantas}
+              {hayQueComparar ? ` · ${alternativas.length} alternativas` : ""}
+              {invertida ? ` · ${textoInvertida(distanciaM, propuesta.deAres?.distanciaM ?? null)}` : ""}
+            </p>
+          )
+        }
+        accion={
+          plegada ? null : (
+            <BotonInvertir invertida={invertida} invirtiendo={invirtiendo} bloqueado={guardando || recalculando || cambiando != null} onInvertir={onInvertir} />
+          )
+        }
+      />
 
       {/* Plegada se oculta y no se desmonta: al abrirla, la lista sigue donde estaba. */}
-      <div className={cn("min-h-0 flex-1 flex-col", plegada ? "hidden" : "flex")}>
-        <CifrasRuta
-          distanciaM={distanciaM}
-          duracionS={duracionS}
-          invertida={propuesta.deAres != null}
-          invirtiendo={invirtiendo}
-          bloqueado={guardando}
-          distanciaDeAresM={propuesta.deAres?.distanciaM ?? null}
-          onInvertir={onInvertir}
-        />
-
-        {/* La comparación. Cada botón dice lo que el conductor necesita para decidir:
-            cuánto se maneja, cuántos clientes ya confirmaron y a cuántos se les
-            llegaría fuera de su horario. */}
+      <div className={cn("min-h-0 flex-1 flex-col gap-3", plegada ? "hidden" : "flex")}>
+        {/* Con alternativas, cada una dice sus km (O4); con una sola, las cifras (O3). */}
         {hayQueComparar ? (
-          <div className="mt-2.5 shrink-0">
-            <div className="grid gap-1.5">
-              {alternativas.map((a) => {
-                const puesta = a.estrategia === elegida;
-                return (
-                  <button
-                    key={a.estrategia}
-                    type="button"
-                    onClick={() => void elegir(a.estrategia)}
-                    disabled={ocupada || cambiando != null}
-                    aria-pressed={puesta}
-                    className={[
-                      "flex items-start gap-2 rounded-xl border px-3 py-2 text-left transition-colors disabled:opacity-60",
-                      puesta
-                        ? "border-brand bg-brand-soft"
-                        : "border-separator bg-card active:bg-background",
-                    ].join(" ")}
-                  >
-                    {/* El estado "puesta" no se distingue solo por el color: lleva
-                        su tilde. Es lo que pide la constitución para cualquier
-                        estado, y acá además se mira a pleno sol. */}
-                    <span
-                      className={[
-                        "mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full border",
-                        puesta ? "border-brand bg-brand" : "border-separator",
-                      ].join(" ")}
-                    >
-                      {puesta ? <Check className="h-3 w-3 text-brand-foreground" /> : null}
-                    </span>
+          <AlternativasRuta
+            alternativas={alternativas}
+            elegida={elegida}
+            cambiando={cambiando}
+            bloqueadas={ocupada}
+            onElegir={(e) => void elegir(e)}
+          />
+        ) : (
+          <CifrasRuta distanciaM={distanciaM} duracionS={duracionS} invirtiendo={invirtiendo} />
+        )}
 
-                    <span className="min-w-0 flex-1">
-                      <span className="flex items-baseline gap-1.5">
-                        <span className="truncate text-sm font-semibold leading-tight">
-                          {a.titulo}
-                        </span>
-                        <span className="shrink-0 text-xs font-medium tabular-nums text-muted">
-                          {formatDistancia(a.metrosEstimados)}
-                        </span>
-                        {cambiando === a.estrategia ? (
-                          <span className="shrink-0 text-xs text-muted">calculando…</span>
-                        ) : null}
-                      </span>
-                      <span className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted">
-                        <span>{a.paradas.length === 1 ? "1 parada" : `${a.paradas.length} paradas`}</span>
-                        {a.confirmados > 0 ? (
-                          <span className="flex items-center gap-0.5 text-ok">
-                            <Check className="h-3 w-3" />
-                            {a.confirmados} confirmado{a.confirmados === 1 ? "" : "s"}
-                          </span>
-                        ) : null}
-                        {a.pendientesDeContacto > 0 ? (
-                          <span className="flex items-center gap-0.5">
-                            <Phone className="h-3 w-3" />
-                            {a.pendientesDeContacto} por llamar
-                          </span>
-                        ) : null}
-                        {a.bloquesIncumplidos > 0 ? (
-                          <span className="flex items-center gap-0.5 font-semibold text-warn">
-                            <Clock className="h-3 w-3" />
-                            {a.bloquesIncumplidos} fuera de horario
-                          </span>
-                        ) : a.bloquesCumplidos > 0 ? (
-                          <span className="flex items-center gap-0.5 text-ok">
-                            <Clock className="h-3 w-3" />
-                            {a.bloquesCumplidos} en horario
-                          </span>
-                        ) : null}
-                      </span>
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-            <p className="mt-1 px-1 text-xs text-muted">{actual.motivo}</p>
-          </div>
+        {actual.bloquesIncumplidos > 0 ? (
+          <Advertencia icono={<AlertTriangle className="h-4 w-4" />}>
+            {actual.fueraDeHorario.length === 1
+              ? `Con este orden se llegaría fuera del horario solicitado por ${actual.fueraDeHorario[0]}.`
+              : `Con este orden se llegaría fuera de horario a ${actual.fueraDeHorario.length} clientes: ${actual.fueraDeHorario.join(", ")}.`}{" "}
+            Se recomienda llamarlos.
+          </Advertencia>
+        ) : null}
+
+        {sinTrazado ? (
+          <Advertencia icono={<CloudOff className="h-4 w-4" />}>{avisoSinTrazado(motivoSinTrazado)}</Advertencia>
         ) : null}
 
         {quitado ? (
-          <p className="mt-2 flex shrink-0 items-center gap-2 rounded-xl bg-background px-3 py-1.5 text-xs">
+          <p className="flex shrink-0 items-center gap-2 rounded-xl bg-card px-3 py-1.5 text-xs shadow-[0_0_0_1px_var(--border)]">
             <Trash2 className="h-3.5 w-3.5 shrink-0 text-muted" />
             <span className="min-w-0 flex-1 truncate">Eliminado: {nombreVisible(quitado.parada)}</span>
             <button
               type="button"
               onClick={() => void onDeshacerQuitar()}
               disabled={invirtiendo}
-              className="shrink-0 rounded-full px-2 py-1 font-semibold text-brand active:bg-card"
+              className="shrink-0 rounded-full px-2 py-1 font-semibold text-brand active:bg-background"
             >
               Deshacer
             </button>
@@ -309,8 +265,8 @@ export function VistaPreviaRuta({
         />
 
         {cerradas > 0 ? (
-          <p className="mt-2 flex shrink-0 items-start gap-2 rounded-xl bg-background px-3 py-2 text-xs text-muted">
-            <PackageCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-ok" />
+          <p className={cn(TEXTO_2, "flex shrink-0 items-start gap-2 px-1")}>
+            <PackageCheck className="mt-px h-3.5 w-3.5 shrink-0 text-ok" />
             <span className="min-w-0 flex-1">
               {cerradas === 1
                 ? "La parada ya cerrada hoy se conserva."
@@ -334,44 +290,37 @@ export function VistaPreviaRuta({
           onMantener={onMantener}
           onRecalcular={() => void recalcular()}
         />
-
-        {actual.bloquesIncumplidos > 0 ? (
-          <Advertencia icono={<AlertTriangle className="h-3.5 w-3.5" />}>
-            {actual.fueraDeHorario.length === 1
-              ? `Con este orden se llegaría fuera del horario solicitado por ${actual.fueraDeHorario[0]}.`
-              : `Con este orden se llegaría fuera de horario a ${actual.fueraDeHorario.length} clientes: ${actual.fueraDeHorario.join(", ")}.`}{" "}
-            Se recomienda llamarlos.
-          </Advertencia>
-        ) : null}
-
-        {sinTrazado ? (
-          <Advertencia icono={<CloudOff className="h-3.5 w-3.5" />}>{avisoSinTrazado(motivoSinTrazado)}</Advertencia>
-        ) : null}
       </div>
 
       {/* Fuera de lo que se pliega: con el panel abajo, decidir sigue a un toque. */}
       {error ? (
-        <p className="mt-2 shrink-0 rounded-xl bg-danger-bg px-3 py-2 text-xs text-danger">{error}</p>
+        <p className="shrink-0 rounded-xl bg-danger-bg px-3 py-2 text-xs text-danger">{error}</p>
       ) : null}
 
-      <div className="mt-3 grid shrink-0 grid-cols-[auto_1fr] gap-2">
+      <div className="flex shrink-0 gap-2">
         <button
           type="button"
           onClick={() => descarte.tocar(onDescartar)}
           disabled={ocupada}
           aria-label={descarte.armado ? "¿Descartar? Toca otra vez" : "Descartar ruta"}
           className={cn(
-            "flex h-12 items-center justify-center gap-1 rounded-full border transition-transform active:scale-[0.97] disabled:opacity-50",
+            "flex h-12 shrink-0 items-center justify-center gap-1.5 rounded-full transition-transform active:scale-[0.97] disabled:opacity-50",
             descarte.armado
-              ? "border-danger/30 bg-danger-bg px-4 text-sm font-semibold text-danger"
-              : "w-12 border-separator bg-card text-muted",
+              ? "border-[1.5px] border-danger bg-danger-bg px-4 text-[15px] font-bold text-danger"
+              : "w-12 border border-separator bg-card text-muted",
           )}
         >
-          {descarte.armado ? "¿Descartar?" : null}
-          <X className="h-5 w-5" />
+          {descarte.armado ? (
+            <>
+              <Trash2 className="h-4 w-4" />
+              ¿Descartar?
+            </>
+          ) : (
+            <X className="h-5 w-5" />
+          )}
         </button>
         <button type="button" onClick={() => void usar()} disabled={ocupada} className={BOTON_PRINCIPAL}>
-          <Check className="h-4 w-4" />
+          <Check className="h-5 w-5" />
           {guardando ? "Guardando…" : "Usar esta ruta"}
         </button>
       </div>

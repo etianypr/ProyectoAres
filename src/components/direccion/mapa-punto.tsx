@@ -70,6 +70,7 @@ export function MapaPunto({
    *  ("así ubica el punto la ruta"), que es lo que convierte la estampilla en
    *  una comprobación y no en un adorno. */
   pie,
+  destacado = false,
   className,
 }: {
   lat: number;
@@ -79,6 +80,8 @@ export function MapaPunto({
   ancho?: number;
   zoom?: number;
   pie?: string;
+  /** El punto del formulario del pedido (spec 050, M3/P2): sin borde, pin de 32 con un halo. */
+  destacado?: boolean;
   className?: string;
 }) {
   // Cuánto mide la caja de verdad. Se mide en vez de suponerse porque el mismo
@@ -133,7 +136,7 @@ export function MapaPunto({
 
   return (
     <figure className={cn("min-w-0", className)}>
-      <div ref={setCaja} className={CAJA} style={{ height: alto }}>
+      <div ref={setCaja} className={cn(CAJA, destacado && "border-0")} style={{ height: alto }}>
         {estado === "listo" && carga.foto ? (
           <>
             {/* eslint-disable-next-line @next/next/no-img-element -- foto dibujada en el teléfono */}
@@ -143,10 +146,19 @@ export function MapaPunto({
               className="animate-fade-in h-full w-full object-cover"
             />
             {/* El punto está en el centro de la foto: la punta del pin cae ahí. */}
+            {destacado ? (
+              <span
+                aria-hidden
+                className="pointer-events-none absolute left-1/2 top-1/2 h-16 w-16 -translate-x-1/2 -translate-y-1/2 rounded-full bg-brand/14 shadow-[0_0_0_1px_var(--brand-ring)]"
+              />
+            ) : null}
             <MapPin
               aria-hidden
-              className="pointer-events-none absolute left-1/2 top-1/2 h-7 w-7 -translate-x-1/2 -translate-y-full fill-brand text-card drop-shadow"
-              strokeWidth={1.75}
+              className={cn(
+                "pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-full fill-brand text-card",
+                destacado ? "h-8 w-8 drop-shadow-[0_3px_4px_rgb(var(--shadow-ink)/0.3)]" : "h-7 w-7 drop-shadow",
+              )}
+              strokeWidth={destacado ? 1.5 : 1.75}
             />
             {/* La atribución es obligatoria por licencia (OpenFreeMap y OpenStreetMap). */}
             <span className="pointer-events-none absolute bottom-0 right-0 rounded-tl-md bg-card/80 px-1 text-[9px] leading-tight text-muted">

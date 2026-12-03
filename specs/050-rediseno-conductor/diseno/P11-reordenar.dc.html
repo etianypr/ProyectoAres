@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Dirección modificada</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./ares.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&amp;family=IBM+Plex+Mono:wght@500;600&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div class="app pantalla">
+  <div class="capa"><dc-import name="Mapa" escena="reparto" hint-size="390px,844px"></dc-import></div>
+  <div style="position: absolute; top: 0px; left: 0"><dc-import name="Carril" escanear="{{ true }}" resumen="{{ true }}" hint-size="390px,120px"></dc-import></div>
+  <div style="position: absolute; left: 0; bottom: 492px"><dc-import name="Controles" cerca="{{ false }}" hint-size="390px,60px"></dc-import></div>
+  <section class="hoja hoja-media" style="display: flex; flex-direction: column; gap: 10px; background: var(--fondo)">
+    <div style="margin: 0 -16px; padding: 0 16px 14px; background: var(--tarjeta); border-radius: 26px 26px 0 0; box-shadow: 0 1px 0 var(--divisor)">
+      <div class="tirador"></div>
+      <div style="display: flex; gap: 12px; align-items: center; margin-top: 4px">
+        <span class="num-parada">3</span>
+        <div style="flex: 1; min-width: 0; font: 800 20px/1.15 Manrope, sans-serif">GM9W+J5 ARICA</div>
+        <div style="display: flex; flex-direction: column; align-items: flex-end; gap: 4px; flex: none">
+          <button type="button" class="chip chip-marca" style="border: 0; height: 36px; padding: 0 14px; font-size: 14px"><svg class="i i-s" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11 22 2l-9 19-2-8Z"></path></svg><span class="mono">1.2 km</span></button>
+          <span class="texto-2 mono">4 min · 14:32</span>
+        </div>
+      </div>
+    </div>
+    <div class="tarjeta" style="display: flex; gap: 8px; padding: 8px">
+      <div style="flex: 1; height: 76px; border-radius: 12px; background: var(--fondo); display: flex; align-items: center; justify-content: center; color: var(--apagado)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 16V8a2 2 0 0 0-1-1.7l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.7l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16ZM3.3 7 12 12l8.7-5M12 22V12"></path></svg></div>
+      <div style="display: flex; flex-direction: column; gap: 4px">
+        <div class="ficha" style="background: var(--fondo); align-items: center"><span class="apagado">OF</span><span class="mono" style="font-size: 12px; color: var(--texto)">300 000 203</span></div>
+        <div class="ficha" style="border: 1.5px dashed var(--borde-fuerte); color: var(--apagado); align-items: center"><span>PAGO</span><span style="font-size: 12px; font-weight: 700">Sin leer</span></div>
+      </div>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 12px; padding: 14px; border-radius: 18px; background: var(--marca-suave); box-shadow: inset 0 0 0 1px rgba(196,73,26,.3); margin-top: auto">
+      <span style="display: flex; flex-direction: column; gap: 2px"><span style="font: 700 16px Manrope, sans-serif">Dirección modificada</span><span style="font: 500 13px Manrope, sans-serif; color: var(--apagado)">La parada quedó en otro lugar de la ruta.</span></span>
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px">
+        <button class="btn btn-secundario" type="button" style="height: 44px; font-size: 14px">Mantener orden</button>
+        <button class="btn btn-principal" type="button" style="height: 44px; font-size: 14px">Reordenar parada</button>
+      </div>
+    </div>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

@@ -19,9 +19,12 @@ import { formatoOf } from "@/lib/encomiendas/paquete";
 import {
   cuadrosALaVez,
   elegirCuadrosALaVez,
+  elegirEnfoqueDelBarrido,
   elegirExposicionDelBarrido,
+  enfoqueDelBarrido,
   escanerVivoDisponible,
   exposicionDelBarrido,
+  type EnfoqueVivo,
   type ExposicionViva,
 } from "@/lib/nativo/escaner-vivo";
 import { CamaraBarrido } from "../../encomiendas/_componentes/camara-barrido";
@@ -38,6 +41,7 @@ type Medida = {
   /** Los mismos cuadros contando también las piezas (apagadas, spec 034). */
   conPiezas: ResultadoNomina | null;
   exposicion: ExposicionViva;
+  enfoque: EnfoqueVivo;
   cuadrosFijos: number;
   muestra: string;
   /** Lo que tardó la web (spec 036): con cada cuadro y en cada decisión, en ms. */
@@ -58,6 +62,14 @@ function percentil(medidas: number[], q: number): number {
   const orden = [...medidas].sort((a, b) => a - b);
   return Math.round(orden[Math.min(orden.length - 1, Math.floor(q * orden.length))]);
 }
+
+/** El enfoque al barrer (ensayo en el V2430, 2026-12-03): para elegirlo con cifras, como la exposición. */
+const ENFOQUES: { valor: EnfoqueVivo; nombre: string }[] = [
+  { valor: "continuo", nombre: "Continuo" },
+  { valor: "video", nombre: "Video" },
+  { valor: "fijo", nombre: "Fijo" },
+  { valor: "tocar", nombre: "Al centro" },
+];
 
 const EXPOSICIONES: { valor: ExposicionViva; nombre: string }[] = [
   { valor: "auto", nombre: "Automática" },
@@ -81,6 +93,7 @@ function medir(b: Barrido): Medida {
     comoLlegan: resultadoNomina(b.comoLlegan, { cerca: true }),
     conPiezas: b.conPiezas ? resultadoNomina(b.conPiezas, { cerca: true }) : null,
     exposicion: exposicionDelBarrido(),
+    enfoque: enfoqueDelBarrido(),
     cuadrosFijos: b.cuadrosFijos,
     muestra: b.muestra.texto,
     web: { cuadro: [...b.tiempos.cuadro], decidir: [...b.tiempos.decidir] },
@@ -101,7 +114,7 @@ function cifras(m: Medida): string[] {
     ? `Android: ML Kit ${percentil(lector, 0.5)} ms (p90 ${percentil(lector, 0.9)}; al comienzo ${percentil(lector.slice(0, quinto), 0.5)}, al final ${percentil(lector.slice(-quinto), 0.5)}) · armar ${percentil(armar, 0.5)} ms · ${m.nativo.enVuelo} a la vez, solape ${solape}, ${m.nativo.desordenados} desordenados · térmico máx ${m.nativo.termicoMax} · memoria nativa máx ${m.nativo.memoriaMaxMB} MB`
     : "Android: esta APK no manda los tiempos de ML Kit (APK anterior a la 036)";
   return [
-    `${m.cuadros} cuadros en ${m.segundos} s (${porSegundo} por segundo) · ${m.msPromedio} ms promedio · ${m.conTexto} con texto · exposición ${m.exposicion}${m.cuadrosFijos ? ` (${m.cuadrosFijos} cuadros/s fijos)` : ""}`,
+    `${m.cuadros} cuadros en ${m.segundos} s (${porSegundo} por segundo) · ${m.msPromedio} ms promedio · ${m.conTexto} con texto · exposición ${m.exposicion} · enfoque ${m.enfoque}${m.cuadrosFijos ? ` (${m.cuadrosFijos} cuadros/s fijos)` : ""}`,
     android,
     `Web: cada cuadro ${percentil(cuadro, 0.5)} ms (p95 ${percentil(cuadro, 0.95)}) · ${decidir.length} decisiones ${m.conCadaCuadro ? "con los cuadros" : "por segundo"}, ${percentil(decidir, 0.5)} ms (p95 ${percentil(decidir, 0.95)}, máx ${percentil(decidir, 1)})`,
     `Bultos: ${mejor.bultos.leidos} leídos (${mejor.bultos.sinLeer} OF sin la columna, cuentan 1) · total de la boleta ${mejor.total ?? "no leído"} · ${mejor.vencidas} por confirmar vencidas`,
@@ -157,6 +170,8 @@ export function ProbarBarridoNomina({ enApp }: { enApp: boolean }) {
   const [copiado, setCopiado] = useState(false);
   // Lo guardado se lee recién en la app (`enApp` llega después de abrir la pantalla).
   const [elegida, setElegida] = useState<ExposicionViva | null>(null);
+  const [enfoqueElegido, setEnfoqueElegido] = useState<EnfoqueVivo | null>(null);
+  const enfoque = enfoqueElegido ?? (enApp ? enfoqueDelBarrido() : "video");
   const exposicion = elegida ?? (enApp ? exposicionDelBarrido() : "corta");
   // Spec 036: los interruptores para medir con la misma nómina, alternando.
   const [cambiados, setCambiados] = useState<Partial<Record<AjusteBarrido, boolean>>>({});
@@ -202,6 +217,27 @@ export function ProbarBarridoNomina({ enApp }: { enApp: boolean }) {
         <ScrollText className="h-4 w-4" />
         Probar escaneo de nómina
       </button>
+      {/* El enfoque, igual que la exposición: la misma nómina con cada uno (ensayo 2026-12-03). */}
+      <div role="radiogroup" aria-label="Enfoque al escanear" className="grid grid-cols-4 gap-2">
+        {ENFOQUES.map((e) => (
+          <button
+            key={e.valor}
+            type="button"
+            role="radio"
+            aria-checked={enfoque === e.valor}
+            disabled={barrido.activo}
+            onClick={() => (elegirEnfoqueDelBarrido(e.valor), setEnfoqueElegido(e.valor))}
+            className={
+              enfoque === e.valor
+                ? "h-11 rounded-full bg-brand text-xs font-semibold text-brand-foreground"
+                : "h-11 rounded-full border border-separator bg-card text-xs font-semibold"
+            }
+          >
+            {enfoque === e.valor ? "● " : ""}
+            {e.nombre}
+          </button>
+        ))}
+      </div>
       {/* Spec 034: la misma nómina con cada exposición, para elegir con cifras. */}
       <div role="radiogroup" aria-label="Exposición al escanear" className="grid grid-cols-3 gap-2">
         {EXPOSICIONES.map((e) => (

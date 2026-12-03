@@ -25,20 +25,20 @@ export function BuscandoRuta({ onCancelar }: { onCancelar?: () => void }) {
     <div
       role="status"
       aria-live="polite"
-      className="animate-fade-in fixed inset-0 z-bloqueo flex flex-col items-center justify-center gap-5 bg-background px-8 text-center"
+      className="animate-fade-in fixed inset-0 z-bloqueo flex flex-col items-center justify-center gap-[18px] bg-background px-8 text-center"
     >
-      <LogoDashund animado titulo="" className="h-16 w-44" />
+      <LogoDashund animado titulo="" className="h-[72px] w-44" />
       {/* Ya no es la de menos km sino la que menos cuesta en km y tiempo (spec 024). */}
       <p className="text-lg font-extrabold tracking-tight">Optimizando ruta</p>
       <div aria-hidden className="h-1.5 w-44 overflow-hidden rounded-full bg-border">
         <div className="barra-buscando h-full w-1/3 rounded-full bg-brand" />
       </div>
-      <p aria-hidden className="-mt-2 font-mono text-sm tabular-nums text-muted">{segundos} s</p>
+      <p aria-hidden className="font-mono text-sm tabular-nums text-muted">{segundos} s</p>
       {onCancelar ? (
         <button
           type="button"
           onClick={onCancelar}
-          className="flex h-11 items-center justify-center rounded-full border border-separator bg-card px-6 text-sm font-semibold text-foreground active:scale-[0.97]"
+          className="flex h-11 items-center justify-center rounded-full border border-separator bg-card px-[22px] text-sm font-semibold text-foreground active:scale-[0.97]"
         >
           Cancelar
         </button>

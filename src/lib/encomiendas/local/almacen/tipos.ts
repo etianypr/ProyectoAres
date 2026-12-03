@@ -22,7 +22,15 @@ export type Pedido = {
   /** Día de trabajo, "YYYY-MM-DD" en hora de Chile. */
   fecha: string;
   nombre: string;
+  /** El conductor corrigió el nombre a mano (✎ en el escáner, el formulario): lo que se lea
+   *  después en la etiqueta no lo pisa (dueño, 2026-12-03: «el nombre igual debería poder
+   *  editarse»). Opcional, como `telefonoAMano`. */
+  nombreAMano?: true;
   telefono: string;
+  /** El conductor escribió el teléfono a mano (✎ en el escáner, el formulario, «Cargar guía»): lo
+   *  que se lea después en la etiqueta no lo pisa (dueño, 2026-12-01). Opcional: los de antes no
+   *  lo tienen. Se borra con el pedido al cerrar el día. */
+  telefonoAMano?: true;
   direccion: string;
   /** null cuando la dirección no se pudo ubicar en el mapa: el pedido igual se
    *  guarda (el conductor puede corregirla), pero no puede entrar en una ruta. */
@@ -37,6 +45,10 @@ export type Pedido = {
   /** El bloque que eligió el receptor, si eligió uno. Solo tiene valor cuando
    *  `disponibilidad` es "horario_indicado". */
   bloqueHorarioId: string | null;
+  /** Se dejó con «Dejar como pendiente» y vuelve más adelante en la ruta: lo cuenta el ↻ del
+   *  carril mientras siga pendiente (dueño, 2026-12-02). Opcional: los de antes no lo tienen. Se
+   *  borra con el pedido al cerrar el día. */
+  postergado?: true;
   /** El aviso de WhatsApp de este pedido (ver Aviso). */
   aviso: Aviso;
   /** Resultado de llamar al receptor. */

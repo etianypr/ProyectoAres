@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Cerrar sesión</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./ares.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div class="app pantalla">
+  <div class="capa"><dc-import name="Mapa" escena="reparto" hint-size="390px,844px"></dc-import></div>
+  <div style="position: absolute; top: 0; left: 0"><dc-import name="Carril" escanear="{{ true }}" resumen="{{ true }}" hint-size="390px,120px"></dc-import></div>
+  <div style="position: absolute; inset: 0; background: rgba(34,26,21,.45)"></div>
+  <section class="hoja hoja-media" style="display: flex; flex-direction: column; gap: 12px; background: var(--fondo)">
+    <div class="hoja-cabecera"><div class="tirador"></div>
+      <div style="display: flex; gap: 12px; align-items: center; margin-top: 4px">
+        <span class="num-parada" style="background: var(--peligro); box-shadow: 0 4px 12px rgba(179,38,30,.3)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"></path></svg></span>
+        <div style="flex: 1; min-width: 0"><p style="margin: 0; font: 600 13px Manrope, sans-serif; color: var(--apagado)">Conductor Ejemplo</p><h1 class="titulo-hoja" style="margin-top: 2px">Cerrar sesión</h1></div>
+      </div>
+    </div>
+    <div class="lista">
+      <div class="fila" style="gap: 12px; padding: 14px"><span class="icono-tile" style="width: 32px; height: 32px; border-radius: 8px; background: var(--peligro); color: #fff; box-shadow: 0 3px 8px rgba(179,38,30,.28)"><svg class="i i-s" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg></span><span style="flex: 1; display: flex; flex-direction: column; gap: 2px"><span style="font: 700 15px Manrope, sans-serif">Se borran de este dispositivo</span><span class="texto-2">Los pedidos y las rutas.</span></span></div>
+      <div class="fila" style="gap: 12px; padding: 14px"><span class="icono-tile" style="width: 32px; height: 32px; border-radius: 8px; background: var(--ok); color: #fff; box-shadow: 0 3px 8px rgba(15,107,69,.28)"><svg class="i i-s" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18M7 15l4-4 3 3 5-6"></path></svg></span><span style="flex: 1; display: flex; flex-direction: column; gap: 2px"><span style="font: 700 15px Manrope, sans-serif">Se conservan</span><span class="texto-2">Solo las cifras de cada día.</span></span></div>
+    </div>
+    <button class="btn btn-peligro" type="button" style="margin-top: auto"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"></path></svg>Cerrar sesión</button>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

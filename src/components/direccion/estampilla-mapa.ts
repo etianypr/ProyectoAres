@@ -10,7 +10,8 @@
 //
 // De a una por vez (hay listas con varias miniaturas) y guardadas en memoria por
 // esquina: la misma dirección otra vez no vuelve a dibujar nada.
-import { ESTILO, URL_WORKER, ajustarEstilo } from "@/lib/geo/estilo-mapa";
+import { ESTILO, ajustarEstilo } from "@/lib/geo/estilo-mapa";
+import { prepararWorkerMapa } from "@/lib/geo/worker-mapa";
 
 /** El zoom de la estampilla: unas cuadras alrededor, para reconocer el barrio al
  *  confirmar (el dueño, 2026-11-09: a 16.5 se veía demasiado cerca). */
@@ -50,7 +51,7 @@ export function fotoDelMapa(pedido: PedidoEstampilla): Promise<string> {
 
 async function dibujar({ lat, lng, ancho, alto, zoom }: Required<PedidoEstampilla>): Promise<string> {
   const { Map: MapaGL, setWorkerUrl } = await import("maplibre-gl");
-  setWorkerUrl(URL_WORKER);
+  setWorkerUrl(await prepararWorkerMapa());
   const caja = document.createElement("div");
   caja.style.cssText = `position:fixed;left:-10000px;top:0;width:${ancho}px;height:${alto}px;pointer-events:none;`;
   document.body.appendChild(caja);

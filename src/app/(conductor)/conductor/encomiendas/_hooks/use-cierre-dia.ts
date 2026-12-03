@@ -6,8 +6,9 @@
 // Dos momentos:
 //   · al abrir la app, si quedaron días anteriores con datos: se muestran de a
 //     uno, del más viejo, y no se pueden saltar (FR-003);
-//   · cuando el día de hoy se cierra (última parada marcada): se puede dejar
-//     para después; vuelve a aparecer la próxima vez que se abra la app.
+//   · el de hoy, con la ruta completada: se abre con «Cerrar día» de la cabecera (spec 050,
+//     D1 → D2) y no solo, y la flecha atrás lo deja para después. Antes salía solo al cerrar
+//     la última parada y tapaba «Ruta completada», que en el diseño es lo que se ve primero.
 
 import { useCallback, useEffect, useState } from "react";
 import { olvidarEstampillas } from "@/components/direccion/estampilla-mapa";
@@ -18,10 +19,11 @@ import {
   cifrasDelDia,
   diasPorBorrar,
   leerPedidos,
+  leerRuta,
   noEntregadosDelDia,
   type Pedido,
 } from "@/lib/encomiendas/local/almacen";
-import { entregadosPorRevisar } from "./por-pagar";
+import { tiempoEnRuta, type TiempoEnRuta } from "./tiempo-en-ruta";
 
 export type CierrePendiente = {
   fecha: string;
@@ -33,28 +35,23 @@ export type CierrePendiente = {
   porPagar: number;
   aCobrar: number;
   cobrado: number;
-  /** Entregados sin leer si se cobraban (spec 033): se dicen aparte. */
-  porRevisar: number;
   noEntregados: Pedido[];
+  /** De «Iniciar ruta» a la última entrega (D2); null sin salida o sin nada cerrado. */
+  tiempo: TiempoEnRuta | null;
 };
 
 export function useCierreDia({
   fecha,
   hoyCerrado,
-  enEspera = false,
   alBorrar,
 }: {
   fecha: string;
   /** El día de hoy está cerrado y todavía tiene sus datos en el teléfono. */
   hoyCerrado: boolean;
-  /** Hay pedidos que llegaron tarde fuera de la ruta (spec 033, llega-tarde): el
-   *  cierre de hoy no se abre solo; sí con «Cerrar el día». */
-  enEspera?: boolean;
   /** Después de borrar: volver a leer el día. */
   alBorrar: () => Promise<unknown> | void;
 }) {
   const [anteriores, setAnteriores] = useState<string[]>([]);
-  const [hoyAplazado, setHoyAplazado] = useState(false);
   const [hoyPedido, setHoyPedido] = useState(false);
   const [leido, setLeido] = useState<CierrePendiente | null>(null);
   const [borrando, setBorrando] = useState(false);
@@ -74,15 +71,15 @@ export function useCierreDia({
     };
   }, [fecha]);
 
-  const objetivo = anteriores[0] ?? (hoyCerrado && !hoyAplazado && (!enEspera || hoyPedido) ? fecha : null);
+  const objetivo = anteriores[0] ?? (hoyCerrado && hoyPedido ? fecha : null);
   // Lo leído vale solo para el día que sigue siendo el objetivo.
   const pendiente = objetivo && leido?.fecha === objetivo ? leido : null;
 
   useEffect(() => {
     if (!objetivo) return;
     let vigente = true;
-    void Promise.all([leerPedidos(objetivo), noEntregadosDelDia(objetivo)])
-      .then(([pedidos, noEntregados]) => {
+    void Promise.all([leerPedidos(objetivo), noEntregadosDelDia(objetivo), leerRuta(objetivo).catch(() => null)])
+      .then(([pedidos, noEntregados, ruta]) => {
         if (!vigente) return;
         const { porPagar, aCobrar, cobrado } = cifrasDelDia(objetivo, null, pedidos);
         setLeido({
@@ -93,8 +90,8 @@ export function useCierreDia({
           porPagar,
           aCobrar,
           cobrado,
-          porRevisar: entregadosPorRevisar(pedidos),
           noEntregados,
+          tiempo: tiempoEnRuta(ruta?.inicioReparto, pedidos, ruta?.cierre),
         });
       })
       .catch(() => {});
@@ -115,6 +112,8 @@ export function useCierreDia({
       olvidarMemoriasDelDia();
       olvidarEstampillas();
       setLeido(null);
+      // Una segunda ruta el mismo día no abre «Día finalizado» sola (revisión 2026-12-01).
+      if (pendiente.esHoy) setHoyPedido(false);
       if (!pendiente.esHoy) setAnteriores((a) => a.filter((f) => f !== pendiente.fecha));
       await alBorrar();
     } catch {
@@ -125,18 +124,16 @@ export function useCierreDia({
   }, [pendiente, borrando, alBorrar]);
 
   const aplazar = useCallback(() => {
-    if (pendiente?.esHoy) {
-      setHoyAplazado(true);
-      setHoyPedido(false);
-    }
+    // El de un día anterior no se aplaza (FR-003): borrar `leido` lo escondía para siempre, porque
+    // el objetivo no cambia y no se vuelve a leer (revisión 2026-12-02).
+    if (!pendiente?.esHoy) return;
+    setHoyPedido(false);
+    // Al reabrir se vuelve a leer: entremedio pudo cambiar una parada (revisión 2026-12-01).
+    setLeido(null);
   }, [pendiente]);
 
-  /** Vuelve a mostrar el cierre de hoy después de aplazarlo (spec 027,
-   *  «Cerrar el día» en la cabecera). */
-  const reabrir = useCallback(() => {
-    setHoyAplazado(false);
-    setHoyPedido(true);
-  }, []);
+  /** Abre el cierre de hoy: «Cerrar día» en la cabecera (D1), también después de aplazarlo. */
+  const reabrir = useCallback(() => setHoyPedido(true), []);
 
   return { pendiente, borrando, error, confirmar, aplazar, reabrir };
 }

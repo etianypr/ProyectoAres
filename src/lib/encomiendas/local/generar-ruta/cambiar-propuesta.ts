@@ -6,7 +6,7 @@ import { rutaPorCalles } from "@/lib/geo/ruta-por-calles";
 import { ultimaFallaOrs } from "@/lib/geo/ors/cliente";
 import { tramosConPedidos, type Pedido } from "../almacen";
 import { coord } from "./estrategias";
-import { sigueLejos } from "./lejanas";
+import { avisoLejana, sigueLejos } from "./lejanas";
 import { pesosDeManejar } from "./pesos";
 import type { EstrategiaRuta, PedidoUbicado, PropuestaRuta } from "./tipos";
 
@@ -20,10 +20,13 @@ import type { EstrategiaRuta, PedidoUbicado, PropuestaRuta } from "./tipos";
  *  Si la estrategia pedida no está entre las útiles, devuelve la propuesta tal
  *  cual: no es un error, es que esa alternativa no aportaba nada. */
 export async function elegirAlternativa(
-  propuesta: PropuestaRuta,
+  invertidaOno: PropuestaRuta,
   estrategia: EstrategiaRuta,
 ): Promise<PropuestaRuta> {
-  if (estrategia === propuesta.elegida) return propuesta;
+  if (estrategia === invertidaOno.elegida) return invertidaOno;
+  // Invertida, sus alternativas traen la puesta al revés: se parte de las de ARES (si no, la
+  // otra alternativa volvía invertida pero rotulada como la de ARES).
+  const propuesta = invertidaOno.deAres ?? invertidaOno;
 
   const alternativa = propuesta.alternativas.find((a) => a.estrategia === estrategia);
   if (!alternativa) return propuesta;
@@ -73,9 +76,18 @@ export function devolverParada(propuesta: PropuestaRuta, parada: PedidoUbicado, 
 }
 
 /** Una lejana que el conductor decidió dejar en la ruta («Mantener»): sale de los
- *  pendientes y, al usar la ruta, no queda con ⚠ `lejana` (spec 037). */
+ *  pendientes, de los avisos (antes quedaba en «Revisar antes de continuar» al usar la ruta)
+ *  y, al usar la ruta, no queda con ⚠ `lejana` (spec 037). La invertida guardada se olvida,
+ *  como en las demás ediciones: invertir de vuelta traía la lejana otra vez. */
 export function mantenerLejana(propuesta: PropuestaRuta, pedidoId: string): PropuestaRuta {
-  return { ...propuesta, lejanas: propuesta.lejanas.filter((l) => l.pedidoId !== pedidoId) };
+  const avisos = new Set(propuesta.lejanas.filter((l) => l.pedidoId === pedidoId).map(avisoLejana));
+  return {
+    ...propuesta,
+    lejanas: propuesta.lejanas.filter((l) => l.pedidoId !== pedidoId),
+    advertencias: propuesta.advertencias.filter((t) => !avisos.has(t)),
+    deAres: undefined,
+    alReves: undefined,
+  };
 }
 
 /** El pedido corregido (otro punto u otra dirección) dentro de la propuesta, SIN
@@ -90,16 +102,21 @@ export function conPedidoCorregido(propuesta: PropuestaRuta, pedido: Pedido): Pr
   const paradas = propuesta.paradas.map(nuevo);
   const alternativas = propuesta.alternativas.map((a) => ({ ...a, paradas: a.paradas.map(nuevo) }));
   const corregida = paradas.find((p) => p.id === pedido.id);
+  // Su aviso va con ella: sale si quedó cerca y, si sigue lejos, dice la dirección nueva.
+  let advertencias = propuesta.advertencias;
   const lejanas = propuesta.lejanas.flatMap((l) => {
     if (l.pedidoId !== pedido.id || !corregida) return [l];
     const otras = paradas.filter((p) => p.id !== pedido.id);
-    return sigueLejos(corregida, otras, propuesta.partida) ? [{ ...l, direccion: corregida.direccion }] : [];
+    const queda = sigueLejos(corregida, otras, propuesta.partida) ? { ...l, direccion: corregida.direccion } : null;
+    advertencias = advertencias.flatMap((t) => (t !== avisoLejana(l) ? [t] : queda ? [avisoLejana(queda)] : []));
+    return queda ? [queda] : [];
   });
   return {
     ...propuesta,
     paradas,
     alternativas,
     lejanas,
+    advertencias,
     sinUbicar: propuesta.sinUbicar.map((p) => (p.id === pedido.id ? pedido : p)),
     conCambios: true,
     deAres: undefined,

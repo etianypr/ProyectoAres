@@ -19,6 +19,12 @@ const WORKER_MAPA = "/maplibre-gl-worker.mjs";
 // Adonde lleva /conductor. Sin red no se puede seguir esa redirección, así que
 // cualquier pantalla del conductor cae a esta copia.
 const INICIO = "/conductor/encomiendas";
+// Una redirección de Next con la página ya en camino (loading.tsx) no llega como 307:
+// llega como 200 con esta marca y la página se redirige sola. La copia de /conductor
+// era eso (ensayo en el V2430, 2026-12-03): sin red abría una página que solo pedía
+// otra, y una redirección a /login guardada dejaría la app sin abrir. No se guarda,
+// y sin red se salta hacia la pantalla del día.
+const MARCA_REDIRECCION = "__next-page-redirect";
 const MS_ESPERA_RED = 4000;
 // Lo guardado no puede crecer para siempre (spec 033, G5): cada deploy trae JS
 // nuevo (con otro hash) y el viejo quedaba en el teléfono. Cada copia lleva el
@@ -42,6 +48,11 @@ function hoy() {
 function vencida(sello, dia) {
   if (!sello) return false;
   return Date.parse(dia) - Date.parse(sello) > DIAS_SIN_USO * 86_400_000;
+}
+
+/** ¿Es el HTML de una redirección de Next (200 que se redirige sola)? Pura. */
+function esRedireccion(html) {
+  return html.includes(MARCA_REDIRECCION);
 }
 
 /** "red" = no se intercepta · "red-primero" · "cache-primero". */
@@ -131,23 +142,44 @@ async function redPrimero(pedido) {
     // Solo páginas buenas y finales: una redirección (a /login, a /conductor/…)
     // no es una pantalla que se pueda mostrar sin red.
     if (respuesta.ok && respuesta.type === "basic" && !respuesta.redirected) {
-      await sellar(cache, pedido, respuesta.clone());
+      const copia = respuesta.clone();
+      if (pedido.mode !== "navigate" || !esRedireccion(await copia.clone().text())) await sellar(cache, pedido, copia);
+      // La redirección guardada antes de esto ya no sirve de copia.
+      else await cache.delete(pedido, { ignoreSearch: true });
     }
     return respuesta;
   });
   const tope = new Promise((resolver) => setTimeout(() => resolver(null), MS_ESPERA_RED));
 
+  const navegacion = pedido.mode === "navigate";
   try {
     const primera = await Promise.race([red, tope]);
-    if (primera) return primera;
+    // Un error del servidor (Vercel o Supabase caídos) no tapa la copia de la pantalla.
+    if (primera && !(navegacion && primera.status >= 500)) return primera;
   } catch {
     // Sin red: se sigue con la copia.
   }
   // La página de inicio reemplaza solo a otra página, nunca a un archivo (el worker del mapa).
-  const guardada =
-    (await cache.match(pedido, { ignoreSearch: true })) ?? (pedido.mode === "navigate" ? await cache.match(INICIO) : undefined);
+  let guardada = await cache.match(pedido, { ignoreSearch: true });
+  if (guardada && navegacion && esRedireccion(await guardada.clone().text())) guardada = undefined;
+  if (!guardada && navegacion) guardada = await cache.match(INICIO);
   if (guardada) return guardada;
-  // Sin copia: se espera a la red aunque tarde; si falla, la APK muestra su
-  // página de "sin señal" (server.errorPath).
-  return red;
+  // Sin copia: se espera a la red aunque tarde. Una pantalla que no llega no termina en
+  // error de red: con este service worker andando, la WebView mostraba su página genérica
+  // sin botones y la APK no mostraba la suya (ensayo 2026-12-03). Va la misma de la APK
+  // (capacitor/www/sin-senal.html), servida desde aquí.
+  return navegacion ? red.catch(() => sinConexion()) : red;
+}
+
+/** La pantalla «Sin conexión» de una pantalla que no llegó ni tiene copia: la misma de
+ *  la APK. «Reintentar» y la vuelta de la conexión la vuelven a pedir. */
+function sinConexion() {
+  const html = `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>ARES — Sin conexión</title>
+<style>:root{--marca:#c2410c;--fondo:#fafaf9;--texto:#1c1917;--apagado:#57534e}@media (prefers-color-scheme:dark){:root{--fondo:#1c1917;--texto:#fafaf9;--apagado:#a8a29e}}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px 16px;background:var(--fondo);color:var(--texto);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;text-align:center}
+main{max-width:22rem}.icono{width:56px;height:56px;margin:0 auto 16px;border-radius:16px;background:var(--marca);color:#fff;display:flex;align-items:center;justify-content:center;font-size:28px;font-weight:700}
+h1{font-size:1.25rem;margin:0 0 8px}p{margin:0 0 24px;color:var(--apagado);line-height:1.45}button{width:100%;height:48px;border:0;border-radius:999px;background:var(--marca);color:#fff;font-size:1rem;font-weight:600}</style></head>
+<body><main><div class="icono" aria-hidden="true">A</div><h1>Sin conexión</h1><p>No se pudo abrir ARES. La primera vez del día hay que abrirla con conexión; después funciona aunque se corte.</p>
+<button type="button" onclick="location.reload()">Reintentar</button></main><script>addEventListener("online",function(){location.reload()})</script></body></html>`;
+  return new Response(html, { status: 503, headers: { "Content-Type": "text/html; charset=utf-8" } });
 }

@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Mapa</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./ares.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&amp;family=IBM+Plex+Mono:wght@500;600&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div class="app" style="position: relative; width: 390px; height: 844px; overflow: hidden; background: #f3eee7">
+  <svg viewBox="0 0 390 844" style="position: absolute; inset: 0; width: 390px; height: 844px" aria-hidden="true">
+    <path d="M0 0H62C52 180 34 380 0 500Z" fill="#a9c6e4"></path>
+    <path d="M62 0C52 180 34 380 0 500V540C46 400 64 200 78 0Z" fill="#f1e3bb"></path>
+    <g transform="rotate(-28 195 422)">
+      <rect x="185" y="190" width="80" height="65" rx="2" fill="#d9e7c8"></rect>
+      <rect x="300" y="580" width="75" height="60" rx="2" fill="#d9e7c8"></rect>
+      <rect x="75" y="290" width="40" height="30" fill="#e7e0d7"></rect>
+      <rect x="185" y="385" width="35" height="55" fill="#e7e0d7"></rect>
+      <rect x="295" y="480" width="50" height="30" fill="#e7e0d7"></rect>
+      <rect x="405" y="290" width="30" height="45" fill="#e7e0d7"></rect>
+      <g stroke="#e2d9cf" stroke-width="12" fill="none">
+        <path d="M-400 80H800M-400 175H800M-400 270H800M-400 365H800M-400 460H800M-400 555H800M-400 745H800M-400 840H800"></path>
+        <path d="M-50 -300V1200M60 -300V1200M170 -300V1200M280 -300V1200M390 -300V1200M610 -300V1200"></path>
+      </g>
+      <g stroke="#ffffff" stroke-width="9" fill="none">
+        <path d="M-400 80H800M-400 175H800M-400 270H800M-400 365H800M-400 460H800M-400 555H800M-400 745H800M-400 840H800"></path>
+        <path d="M-50 -300V1200M60 -300V1200M170 -300V1200M280 -300V1200M390 -300V1200M610 -300V1200"></path>
+      </g>
+      <path d="M-400 650H800M500 -300V1200" stroke="#e3b75b" stroke-width="16" fill="none"></path>
+      <path d="M-400 650H800M500 -300V1200" stroke="#f6d58a" stroke-width="13" fill="none"></path>
+      <g font-family="Manrope, sans-serif" font-size="10" font-weight="800" fill="#2a211c" stroke="#ffffff" stroke-width="3" paint-order="stroke">
+        <text x="40" y="654">Avenida Santa María</text>
+        <text x="300" y="369">Pasaje Diez</text>
+        <text x="60" y="179">Barros Arana</text>
+        <text transform="translate(504 300) rotate(90)">Avenida Diego Portales</text>
+      </g>
+    </g>
+  </svg>
+
+  <sc-if value="{{ conLineaPropuesta }}" hint-placeholder-val="{{ false }}">
+    <svg viewBox="0 0 390 844" style="position: absolute; inset: 0; width: 390px; height: 844px" aria-hidden="true">
+      <g transform="rotate(-28 195 422)" fill="none" stroke-linejoin="round" stroke-linecap="round">
+        <polyline points="170,555 170,365 280,365 280,270 390,270 390,175" stroke="#fdfbf9" stroke-width="8.5"></polyline>
+        <polyline points="170,555 170,365 280,365 280,270 390,270 390,175" stroke="#d4531a" stroke-width="5"></polyline>
+      </g>
+    </svg>
+  </sc-if>
+  <sc-if value="{{ conLineaDia }}" hint-placeholder-val="{{ false }}">
+    <svg viewBox="0 0 390 844" style="position: absolute; inset: 0; width: 390px; height: 844px" aria-hidden="true">
+      <g transform="rotate(-28 195 422)" fill="none" stroke-linejoin="round" stroke-linecap="round">
+        <polyline points="170,555 170,365 280,365 280,270 390,270 390,175" stroke="rgba(138,125,116,0.55)" stroke-width="3"></polyline>
+      </g>
+    </svg>
+  </sc-if>
+  <sc-if value="{{ conNavegacion }}" hint-placeholder-val="{{ false }}">
+    <svg viewBox="0 0 390 844" style="position: absolute; inset: 0; width: 390px; height: 844px" aria-hidden="true">
+      <g transform="rotate(-28 195 422)" fill="none" stroke-linejoin="round" stroke-linecap="round">
+        <polyline points="210,365 280,365" stroke="#fdfbf9" stroke-width="9"></polyline>
+        <polyline points="210,365 280,365" stroke="#d4531a" stroke-width="6" stroke-opacity="0.95"></polyline>
+      </g>
+    </svg>
+  </sc-if>
+
+  <sc-if value="{{ conCentral }}" hint-placeholder-val="{{ true }}">
+    <div class="pin pin-central" style="left: 235px; top: 551px"><div class="pin-cuerpo">C</div><div class="pin-punta"></div></div>
+  </sc-if>
+
+  <sc-if value="{{ esPedidos }}" hint-placeholder-val="{{ false }}">
+    <div>
+      <div class="pin" style="left: 191px; top: 467px"><div class="pin-cuerpo"></div><div class="pin-punta"></div></div>
+      <div class="pin" style="left: 146px; top: 383px"><div class="pin-cuerpo"></div><div class="pin-punta"></div></div>
+      <div class="pin" style="left: 243px; top: 332px"><div class="pin-cuerpo"></div><div class="pin-punta"></div></div>
+      <div class="pin" style="left: 199px; top: 248px"><div class="pin-cuerpo"></div><div class="pin-punta"></div></div>
+      <div class="pin" style="left: 296px; top: 196px"><div class="pin-cuerpo"></div><div class="pin-punta"></div></div>
+      <div class="pin" style="left: 251px; top: 112px"><div class="pin-cuerpo"></div><div class="pin-punta"></div></div>
+      <div class="pin" style="left: 102px; top: 300px"><div class="pin-cuerpo"></div><div class="pin-punta"></div></div>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{ esPropuesta }}" hint-placeholder-val="{{ false }}">
+    <div>
+      <div class="pin pin-naranja" style="left: 191px; top: 467px"><div class="pin-cuerpo">1</div><div class="pin-punta"></div></div>
+      <div class="pin pin-naranja" style="left: 146px; top: 383px"><div class="pin-cuerpo">2</div><div class="pin-punta"></div></div>
+      <div class="pin pin-naranja" style="left: 243px; top: 332px"><div class="pin-cuerpo">3</div><div class="pin-punta"></div></div>
+      <div class="pin pin-naranja" style="left: 199px; top: 248px"><div class="pin-cuerpo">4</div><div class="pin-punta"></div></div>
+      <div class="pin pin-naranja" style="left: 296px; top: 196px"><div class="pin-cuerpo">5</div><div class="pin-punta"></div></div>
+      <div class="pin pin-naranja" style="left: 251px; top: 112px"><div class="pin-cuerpo">6</div><div class="pin-punta"></div></div>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{ esCarga }}" hint-placeholder-val="{{ false }}">
+    <div>
+      <div class="pin" style="left: 191px; top: 467px"><div class="pin-cuerpo">1</div><div class="pin-punta"></div></div>
+      <div class="pin" style="left: 146px; top: 383px"><div class="pin-cuerpo">2</div><div class="pin-punta"></div></div>
+      <div class="pin" style="left: 243px; top: 332px"><div class="pin-cuerpo">3</div><div class="pin-punta"></div></div>
+      <div class="pin" style="left: 199px; top: 248px"><div class="pin-cuerpo">4</div><div class="pin-punta"></div></div>
+      <div class="pin" style="left: 296px; top: 196px"><div class="pin-cuerpo">5</div><div class="pin-punta"></div></div>
+      <div class="pin" style="left: 251px; top: 112px"><div class="pin-cuerpo">6</div><div class="pin-punta"></div></div>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{ esReparto }}" hint-placeholder-val="{{ false }}">
+    <div>
+      <div class="pin pin-hecho" style="left: 191px; top: 467px"><div class="pin-cuerpo">✓1</div><div class="pin-punta"></div></div>
+      <div class="pin pin-hecho" style="left: 146px; top: 383px"><div class="pin-cuerpo">✓2</div><div class="pin-punta"></div></div>
+      <div class="pin pin-activo" style="left: 243px; top: 332px"><div class="pin-cuerpo">3</div><div class="pin-punta"></div></div>
+      <div class="pin" style="left: 199px; top: 248px"><div class="pin-cuerpo">4</div><div class="pin-punta"></div></div>
+      <div class="pin" style="left: 296px; top: 196px"><div class="pin-cuerpo">5</div><div class="pin-punta"></div></div>
+      <div class="pin" style="left: 251px; top: 112px"><div class="pin-cuerpo">6</div><div class="pin-punta"></div></div>
+      <sc-if value="{{ cerca }}" hint-placeholder-val="{{ false }}">
+        <div>
+          <div class="pin pin-cerca" style="left: 102px; top: 300px"><div class="pin-cuerpo">12</div><div class="pin-punta"></div></div>
+          <div class="pin pin-cerca" style="left: 288px; top: 416px"><div class="pin-cuerpo">15</div><div class="pin-punta"></div></div>
+        </div>
+      </sc-if>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{ conAuto }}" hint-placeholder-val="{{ true }}">
+    <div style="position: absolute; left: {{ autoX }}px; top: {{ autoY }}px; width: 36px; height: 36px; margin: -18px 0 0 -18px; border-radius: 999px; background: #ffffff; box-shadow: 0 2px 6px rgba(11,16,32,0.25); display: flex; align-items: center; justify-content: center">
+      <div style="width: 28px; height: 28px; border-radius: 999px; background: #2f56c9; display: flex; align-items: center; justify-content: center">
+        <svg viewBox="0 0 24 24" style="width: 16px; height: 16px; transform: rotate({{ autoGiro }}deg)" aria-hidden="true"><path d="M12 3 19 20 12 16 5 20Z" fill="#ffffff"></path></svg>
+      </div>
+    </div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"escena":{"editor":"enum","options":["vacio","pedidos","propuesta","carga","reparto"],"default":"reparto"},"cerca":{"editor":"boolean","default":false},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const e = this.props.escena ?? 'reparto';
+    const reparto = e === 'reparto';
+    return {
+      esPedidos: e === 'pedidos',
+      esPropuesta: e === 'propuesta',
+      esCarga: e === 'carga',
+      esReparto: reparto,
+      cerca: Boolean(this.props.cerca),
+      conLineaPropuesta: e === 'propuesta',
+      conLineaDia: e === 'carga' || reparto,
+      conNavegacion: reparto,
+      conCentral: e !== 'reparto',
+      conAuto: e === 'vacio' || reparto,
+      autoX: reparto ? 182 : 212,
+      autoY: reparto ? 365 : 500,
+      autoGiro: reparto ? 62 : 0,
+    };
+  }
+}
+</script>
+</body>
+</html>

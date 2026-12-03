@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Otra dirección en la etiqueta</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./ares.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div class="app pantalla" style="background: #2b2520">
+  <div class="barra-camara">
+    <h1 style="flex: 1; margin: 0; font: 600 17px Manrope, sans-serif">Cargar vehículo</h1>
+    <span style="padding: 4px 10px; border-radius: 999px; background: rgba(255,255,255,.2); font: 600 13px Manrope, sans-serif">14 de 24</span>
+    <button type="button" aria-label="Encender linterna" style="width: 44px; height: 44px; border: 0; border-radius: 999px; background: transparent; color: #fff; display: flex; align-items: center; justify-content: center"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6c0 2-2 2-2 4v10a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2V10c0-2-2-2-2-4V2h12ZM6 6h12M12 12v.01"></path></svg></button>
+    <button type="button" aria-label="Cerrar" style="width: 44px; height: 44px; border: 0; border-radius: 999px; background: transparent; color: #fff; display: flex; align-items: center; justify-content: center"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"></path></svg></button>
+  </div>
+  <div style="position: absolute; left: 24px; right: 24px; top: 120px; height: 256px; border: 2px solid rgba(255,255,255,.7); border-radius: 16px; background: rgba(0,0,0,.25)"></div>
+  <section style="position: absolute; left: 0; right: 0; bottom: 0; background: #fdfbf9; border-radius: 26px 26px 0 0; padding: 20px 16px 24px; display: flex; flex-direction: column; gap: 10px">
+    <p class="mono apagado" style="margin: 0; font-size: 13px">PARADA 9 · OF 300 000 105</p>
+    <p style="margin: 0; border-radius: 12px; background: #ebe3dc; padding: 10px 12px; font: 500 14px/1.4 Manrope, sans-serif">La etiqueta dice “Pasaje Inventado 1234”, distinto de la guía.</p>
+    <button class="btn btn-principal" type="button">Usar dirección de la etiqueta</button>
+    <button class="btn btn-marca" type="button">Mantener la de la guía</button>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

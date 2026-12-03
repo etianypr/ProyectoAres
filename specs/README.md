@@ -10,7 +10,7 @@ pedido. Un *Pendiente* en `AGENTS.md` apunta a su carpeta.
 - Spec Kit en Claude Code: `/speckit-specify` (crea la carpeta aquí), `/speckit-clarify`,
   `/speckit-plan`, `/speckit-tasks`, `/speckit-analyze` y `/speckit-implement`.
 
-**Próximo número: 050.**
+**Próximo número: 051.**
 
 ## Preparar el día real (prioridad, dueño 2026-11-09)
 
@@ -23,6 +23,17 @@ tirado al conductor (`AGENTS.md`, «Ahora»). Lo que no sirve para eso está en 
    decidir si se apaga ese día.
    - Cerrar el día: la lista de no entregados, el borrado (007) y los conteos y el pago en el panel
      del jefe (`npm run test:base`; una migración sin correr ya lo dejó en $0).
+   - **Ensayo de robustez en el V2430 (2026-12-03, rama 050, sin escáneres):** 56 pedidos de punta
+     a punta, matar y reabrir en cada paso, HOME, atrás, doble toque, burbuja (3/3) y memoria
+     estable (310–340 MB): pasa. Arreglado: abrir en frío sin conexión mostraba «Sin conexión»
+     siempre (**pide la APK 1.18.0**); sin conexión el mapa no dibujaba ni la línea. Quedan, por
+     decisión del dueño:
+     - Si Android le quita la vista web a ARES con Google Maps adelante, se cierra la app y la
+       burbuja sin aviso (los datos quedan; se reabre a mano). Arreglo en `android/`
+       (`onRenderProcessGone`), no pedido.
+     - La ventanita de Google Maps tapa «No se entrega» al volver a ARES (se mueve con el dedo).
+     - En «Casi listo», un Sin ubicar sin ningún lugar solo sale escribiendo otra dirección o un
+       Plus Code (la ✕ y atrás no cierran): se deja así.
 2. **Riesgos conocidos** que pueden dejarlo tirado:
    - **Escáner en vivo (028), ensayo 2026-11-09:** en el teléfono del conductor, con la cámara
      encendida cada redibujo de ARES espera a la GPU 1 a 5 s (con un texto que cambia cada 0,5 s:
@@ -45,8 +56,8 @@ tirado al conductor (`AGENTS.md`, «Ahora»). Lo que no sirve para eso está en 
      - El escáner de Google tampoco es una salida segura (medido el 2026-11-10): mientras está
        abierto, Android cierra ARES por memoria en 5 de 7 intentos y el código se pierde. La
        cámara del sistema («Sacar foto») no lo cerró en 2 de 2.
-     - Queda la cámara en vivo, y Diagnóstico → «Cargar el auto con el escáner de Google» es la
-       salida si se traba ese día.
+     - Queda solo la cámara en vivo: el escáner de Google salió por completo (dueño, 2026-12-02;
+       spec 050). Sin cámara se ingresa la OF a mano.
    - **Google Maps sigue a la parada ya cerrada (020), ensayo 2026-11-09:** al cerrar una parada,
      ARES manda la siguiente y Maps pregunta «¿Salir de la navegación?»; si nadie toca, la cuenta
      regresiva elige «No». Arreglo en `GoogleMaps.java` (`FLAG_ACTIVITY_CLEAR_TASK`, verificado en
@@ -112,6 +123,7 @@ Estados: borrador → definida → en curso → hecha (falta día real) · poste
 | 5 | [047](047-navegacion-ares/spec.md) navegación en ARES | ARES guía repartiendo: vista desde arriba que se acerca sola, la línea se traza de nuevo desde el auto si se sale, el mapa de Arica sin conexión y los nombres de calle resaltados sobre la línea; los km de la parada siguen abriendo Google Maps | en curso (probada en el V2430, falta la decisión del dueño) | `047-navegacion-ares` | — | revisar el artefacto y decidir si pasa a `main`; probarla manejando |
 | 1 | [048](048-dos-calles/spec.md) dos calles en la dirección | «X con Y 2480»: vale la calle que tiene ese número (Google); si son las dos, elige el conductor; la IA lo sabe | en curso (1213 pruebas, sin gasto) | `048-dos-calles` | — | probar con una guía real (gasta 1 consulta de Google por dirección con dos calles) |
 | 1 y 4 | [049](049-ubicacion-exacta/spec.md) ubicación exacta | ⚠ solo cuando hay algo que decidir: la calle con su número es Ubicada (sin «Aproximada» ni calle corta), «X con Y» sin número va a la esquina, la calle repetida pregunta siempre; la etiqueta con otra dirección y el paquete fuera de la guía dejan de ser ⚠ | en `main` desde 2026-11-30 (1250 pruebas, lint, build; recorrida en la APK de prueba 1.16.0; APK 1.16.0 siempre vertical); falta día real | — | 035, 040, 048 | la oferta con una etiqueta real (escáner en vivo) y una guía real; el dueño diseña cuándo sale esa oferta |
+| todos | [050](050-rediseno-conductor/spec.md) rediseño del conductor | la app del conductor igual al diseño del dueño (canvas, copiado en `diseno/`): hoja de tres alturas, cabecera blanca, número de parada, fichas sólidas, tarjetas; Cargar guía resuelve todos los lugares en duda antes de seguir | en `main` desde 2026-12-03 (aprobado por el dueño para la prueba en terreno; 1368 pruebas, lint, build; APK 1.18.0); falta terreno | — | — | prueba en terreno con la APK 1.18.0 (escáner en vivo frente a etiquetas reales, ✎ del nombre, Cargar guía); P10; la burbuja (P9) toca `android/` |
 | 1 | [035](035-calles-repetidas/spec.md) calles repetidas | «Pasaje 1» en muchos lugares: la población o la calle que cruza, escritas en la guía, eligen el lugar de inmediato; si no, cada opción con su población y sector, solo las de la zona de la ruta | en `main` desde 2026-11-16 (probada en modo prueba); falta la prueba en terreno | — | 025 | probar con una guía real |
 | 1 | [016](016-ubicar-direcciones/spec.md) ubicar direcciones | tipeo de la guía (las calles cortas sin numerar salieron con la 049: son ⚠ solo la calle) | en curso (Google conectado) | — | 11/13 | ≤ 3 direcciones a corregir en un día real (T013) |
 | 1 | [018](018-corregir-direcciones-ia/spec.md) corregir direcciones con IA | las «Sin ubicar» se corrigen con los buscadores y el catálogo de calles; lápiz en cada propuesta (2026-11-11) | hecha (falta día real) | — | 10/11 | una guía real (T008); abierto: una «segura» con la calle en dos lugares (SC-002); los ⚠ calle repetida ya le llegan (spec 040) |
@@ -150,6 +162,9 @@ Detalles anotados para después: `allowBackup="true"` (toca `android/`; skill
 - un lugar con nombre de OpenStreetMap sin número (un barrio) cuenta como Ubicada
   (`nominatim.ts`, `confianza`); medirlo gasta consultas (`npm run sondear`);
 - «Pasaje 1 1460» (dos números seguidos) no se le pregunta a Google (`partirCalleYNumero`).
+
+Del ensayo de robustez en el V2430 (2026-12-03): «Listo» reabierto queda vacío (sin el resumen
+de la carga); la burbuja escribe el Plus Code en minúsculas («Gp7c+jmh Arica»).
 
 **Hechas:** 001 (asistencia de ruta), 008 a 013, 021 y 028. Lo que decidieron está en `docs/` (resumen en
 `docs/HOJA-DE-RUTA.md`, modelo en `docs/CLASES.md`, WhatsApp en `docs/WHATSAPP.md`). Sus carpetas se

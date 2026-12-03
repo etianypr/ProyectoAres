@@ -86,7 +86,8 @@ export function PilaNotificaciones({
           key={aviso.id}
           role="status"
           className={cn(
-            "animate-slide-down flex items-center gap-3 rounded-2xl px-4 py-3 text-white shadow-float",
+            // Como el diseño (spec 050, P7): relleno 10/10/10/16 y el botón de 44.
+            "animate-slide-down flex items-center gap-2.5 rounded-2xl py-2.5 pl-4 pr-2.5 text-white shadow-float",
             aviso.tono === "error" ? "bg-danger" : "bg-foreground",
             !aviso.accion && !aviso.cerrar && "pointer-events-none",
           )}
@@ -94,7 +95,7 @@ export function PilaNotificaciones({
           <span className="flex shrink-0 items-center">{aviso.icono}</span>
           <p
             className={cn(
-              "min-w-0 flex-1 text-sm",
+              "min-w-0 flex-1 text-sm font-medium",
               aviso.tono === "error" ? "text-pretty" : "truncate",
             )}
           >
@@ -104,7 +105,7 @@ export function PilaNotificaciones({
             <button
               type="button"
               onClick={aviso.accion.onClick}
-              className="flex shrink-0 items-center gap-1.5 rounded-full bg-white/15 px-3 py-1.5 text-sm font-semibold active:bg-white/25"
+              className="flex h-11 shrink-0 items-center gap-1.5 rounded-full bg-white/15 px-3.5 text-sm font-semibold active:bg-white/25"
             >
               {aviso.accion.icono}
               {aviso.accion.etiqueta}

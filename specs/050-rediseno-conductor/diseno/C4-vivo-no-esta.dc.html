@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>No está en la guía</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./ares.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div class="app pantalla" style="background: #2b2520">
+  <div class="barra-camara">
+    <h1 style="flex: 1; margin: 0; font: 600 17px Manrope, sans-serif">Cargar vehículo</h1>
+    <span style="padding: 4px 10px; border-radius: 999px; background: rgba(255,255,255,.2); font: 600 13px Manrope, sans-serif">13 de 24</span>
+    <button type="button" aria-label="Encender linterna" style="width: 44px; height: 44px; border: 0; border-radius: 999px; background: transparent; color: #fff; display: flex; align-items: center; justify-content: center"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6c0 2-2 2-2 4v10a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2V10c0-2-2-2-2-4V2h12ZM6 6h12M12 12v.01"></path></svg></button>
+    <button type="button" aria-label="Cerrar" style="width: 44px; height: 44px; border: 0; border-radius: 999px; background: transparent; color: #fff; display: flex; align-items: center; justify-content: center"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"></path></svg></button>
+  </div>
+  <div style="position: absolute; left: 24px; right: 24px; top: 92px; height: 190px; border: 2px solid rgba(255,255,255,.7); border-radius: 16px; overflow: hidden; display: flex; align-items: center; justify-content: center">
+    <div style="width: 76%; height: 76%; background: #f2efe9; border-radius: 4px; transform: rotate(-2deg); padding: 12px; display: flex; flex-direction: column; gap: 6px">
+      <div style="height: 22px; background: repeating-linear-gradient(90deg, #221a15 0 2px, #f2efe9 2px 4px, #221a15 4px 5px, #f2efe9 5px 8px)"></div>
+      <div style="height: 6px; width: 60%; background: #b9b1a6"></div>
+      <div style="height: 6px; width: 80%; background: #b9b1a6"></div>
+    </div>
+  </div>
+  <section style="position: absolute; left: 0; right: 0; bottom: 0; background: var(--fondo); border-radius: 26px 26px 0 0; padding: 0 16px 20px; display: flex; flex-direction: column; gap: 10px">
+    <div class="hoja-cabecera" style="padding-top: 16px">
+      <div style="display: flex; align-items: center; gap: 12px">
+        <span class="num-parada" style="background: #fdf3d9; color: #7a5200; box-shadow: 0 4px 12px rgba(122,82,0,.18)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0ZM12 9v4M12 17h.01"></path></svg></span>
+        <div style="flex: 1; min-width: 0"><div style="font: 800 18px/1.2 Manrope, sans-serif">No está en los pedidos de hoy</div><div class="mono" style="font-size: 14px; font-weight: 600; color: #6b5f57; margin-top: 2px">OF 300 000 999</div></div>
+        <span class="chip chip-ok">✓ Leída</span>
+      </div>
+    </div>
+    <div class="tarjeta" style="padding: 4px 14px">
+      <div style="display: flex; align-items: center; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--divisor)"><span class="icono-tile" style="width: 32px; height: 32px"><svg class="i i-s" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 21a8 8 0 0 1 16 0"></path></svg></span><span style="flex: 1; font: 600 15px Manrope, sans-serif">Nombre Ejemplo</span><span style="color: var(--ok)">✓</span></div>
+      <div style="display: flex; align-items: center; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--divisor)"><span class="icono-tile" style="width: 32px; height: 32px"><svg class="i i-s" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"></path></svg></span><span class="mono" style="flex: 1; font-size: 15px; font-weight: 600">+56 9 8765 4321</span><span style="color: var(--ok)">✓</span></div>
+      <div style="display: flex; align-items: center; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--divisor)"><span class="icono-tile" style="width: 32px; height: 32px"><svg class="i i-s" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"></path><circle cx="12" cy="9.5" r="2.5"></circle></svg></span><span style="flex: 1; font: 600 15px Manrope, sans-serif">Calle Ejemplo 890</span><span style="color: var(--ok)">✓</span></div>
+      <div style="display: flex; align-items: center; gap: 12px; padding: 8px 0"><span class="icono-tile" style="width: 32px; height: 32px"><svg class="i i-s" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="2"></rect><circle cx="12" cy="12" r="2.5"></circle></svg></span><span style="flex: 1; font: 500 15px Manrope, sans-serif; color: #6b5f57">No se cobra</span></div>
+    </div>
+    <button class="btn btn-principal" type="button"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 10V8a2 2 0 0 0-1-1.7l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.7l7 4a2 2 0 0 0 2 0l1-.6M3.3 7 12 12l8.7-5M12 22V12M16 17h6M19 14v6"></path></svg>Agregar como pedido</button>
+    <button class="btn btn-marca" type="button">Seguir escaneando</button>
+    <button type="button" style="height: 40px; border: 0; background: transparent; font: 600 14px Manrope, sans-serif; color: #c4491a">Corregir OF</button>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

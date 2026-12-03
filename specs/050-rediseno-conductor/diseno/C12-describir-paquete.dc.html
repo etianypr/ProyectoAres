@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Describir paquete</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./ares.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div class="app pantalla">
+  <div class="ventana">
+    <header class="ventana-cabecera">
+      <button class="btn-ico" type="button" aria-label="Volver"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"></path></svg></button>
+      <h1 class="ventana-titulo">Pedido</h1>
+      
+      
+    </header>
+    <div class="ventana-cuerpo" style="gap: 14px">
+      <h2 class="seccion" style="margin: 0">Paquete</h2>
+      <div style="display: flex; flex-direction: column; gap: 6px">
+        <span class="campo-etiqueta">POR PAGAR</span>
+        <div style="display: flex; flex-wrap: wrap; gap: 6px"><button type="button" aria-pressed="false" style="height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid #d9cfc6; background: #fdfbf9; color: #221a15; font: 500 14px Manrope, sans-serif">No se cobra</button><button type="button" aria-pressed="true" style="height: 40px; padding: 0 14px; border-radius: 999px; border: 1.5px solid #c4491a; background: #fff4ef; color: #c4491a; font: 700 14px Manrope, sans-serif">Sí</button><button type="button" aria-pressed="false" style="height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid #d9cfc6; background: #fdfbf9; color: #221a15; font: 500 14px Manrope, sans-serif">Por revisar</button></div>
+      </div>
+      <label class="campo"><span class="campo-etiqueta">Monto</span><span class="campo-valor mono">$12.500</span></label>
+      <div style="display: flex; align-items: center; gap: 10px">
+        <span class="campo-etiqueta" style="flex: 1; font-size: 14px; color: #221a15">Bultos</span>
+        <button class="btn-ico" type="button" aria-label="Un bulto menos" style="border: 1px solid #d9cfc6; border-radius: 999px"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"></path></svg></button>
+        <span class="mono" style="min-width: 24px; text-align: center; font-size: 18px; font-weight: 600">2</span>
+        <button class="btn-ico" type="button" aria-label="Un bulto más" style="border: 1px solid #d9cfc6; border-radius: 999px"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></button>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 8px">
+        <span class="campo-etiqueta">Descripción del paquete</span>
+        <div style="display: flex; flex-wrap: wrap; gap: 6px"><button type="button" aria-pressed="false" style="height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid #d9cfc6; background: #fdfbf9; color: #221a15; font: 500 14px Manrope, sans-serif">Caja</button><button type="button" aria-pressed="true" style="height: 40px; padding: 0 14px; border-radius: 999px; border: 1.5px solid #c4491a; background: #fff4ef; color: #c4491a; font: 700 14px Manrope, sans-serif">Bolsa</button><button type="button" aria-pressed="false" style="height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid #d9cfc6; background: #fdfbf9; color: #221a15; font: 500 14px Manrope, sans-serif">Sobre</button><button type="button" aria-pressed="false" style="height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid #d9cfc6; background: #fdfbf9; color: #221a15; font: 500 14px Manrope, sans-serif">Otro</button></div>
+        <div style="display: flex; flex-wrap: wrap; gap: 6px"><button type="button" aria-pressed="false" style="height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid #d9cfc6; background: #fdfbf9; color: #221a15; font: 500 14px Manrope, sans-serif">Chico</button><button type="button" aria-pressed="false" style="height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid #d9cfc6; background: #fdfbf9; color: #221a15; font: 500 14px Manrope, sans-serif">Mediano</button><button type="button" aria-pressed="true" style="height: 40px; padding: 0 14px; border-radius: 999px; border: 1.5px solid #c4491a; background: #fff4ef; color: #c4491a; font: 700 14px Manrope, sans-serif">Grande</button></div>
+        <div style="display: flex; flex-wrap: wrap; gap: 6px"><button type="button" aria-pressed="false" style="height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid #d9cfc6; background: #fdfbf9; color: #221a15; font: 500 14px Manrope, sans-serif">Negro</button><button type="button" aria-pressed="false" style="height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid #d9cfc6; background: #fdfbf9; color: #221a15; font: 500 14px Manrope, sans-serif">Blanco</button><button type="button" aria-pressed="false" style="height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid #d9cfc6; background: #fdfbf9; color: #221a15; font: 500 14px Manrope, sans-serif">Café</button><button type="button" aria-pressed="true" style="height: 40px; padding: 0 14px; border-radius: 999px; border: 1.5px solid #c4491a; background: #fff4ef; color: #c4491a; font: 700 14px Manrope, sans-serif">Gris</button><button type="button" aria-pressed="false" style="height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid #d9cfc6; background: #fdfbf9; color: #221a15; font: 500 14px Manrope, sans-serif">Azul</button><button type="button" aria-pressed="false" style="height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid #d9cfc6; background: #fdfbf9; color: #221a15; font: 500 14px Manrope, sans-serif">Rojo</button><button type="button" aria-pressed="false" style="height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid #d9cfc6; background: #fdfbf9; color: #221a15; font: 500 14px Manrope, sans-serif">Verde</button><button type="button" aria-pressed="false" style="height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid #d9cfc6; background: #fdfbf9; color: #221a15; font: 500 14px Manrope, sans-serif">Amarillo</button><button type="button" aria-pressed="false" style="height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid #d9cfc6; background: #fdfbf9; color: #221a15; font: 500 14px Manrope, sans-serif">Transparente</button></div>
+      </div>
+      <label class="campo"><span class="campo-etiqueta">Detalle distintivo</span><span class="campo-valor">cinta roja</span></label>
+    </div>
+    <footer class="ventana-pie">
+      <button class="btn btn-principal" type="button">Guardar cambios</button>
+    </footer>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

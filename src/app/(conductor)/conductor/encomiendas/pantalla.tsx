@@ -10,6 +10,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { BottomSheet } from "./_componentes/hoja";
+import { puntoDePlusCodeEn } from "@/lib/geo/plus-code";
 import { PilaNotificaciones } from "./_componentes/notificaciones";
 import type { Pedido } from "@/lib/encomiendas/local/almacen";
 import type { ResultadoVisita } from "@/lib/encomiendas/estados";
@@ -42,7 +43,8 @@ import { problemasDelPedido } from "@/lib/encomiendas/problemas";
 import { ControlesMapa } from "./_componentes/controles-mapa";
 import { ParadasCercanas } from "./_componentes/paradas-cercanas";
 import { VistaPedido } from "./_componentes/vista-pedido";
-import type { EtiquetaParaPedido } from "./_hooks/guardar-etiqueta-viva";
+import type { NuevoDesde } from "./_hooks/use-pedido-form";
+import { avisoAlEscaner } from "./_hooks/paquete-en-mano";
 import { VistaPreviaRuta } from "./_componentes/vista-previa-ruta";
 import { useModoPrueba } from "@/lib/encomiendas/local/modo-prueba";
 import { CintaModoPrueba } from "./_componentes/cinta-modo-prueba";
@@ -99,7 +101,6 @@ export function PantallaEncomiendas({
   const cierreDia = useCierreDia({
     fecha,
     hoyCerrado: dia.ruta?.cierre != null && pedidos.length > 0,
-    enEspera: fueraConPunto > 0,
     alBorrar: dia.recargar,
   });
 
@@ -132,15 +133,18 @@ export function PantallaEncomiendas({
     if (r === null) return setError("Esta parada ya no se puede modificar.");
     avisar(nuevo === "pendiente" ? (r.parada ? `Pendiente · parada ${r.parada}` : "Pendiente") : nuevo === "entregado" ? "Marcado como entregado" : "Marcado como no entregado");
   });
-  const [alturaCerrada, setAlturaCerrada] = useState(140);
+  const [altoHoja, setAltoHoja] = useState(480);
+  // Cada «Centrar»: la ruta propuesta recogida se vuelve a ver entera (O7); siguiendo, se vuelve a centrar.
+  const [reencuadre, setReencuadre] = useState(0);
   // La ruta propuesta a la vista, elegir otra alternativa y usarla.
   const { propuesta, setPropuesta, onElegirAlternativa, onUsarPropuesta, quitado, onQuitar, onDeshacerQuitar, onInvertir,
     onPedidoCorregido, onMantenerLejana, onRecalcular } = usePropuesta({ dia, fecha });
   const carga = useCargaAuto({ dia, fecha });
-  const [etiquetaNueva, setEtiquetaNueva] = useState<EtiquetaParaPedido | undefined>(undefined);
-  const nuevoPedido = (e?: EtiquetaParaPedido) => { setEtiquetaNueva(e); setFormPedido("nuevo"); };
-  // Cuánto ocupan los avisos de arriba. Lo informa la propia pila: cambia con
-  // cuántos hay y con el largo del mensaje de un fallo.
+  const [nuevoDesde, setNuevoDesde] = useState<NuevoDesde>({});
+  const nuevoPedido = (desde: NuevoDesde = {}) => { setNuevoDesde({ ...desde, vez: Date.now() }); setFormPedido("nuevo"); };
+  // «Agregar como pedido», guardado o cerrado: se vuelve al escáner, con lo que pasó (2026-12-02).
+  const cerrarForm = (aviso?: string | null) => { const delEscaner = formPedido === "nuevo" && nuevoDesde.etiqueta != null; resolver.cerrar(); if (delEscaner) ventanas.volverAEscanear(aviso ?? null); };
+  // Cuánto ocupan los avisos de arriba (lo informa la pila: cambia con cuántos hay).
   const [altoNotificaciones, setAltoNotificaciones] = useState(0);
 
   const { ubicacion: miUbicacion, error: errorUbicacion, pedirAhora: pedirUbicacion } = useUbicacionActual(true);
@@ -155,7 +159,6 @@ export function PantallaEncomiendas({
   const rumboBrujula = useBrujula(!enNavegacion);
 
   const hayRuta = paradas.length > 0;
-
   const enAres = ventanas.cargandoGuia;
   // Un pedido con ⚠ a una o dos paradas (spec 022): en la cabecera y en la burbuja.
   const adelante = avisoAdelante(paradas, activa?.pedido.id ?? null);
@@ -165,14 +168,14 @@ export function PantallaEncomiendas({
   const { destinoActivo, faltan, rumbo, ubicacionMostrada, trazadoPorDelante, señalDebil, navegar } = useNavegacionAres({
     activa, ruta: dia.ruta, miUbicacion, hayRuta, burbuja });
 
-  const ayer = useResumenAyer(fecha);
+  const ayer = useResumenAyer(fecha, pedidos.length);
 
   // Botón atrás de Android (ver _hooks/use-boton-atras.ts).
   useBotonAtras({
     cierreDia,
     ventanas,
     despues: [
-      [formPedido != null, resolver.cerrar],
+      [formPedido != null, () => cerrarForm()],
       // Atrás no descarta la propuesta: rearmarla cuesta (spec 033); solo la ✕.
       [propuesta != null, () => {}],
       [fase !== "en_parada", acciones.volver],
@@ -182,7 +185,6 @@ export function PantallaEncomiendas({
   });
 
   const avisoApk = useAvisoApk(apkMinima);
-
   const cerca = useVistaCercanas({ paradas, activa, pedidos, soltarMapa: () => setSiguiendo(false) });
   const { puntos, previa } = usePuntosMapa(paradas, activa, propuesta, cerca.marcadas, pedidos);
   const sumarALaRuta = async () => {
@@ -191,10 +193,9 @@ export function PantallaEncomiendas({
   };
 
   if (dia.cargando) return <PantallaCargando />;
-
   if (dia.error) return <PantallaError error={dia.error} />;
 
-  const { sinRutear, sinUbicar, entregadas, noEntregadas, porcentaje } = cifrasPantalla(paradas, pedidos);
+  const { sinRutear, sinUbicar, entregadas, postergadas, noEntregadas, porcentaje } = cifrasPantalla(paradas, pedidos);
   // El paso del día decide la cabecera de la hoja y lo de adentro (spec 027).
   const conProblema = pedidos.filter((p) => p.resultado === "pendiente" && problemasDelPedido(p).length > 0);
   const paso = pasoDelDia({ hayRuta, hayActiva: activa != null, pendientesFuera: sinRutear.length, conProblema: conProblema.length, cargaTerminada: carga.terminada });
@@ -202,7 +203,7 @@ export function PantallaEncomiendas({
   // Cómo va el día, en el carril de arriba (ver ResumenDelDia). Cargando el auto
   // no: competía con el contador de escaneados.
   const resumenDelDia =
-    (paso === "reparto" || paso === "cierre") && !propuesta ? <ResumenDelDia entregadas={entregadas} total={paradas.length} noEntregadas={noEntregadas} /> : null;
+    (paso === "reparto" || paso === "cierre") && !propuesta ? <ResumenDelDia entregadas={entregadas} postergadas={postergadas} noEntregadas={noEntregadas} total={paradas.length} /> : null;
 
   // Los avisos de arriba (ver _componentes/notificaciones-pantalla.tsx).
   const notificaciones = armarNotificaciones({
@@ -230,8 +231,8 @@ export function PantallaEncomiendas({
       paso={paso}
       parada={
         activa
-          ? { activa, fase, whatsapp, guardando, faltan, onBoton: enCurso.onBoton, adelante, onLlamarA: onLlamar, onVer: setFormPedido,
-              onNavegar: navegar, juntas: enCurso.juntas, extra: enCurso.extra,
+          ? { activa, fase, whatsapp, guardando, faltan, onBoton: enCurso.onBoton, adelante, onLlamarA: onLlamar,
+              onNavegar: navegar, juntas: enCurso.juntas, grupo: enCurso.grupo, enFoco: enCurso.enFoco ?? undefined, onVerPedido: enCurso.verPedido, extra: enCurso.extra,
               moverActiva: reordenar.moverActiva ? { onMover: () => void reordenar.moverLaActiva(), onSeguir: reordenar.seguirConLaActiva } : null,
               onDarPermiso: burbuja.sinPermiso ? () => void burbuja.darPermiso() : undefined }
           : null
@@ -239,9 +240,9 @@ export function PantallaEncomiendas({
       carga={carga}
       guardando={guardando}
       cargando={formPedido === "nuevo" && !hayRuta}
-      cifras={{ pendientes: sinRutear.length, conProblema: conProblema.length, ...cierreDelDia(pedidos) }}
+      cifras={{ pendientes: sinRutear.length, conProblema: conProblema.length, ...cierreDelDia(pedidos, sinRutear) }}
       diaCerrado={dia.ruta?.cierre != null}
-      cierre={{ fuera: fueraConPunto, deshacerHasta: deshacer?.hasta ?? null, onSumar: sumarALaRuta }}
+      cierre={{ fuera: fueraConPunto, direccionFuera: dia.ruta ? fueraDeLaRuta(pedidos, dia.ruta.orden)[0]?.direccion : undefined, deshacerHasta: deshacer?.hasta ?? null, onSumar: sumarALaRuta }}
       fecha={fecha}
       direccionEmpresa={direccionEmpresa}
       onCargarGuia={() => setCargandoGuia(true)}
@@ -266,10 +267,12 @@ export function PantallaEncomiendas({
           rumboBrujula={rumboBrujula}
           claveDestino={destinoActivo ? `${destinoActivo.lat},${destinoActivo.lng}` : null}
           destino={destinoActivo}
-          trazado={dia.ruta?.trazado ?? null}
+          trazado={propuesta ? null : (dia.ruta?.trazado ?? null)}
           geometriaNavegacion={trazadoPorDelante}
           previa={previa}
-          central={propuesta?.llegada ?? propuesta?.partida ?? dia.ruta?.partida ?? null}
+          reencuadre={reencuadre}
+          // La «C» como el diseño (spec 050): antes de repartir, también sin ruta; repartiendo, no.
+          central={paso === "reparto" ? null : (propuesta?.llegada ?? propuesta?.partida ?? dia.ruta?.partida ?? puntoDePlusCodeEn(direccionEmpresa))}
           siguiendo={enNavegacion}
           // Mover el mapa para mirar una ruta propuesta no es "quiero mirar otra cosa".
           onArrastre={() => !propuesta && setSiguiendo(false)}
@@ -277,13 +280,13 @@ export function PantallaEncomiendas({
           // Recorriendo, «Centrar» encuadra el auto y la parada que sigue (dueño,
           // 2026-11-16, como Spoke): entre el carril de arriba y la hoja con los
           // botones del mapa.
-          encuadre={paso === "reparto" ? { arriba: 76 + altoNotificaciones, abajo: alturaCerrada + 72 } : null}
+          encuadre={paso === "reparto" ? { arriba: 76 + altoNotificaciones, abajo: altoHoja + 72 } : null}
         />
       </div>
 
       <PilaNotificaciones notificaciones={notificaciones} onAltura={setAltoNotificaciones} />
 
-      <CintaModoPrueba visible={modoPrueba} />
+      <CintaModoPrueba visible={modoPrueba && altoNotificaciones === 0} />
 
       <VentanasPantalla
         ventanas={ventanas}
@@ -292,7 +295,7 @@ export function PantallaEncomiendas({
         nombreConductor={nombreConductor}
         dia={dia}
         cierreDia={cierreDia}
-        onNuevoConOf={nuevoPedido}
+        onNuevoPedido={nuevoPedido} avisar={avisar}
         direccionEmpresa={direccionEmpresa}
         onPropuesta={setPropuesta}
         onResolver={resolver.empezar}
@@ -300,22 +303,23 @@ export function PantallaEncomiendas({
       />
 
       <CarrilSuperior
-        altoNotificaciones={altoNotificaciones}
+        // En modo prueba baja bajo la cinta: tapaba el ✓ del resumen, más ancho desde el 2026-12-02.
+        altoNotificaciones={altoNotificaciones || (modoPrueba ? 30 : 0)}
         onAbrirMenu={ventanas.abrirMenu}
         // Solo con la ruta armada (carga, reparto y cierre: un paquete que llega
         // tarde): antes, la etiqueta no tiene parada que decir (spec 033, G5).
-        onEscanear={hayRuta ? () => setEscaneando(true) : null}
+        onEscanear={hayRuta && !propuesta ? () => setEscaneando(true) : null}
         resumen={resumenDelDia}
         errorUbicacion={errorUbicacion}
         señalDebil={señalDebil}
       />
 
-      {/* Controles del mapa, justo encima de la hoja cerrada (su alto cambia con el paso). */}
+      {/* Controles del mapa, 12 px sobre el borde de la hoja (spec 050). */}
       {!propuesta ? (
         <ControlesMapa
-          abajo={alturaCerrada + 12}
+          altoHoja={altoHoja}
           siguiendo={enNavegacion && miUbicacion != null}
-          onCentrar={() => { setSiguiendo(true); pedirUbicacion(); }}
+          onCentrar={() => { setSiguiendo(true); setReencuadre((n) => n + 1); pedirUbicacion(); }}
           alLado={paso === "reparto" ? (
             <ParadasCercanas {...cerca} guardando={guardando} onLlamar={onLlamar} onHacerAhora={reordenar.ahora} />
           ) : null}
@@ -326,17 +330,17 @@ export function PantallaEncomiendas({
         <BottomSheet
           cabecera={cabecera}
           senalCerrar={propuesta ?? null}
-          onAlturaCerrada={setAlturaCerrada}
+          onAltura={setAltoHoja}
           vista={
             formPedido ? (
               <VistaPedido
                 // Resolviendo los ⚠ se pasa de uno a otro: el formulario empieza de cero.
-                key={formPedido === "nuevo" ? "nuevo" : formPedido.id}
+                key={formPedido === "nuevo" ? `nuevo-${nuevoDesde.vez}` : formPedido.id}
                 pedido={formPedido === "nuevo" ? undefined : formPedido}
-                etiqueta={formPedido === "nuevo" ? etiquetaNueva : undefined}
+                etiqueta={formPedido === "nuevo" ? nuevoDesde.etiqueta : undefined} ofInicial={formPedido === "nuevo" ? nuevoDesde.of : undefined}
                 fecha={fecha}
-                titulo={formPedido === "nuevo" ? undefined : resolver.titulo}
-                onCerrar={resolver.cerrar}
+                numero={formPedido === "nuevo" ? undefined : paradas.find((p) => p.pedido.id === formPedido.id)?.secuencia}
+                onCerrar={() => cerrarForm()}
                 onSiguiente={formPedido !== "nuevo" && resolver.hayMas ? () => resolver.despuesDeGuardar(pedidos) : undefined}
                 onGuardado={(aviso) => {
                   void dia.recargar();
@@ -348,9 +352,9 @@ export function PantallaEncomiendas({
                   // Con la propuesta a la vista el punto nuevo entra a ella (spec 037).
                   if (!esNuevo && propuesta) void onPedidoCorregido(formPedido.id);
                   else if (!esNuevo) void reordenar.direccionCambiada(formPedido);
-                  if (esNuevo && aviso == null) avisar("Pedido agregado");
-                  // Agregado desde el escáner, sin aviso que leer: se sigue cargando el vehículo.
-                  if (esNuevo && etiquetaNueva && aviso == null) { resolver.cerrar(); setEscaneando(true); }
+                  // Agregado desde el escáner: se sigue cargando el vehículo, con el aviso a la vista ahí.
+                  if (esNuevo && nuevoDesde.etiqueta) cerrarForm(avisoAlEscaner(aviso));
+                  else if (esNuevo && aviso == null) avisar("Pedido agregado");
                 }}
               />
             ) : null
@@ -370,8 +374,7 @@ export function PantallaEncomiendas({
             entregadas={entregadas}
             noEntregadas={noEntregadas}
             porcentaje={porcentaje}
-            faltan={carga.faltan}
-            onEliminar={eliminarDeLaLista}
+            onEliminar={eliminarDeLaLista} onLlamar={onLlamar} onBuscar={() => ventanas.setBuscando(true)}
             onEditar={editarDeLaLista}
             onCambiar={cambiarDeLaLista}
             onSumar={sumarALaRuta}
@@ -383,14 +386,13 @@ export function PantallaEncomiendas({
         </BottomSheet>
       </div>
 
-      {/* Por encima de la hoja: mientras haya una ruta propuesta, decidir si se
-          usa es lo único que hay que hacer en esta pantalla. */}
-      {/* Se esconde mientras se corrige una dirección en la hoja (spec 037). */}
+      {/* Por encima de la hoja: con una ruta propuesta, decidir si se usa es lo único que
+          hay que hacer. Se esconde mientras se corrige una dirección en la hoja (spec 037). */}
       {propuesta && !formPedido ? (
         <div className="fixed inset-x-0 bottom-0 z-sobre-hoja">
           <VistaPreviaRuta propuesta={propuesta} onUsar={onUsarPropuesta} onElegir={onElegirAlternativa} onDescartar={() => setPropuesta(null)}
             quitado={quitado} onQuitar={onQuitar} onDeshacerQuitar={onDeshacerQuitar} onInvertir={onInvertir} onVer={cerca.enfocarPunto}
-            onEditar={editarDeLaLista} onMantener={onMantenerLejana} onRecalcular={onRecalcular} />
+            onEditar={editarDeLaLista} onMantener={onMantenerLejana} onRecalcular={onRecalcular} onCentrar={() => setReencuadre((n) => n + 1)} />
         </div>
       ) : null}
     </div>

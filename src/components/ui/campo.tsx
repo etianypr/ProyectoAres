@@ -22,6 +22,9 @@ type Caja = {
   etiqueta: string;
   /** Lo que acompaña a la etiqueta en tono menor ("opcional"). */
   extra?: string;
+  /** Lo que va a la derecha de la etiqueta, en su mismo renglón (una ficha: «6 pedidos
+   *  detectados», spec 050). Sin esto el renglón es el de siempre. */
+  extraFin?: React.ReactNode;
   /** Al final de la caja: un ícono de estado, un spinner. */
   fin?: React.ReactNode;
   tono?: TonoCampo;
@@ -30,9 +33,25 @@ type Caja = {
   cajaClassName?: string;
 };
 
+function Etiqueta({ etiqueta, extra, tono, htmlFor }: { etiqueta: string; extra?: string; tono?: TonoCampo; htmlFor: string }) {
+  return (
+    <label
+      htmlFor={htmlFor}
+      className={cn(
+        "block cursor-text truncate text-xs font-semibold leading-4 tracking-[0.02em] transition-colors duration-150",
+        tono === "aviso" ? "text-warn" : "text-muted group-focus-within/campo:text-brand",
+      )}
+    >
+      {etiqueta}
+      {extra ? <span className="font-normal opacity-75"> · {extra}</span> : null}
+    </label>
+  );
+}
+
 export function CajaCampo({
   etiqueta,
   extra,
+  extraFin,
   fin,
   tono = "normal",
   compacto = false,
@@ -54,16 +73,14 @@ export function CajaCampo({
       )}
     >
       <div className="min-w-0 flex-1">
-        <label
-          htmlFor={htmlFor}
-          className={cn(
-            "block cursor-text truncate text-xs font-semibold leading-4 tracking-[0.02em] transition-colors duration-150",
-            tono === "aviso" ? "text-warn" : "text-muted group-focus-within/campo:text-brand",
-          )}
-        >
-          {etiqueta}
-          {extra ? <span className="font-normal opacity-75"> · {extra}</span> : null}
-        </label>
+        {extraFin ? (
+          <div className="flex items-center justify-between gap-2">
+            <Etiqueta etiqueta={etiqueta} extra={extra} tono={tono} htmlFor={htmlFor} />
+            {extraFin}
+          </div>
+        ) : (
+          <Etiqueta etiqueta={etiqueta} extra={extra} tono={tono} htmlFor={htmlFor} />
+        )}
         {children}
       </div>
       {fin ? <span className="flex shrink-0 items-center">{fin}</span> : null}
@@ -74,13 +91,14 @@ export function CajaCampo({
 type PropsCampo = Caja & React.InputHTMLAttributes<HTMLInputElement>;
 
 export const Campo = React.forwardRef<HTMLInputElement, PropsCampo>(
-  ({ etiqueta, extra, fin, tono, compacto, cajaClassName, id, className, ...props }, ref) => {
+  ({ etiqueta, extra, extraFin, fin, tono, compacto, cajaClassName, id, className, ...props }, ref) => {
     const propio = React.useId();
     const idCampo = id ?? propio;
     return (
       <CajaCampo
         etiqueta={etiqueta}
         extra={extra}
+        extraFin={extraFin}
         fin={fin}
         tono={tono}
         compacto={compacto}
@@ -97,13 +115,14 @@ Campo.displayName = "Campo";
 type PropsCampoArea = Omit<Caja, "compacto"> & React.TextareaHTMLAttributes<HTMLTextAreaElement>;
 
 export const CampoArea = React.forwardRef<HTMLTextAreaElement, PropsCampoArea>(
-  ({ etiqueta, extra, fin, tono, cajaClassName, id, className, ...props }, ref) => {
+  ({ etiqueta, extra, extraFin, fin, tono, cajaClassName, id, className, ...props }, ref) => {
     const propio = React.useId();
     const idCampo = id ?? propio;
     return (
       <CajaCampo
         etiqueta={etiqueta}
         extra={extra}
+        extraFin={extraFin}
         fin={fin}
         tono={tono}
         htmlFor={idCampo}

@@ -83,7 +83,10 @@ export function usePropuesta({ dia, fecha }: { dia: DiaEnCurso; fecha: string })
   const onElegirAlternativa = useCallback(
     async (estrategia: EstrategiaRuta) => {
       if (!propuesta) return;
-      setPropuesta(await elegirAlternativa(propuesta, estrategia));
+      const elegida = await elegirAlternativa(propuesta, estrategia);
+      // Si entremedio se usó, se descartó o cambió la propuesta, la respuesta llega tarde: se
+      // ignora (revisión 2026-12-01: reabría una ruta ya usada o devolvía un pedido eliminado).
+      if (actualRef.current === propuesta) setPropuesta(elegida);
     },
     [propuesta, setPropuesta],
   );

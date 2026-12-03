@@ -107,6 +107,23 @@ final class LectorCuadros {
      *  fotos del dueño, 2026-11-25). Lo pide la web (sesion-viva.ts). Las cajas de los renglones
      *  quedan en el cuadro girado: la etiqueta no las usa, y la nómina nunca gira. */
     private volatile int giroTexto;
+    /** Cuándo se vio el último código de barras (reloj del sistema; 0: ninguno todavía). El
+     *  plugin reenfoca al centro si pasa un rato sin ver ninguno (APK 1.17.0). */
+    private volatile long ultimoCodigo;
+    /** Cuándo se leyó por última vez un cuadro con texto de etiqueta (varios renglones): la cámara
+     *  está enfocada aunque el código no se lea (dañado, la OF escrita a mano). */
+    private volatile long ultimoTexto;
+    /** Cuándo se leyó por última vez un número de 9 dígitos (una OF): la letra chica de la nómina
+     *  está nítida. El foco fijo de la nómina se decide con esto y no con los renglones: con 5
+     *  renglones de letra grande quedaba fijo con la chica borrosa (ensayo 2026-12-03). */
+    private volatile long ultimoNumero;
+    private static final java.util.regex.Pattern NUEVE_DIGITOS = java.util.regex.Pattern.compile("[0-9]{9}");
+    /** El foco de la nómina está fijo (lo pone el plugin): va en cada cuadro para verlo. */
+    volatile boolean focoFijo;
+    /** Cuántos renglones leyó el último cuadro: la medida de nitidez del foco fijo de la nómina. */
+    volatile int ultimosRenglones;
+    /** Con tantos renglones leídos, el cuadro está nítido. */
+    private static final int RENGLONES_NITIDO = 5;
     /** La foto del paquete pedida: la entrega el próximo cuadro leído. */
     private final AtomicReference<AlFoto> fotoPedida = new AtomicReference<>();
 
@@ -160,6 +177,19 @@ final class LectorCuadros {
             lectores[1].close();
             hilos[1].shutdown();
         }
+    }
+
+    /** Cuánto hace que no se ve un código de barras ni un cuadro con texto de etiqueta (muy largo si
+     *  nunca). Con el código dañado (la OF escrita a mano) el texto se seguía leyendo y la cámara
+     *  reenfocaba igual cada 2,5 s, desenfocando la etiqueta un momento (2026-12-01). */
+    long msSinNitidez() {
+        long ultimo = Math.max(ultimoCodigo, ultimoTexto);
+        return ultimo == 0 ? Long.MAX_VALUE : SystemClock.elapsedRealtime() - ultimo;
+    }
+
+    /** Cuánto hace que no se lee una OF (muy largo si nunca). */
+    long msSinNumeros() {
+        return ultimoNumero == 0 ? Long.MAX_VALUE : SystemClock.elapsedRealtime() - ultimoNumero;
     }
 
     void girarTexto(int grados) {
@@ -228,7 +258,7 @@ final class LectorCuadros {
                 long msLector = SystemClock.elapsedRealtime() - inicio;
                 // La imagen sigue abierta hasta soltar el cuadro: con ella se mide el color de
                 // los íconos de la lista de Starken (ColorIconos, spec 045).
-                if (!cerrado) salida.cuadro(evento(n, inicio, msLector, conCodigos, conTexto, anchoDerecho, altoDerecho, imagen, giroDelTexto));
+                if (!cerrado) salida.cuadro(evento(n, inicio, msLector, conCodigos, conTexto, anchoDerecho, altoDerecho, imagen, giroDelTexto, extra));
                 AlFoto alFoto = fotoPedida.getAndSet(null);
                 if (alFoto != null) entregarFoto(alFoto, imagen, giro, conCodigos, conTexto);
             } finally {
@@ -353,21 +383,36 @@ final class LectorCuadros {
             try {
                 long msLector = SystemClock.elapsedRealtime() - inicio;
                 // El búfer copiado no trae el color (el plano Y solo): sin íconos.
-                if (!cerrado) salida.cuadro(evento(n, inicio, msLector, null, conTexto, anchoDerecho, altoDerecho, null, giro));
+                if (!cerrado) salida.cuadro(evento(n, inicio, msLector, null, conTexto, anchoDerecho, altoDerecho, null, giro, 0));
             } finally {
                 libres.offer(r);
             }
         });
     }
 
-    private JSObject evento(int n, long inicio, long msLector, Task<List<Barcode>> conCodigos, Task<Text> conTexto, int anchoDerecho, int altoDerecho, Image imagen, int giro) {
+    private JSObject evento(int n, long inicio, long msLector, Task<List<Barcode>> conCodigos, Task<Text> conTexto, int anchoDerecho, int altoDerecho, Image imagen, int giro, int extraTexto) {
         long armar = SystemClock.elapsedRealtime();
         JSArray valores = new JSArray();
+        // APK 1.17.0 (dueño, 2026-12-01: «el mejor escáner de etiquetas»): cada código con su caja,
+        // en el mismo dibujo derecho que los renglones (sin giro extra del texto). Con ella la web
+        // se queda solo con el texto de la etiqueta de ese código (posicion.ts).
+        JSArray cajas = new JSArray();
         if (conCodigos != null && conCodigos.isSuccessful()) {
             for (Barcode codigo : conCodigos.getResult()) {
-                if (codigo.getRawValue() != null) valores.put(codigo.getRawValue());
+                if (codigo.getRawValue() == null) continue;
+                valores.put(codigo.getRawValue());
+                Rect caja = codigo.getBoundingBox();
+                if (caja == null) continue;
+                JSObject conCaja = new JSObject();
+                conCaja.put("valor", codigo.getRawValue());
+                conCaja.put("x", caja.left);
+                conCaja.put("y", caja.top);
+                conCaja.put("ancho", caja.width());
+                conCaja.put("alto", caja.height());
+                cajas.put(conCaja);
             }
         }
+        if (valores.length() > 0) ultimoCodigo = SystemClock.elapsedRealtime();
         JSArray renglones = new JSArray();
         if (conTexto.isSuccessful()) {
             for (Text.TextBlock bloque : conTexto.getResult().getTextBlocks()) {
@@ -380,6 +425,7 @@ final class LectorCuadros {
                     renglon.put("ancho", caja != null ? caja.width() : 0);
                     renglon.put("alto", caja != null ? caja.height() : 0);
                     JSArray numeros = numerosLargos(linea);
+                    if (numeros.length() > 0 && NUEVE_DIGITOS.matcher(linea.getText()).find()) ultimoNumero = SystemClock.elapsedRealtime();
                     if (numeros.length() > 0) renglon.put("numeros", numeros);
                     JSArray iconos = ColorIconos.delRenglon(linea, imagen, giro);
                     if (iconos != null) renglon.put("iconos", iconos);
@@ -387,9 +433,14 @@ final class LectorCuadros {
                 }
             }
         }
+        if (renglones.length() >= RENGLONES_NITIDO) ultimoTexto = SystemClock.elapsedRealtime();
+        ultimosRenglones = renglones.length();
         JSObject evento = new JSObject();
         evento.put("codigos", valores);
+        evento.put("cajasCodigos", cajas);
+        evento.put("giroTexto", extraTexto);
         evento.put("renglones", renglones);
+        evento.put("focoFijo", focoFijo);
         evento.put("ancho", anchoDerecho);
         evento.put("alto", altoDerecho);
         evento.put("n", n);
@@ -411,17 +462,23 @@ final class LectorCuadros {
         return energia != null ? energia.getCurrentThermalStatus() : -1;
     }
 
-    /** Las palabras del renglón con 7 dígitos o más (una OF), con la confianza de ML Kit
-     *  en cada carácter: el barrido de la nómina no deja votar a un dígito leído con
-     *  poca confianza (dueño, 2026-11-11: «hay errores en números»). Solo esas palabras,
-     *  para no cargar cada cuadro. */
-    private static JSArray numerosLargos(Text.Line linea) {
+    /** Las palabras con dígitos de un renglón con 7 dígitos o más (una OF, un teléfono), con la
+     *  confianza de ML Kit en cada carácter: el barrido de la nómina no deja votar a un dígito
+     *  leído con poca confianza (dueño, 2026-11-11: «hay errores en números»), y la etiqueta no
+     *  vota un celular con un dígito dudoso. Antes solo las palabras de 7 o más: el teléfono impreso
+     *  en grupos («+56 9 1234 5678») quedaba sin confianza (APK 1.17.0, 2026-12-02). Solo esos
+     *  renglones, para no cargar cada cuadro. */
+    static JSArray numerosLargos(Text.Line linea) {
         JSArray numeros = new JSArray();
+        String delRenglon = linea.getText();
+        int enElRenglon = 0;
+        for (int i = 0; i < delRenglon.length(); i++) if (Character.isDigit(delRenglon.charAt(i))) enElRenglon++;
+        if (enElRenglon < 7) return numeros;
         for (Text.Element palabra : linea.getElements()) {
             String texto = palabra.getText();
             int digitos = 0;
             for (int i = 0; i < texto.length(); i++) if (Character.isDigit(texto.charAt(i))) digitos++;
-            if (digitos < 7) continue;
+            if (digitos == 0) continue;
             List<Text.Symbol> simbolos = palabra.getSymbols();
             StringBuilder caracteres = new StringBuilder();
             JSArray confianzas = new JSArray();

@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Menú</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./ares.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&amp;family=IBM+Plex+Mono:wght@500;600&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div class="app pantalla">
+  <div class="capa"><dc-import name="Mapa" escena="reparto" hint-size="390px,844px"></dc-import></div>
+  <div class="capa" style="background: rgba(34,26,21,.45)"></div>
+  <nav aria-label="Menú" style="position: absolute; top: 0; bottom: 0; left: 0; width: 320px; background: var(--fondo); border-radius: 0 26px 26px 0; overflow: hidden; box-shadow: 8px 0 30px rgba(34,26,21,.18); display: flex; flex-direction: column">
+    <header style="flex: none; background: var(--tarjeta); box-shadow: 0 1px 0 var(--divisor); padding: 20px 8px 16px 16px; display: flex; flex-direction: column; gap: 14px">
+      
+      <div style="display: flex; align-items: center; gap: 12px; padding-right: 8px">
+        <span class="num-parada"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 21a8 8 0 0 1 16 0"></path></svg></span>
+        <div style="flex: 1; min-width: 0"><div class="texto-2">Sesión de</div><div style="font: 800 18px Manrope, sans-serif">Conductor Ejemplo</div></div>
+      </div><div style="display: flex; align-items: center; gap: 8px"><svg viewBox="3 16 43 16.2" style="width: 64px; height: 28px; overflow: visible" role="img" aria-label="Dashund"><path fill="#d4531a" fill-rule="evenodd" d="M5.38 20.5 L29.28 20.5 C29.45 20.57 29.62 20.63 29.8 20.66 L29.81 20.7 L37.27 20.7 L38.89 17.09 C39.28 17.3 39.63 17.59 39.89 17.94 L44.5 19.6 C45.33 19.6 46 20.27 46 21.1 C46 21.93 45.33 22.6 44.5 22.6 L38.36 22.73 L38.36 22.82 C38.76 23.45 39 24.2 39 25 C39 26.6 38.06 27.98 36.71 28.62 L36.94 28.83 C37.55 29.38 37.6 30.4 37.4 31 C37.2 31.6 36.7 31.95 36.1 31.95 L34.5 31.95 C33.85 31.95 33.4 31.5 33.35 30.9 L33.3 30.5 L25.5 30.5 L25.45 30.9 C25.4 31.5 24.95 31.95 24.3 31.95 L22.7 31.95 C22.05 31.95 21.6 31.5 21.55 30.9 L21.5 30.5 L11.38 30.5 C10.06 30.5 9 29.44 9 28.12 C9 26.81 10.06 25.75 11.38 25.75 L20 25.75 L20 25.25 L5.38 25.25 C4.06 25.25 3 24.19 3 22.88 C3 21.56 4.06 20.5 5.38 20.5 Z M24.75 22.88 C24.34 22.88 24 23.22 24 23.63 L24 26.88 C24 27.29 24.34 27.63 24.75 27.63 L30.37 27.63 C30.4 27.63 30.43 27.63 30.46 27.62 C30.51 27.63 30.57 27.63 30.62 27.63 C31.21 27.63 31.76 27.41 32.18 27.05 C32.68 26.61 33 25.97 33 25.25 C33 23.94 31.93 22.87 30.62 22.87 C30.54 22.87 30.47 22.87 30.4 22.88 C30.39 22.88 30.38 22.88 30.37 22.88 Z M38.5 16 L36.75 19.9 L30.5 19.9 L30.5 19.88 C30.42 19.89 30.33 19.9 30.25 19.9 C29.34 19.9 28.6 19.16 28.6 18.25 C28.6 17.42 29.21 16.74 30 16.62 L30 16.6 Z M40.6 19.25 C40.6 18.92 40.33 18.65 40 18.65 C39.67 18.65 39.4 18.92 39.4 19.25 C39.4 19.58 39.67 19.85 40 19.85 C40.33 19.85 40.6 19.58 40.6 19.25 Z"></path></svg><span style="flex: 1"></span><button class="btn-ico" type="button" aria-label="Cerrar menú"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"></path></svg></button></div>
+    </header>
+    <div style="flex: 1; min-height: 0; overflow: hidden; padding: 14px 14px 0; display: flex; flex-direction: column; gap: 10px">
+      <a href="M2-buscar-of.dc.html" class="tarjeta" style="display: flex; align-items: center; gap: 10px; height: 48px; padding: 0 14px; text-decoration: none; color: var(--apagado); font: 500 15px Manrope, sans-serif"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg>Buscar paquete por OF</a>
+      <h2 class="seccion" style="margin: 6px 0 0">Días de trabajo</h2>
+      <div class="lista">
+        <div class="fila fila-destacada" style="gap: 12px; align-items: center">
+          <span class="num-parada" style="width: 40px; height: 40px; border-radius: 12px; font-size: 16px">30</span>
+          <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px"><span style="font: 700 14px Manrope, sans-serif">Lunes 30 nov</span><span class="texto-2">Hoy · 30 paradas</span><span class="texto-2"><br></span></div>
+          <div style="display: flex; flex-direction: column; align-items: flex-end; gap: 4px"><span class="chip chip-solido-ok" style="font-size: 11px; padding: 3px 8px">✓ 28/30</span><span class="chip chip-solido-peligro" style="font-size: 11px; padding: 3px 8px">✕ 2</span></div>
+        </div>
+        <div class="fila" style="gap: 12px; align-items: center">
+          <span class="num-parada" style="width: 40px; height: 40px; border-radius: 12px; font-size: 16px; background: var(--tarjeta); color: var(--texto); box-shadow: inset 0 0 0 1.5px var(--borde-fuerte)">27</span>
+          <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px"><span style="font: 700 14px Manrope, sans-serif">Viernes 27 nov</span><span class="texto-2">26 paradas</span><span style="font: 700 12px Manrope, sans-serif; color: var(--marca)">2 sin enviar · ↻ Reintentar</span></div>
+          <div style="display: flex; flex-direction: column; align-items: flex-end; gap: 4px"><span class="chip chip-solido-ok" style="font-size: 11px; padding: 3px 8px">✓ 26/27</span><span class="chip chip-solido-peligro" style="font-size: 11px; padding: 3px 8px">✕ 1</span></div>
+        </div>
+        <div class="fila" style="gap: 12px; align-items: center">
+          <span class="num-parada" style="width: 40px; height: 40px; border-radius: 12px; font-size: 16px; background: var(--tarjeta); color: var(--texto); box-shadow: inset 0 0 0 1.5px var(--borde-fuerte)">26</span>
+          <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px"><span style="font: 700 14px Manrope, sans-serif">Jueves 26 nov</span><span class="texto-2"><span class="chip chip-solido" style="font-size: 11px; padding: 2px 8px">Sin cerrar</span></span></div>
+          <div style="display: flex; flex-direction: column; align-items: flex-end; gap: 4px"><span class="chip chip-solido-ok" style="font-size: 11px; padding: 3px 8px">✓ 31/31</span></div>
+        </div>
+      </div>
+      <h2 class="seccion" style="margin: 6px 0 0">Más</h2>
+      <div class="lista">
+        <a href="M4-ayuda.dc.html" class="fila" style="gap: 12px; min-height: 52px; text-decoration: none; color: var(--texto)"><span class="icono-tile" style="width: 32px; height: 32px; border-radius: 8px; background: var(--marca); color: #fff; box-shadow: 0 3px 8px rgba(196,73,26,.28)"><svg class="i i-s" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01"></path></svg></span><span style="flex: 1; font: 600 15px Manrope, sans-serif">Ayuda</span><span style="display: flex; color: var(--apagado)"><svg class="i i-s" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg></span></a>
+        <a href="M8-accesibilidad.dc.html" class="fila" style="gap: 12px; min-height: 52px; text-decoration: none; color: var(--texto)"><span class="icono-tile" style="width: 32px; height: 32px; border-radius: 8px; background: var(--texto); color: #fff; box-shadow: 0 3px 8px rgba(34,26,21,.25)"><svg class="i i-s" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1 7 17M17 7l2.1-2.1"></path></svg></span><span style="flex: 1; font: 600 15px Manrope, sans-serif">Accesibilidad</span><span style="display: flex; color: var(--apagado)"><svg class="i i-s" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg></span></a>
+        <a href="M5-diagnostico.dc.html" class="fila" style="gap: 12px; min-height: 52px; text-decoration: none; color: var(--texto)"><span class="icono-tile" style="width: 32px; height: 32px; border-radius: 8px; background: var(--texto); color: #fff; box-shadow: 0 3px 8px rgba(34,26,21,.25)"><svg class="i i-s" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3v6a5 5 0 0 0 10 0V3M9 14v3a4 4 0 0 0 8 0v-2"></path><circle cx="17" cy="13" r="2"></circle></svg></span><span style="flex: 1; font: 600 15px Manrope, sans-serif">Diagnóstico</span><span style="display: flex; color: var(--apagado)"><svg class="i i-s" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg></span></a>
+      </div>
+    </div>
+    <footer style="flex: none; background: var(--tarjeta); box-shadow: 0 -1px 0 var(--divisor); padding: 10px 14px 20px">
+      <button type="button" style="width: 100%; display: flex; align-items: center; gap: 12px; height: 52px; padding: 0 4px; border: 0; background: transparent; font: 700 15px Manrope, sans-serif; color: var(--peligro)"><span class="icono-tile" style="width: 32px; height: 32px; border-radius: 8px; background: var(--peligro); color: #fff; box-shadow: 0 3px 8px rgba(179,38,30,.28)"><svg class="i i-s" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"></path></svg></span>Cerrar sesión</button>
+    </footer>
+  </nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

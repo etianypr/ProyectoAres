@@ -8,10 +8,13 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { formatoOf } from "@/lib/encomiendas/paquete";
 import { retenerEvento, type PedidoEliminado } from "@/lib/encomiendas/local/almacen";
+import { callarNarrador } from "@/lib/nativo/narrador";
 import { llamar } from "@/lib/nativo/telefono";
+import type { CierreParada } from "./celebrar";
 import type { Salida } from "./fase-parada";
 import { MS_DESHACER, type DiaEnCurso, type Parada } from "./use-dia-trabajo";
 import { useReordenar } from "./use-reordenar";
+import { useEvento } from "./use-evento";
 
 /** Lo cerrado que se puede deshacer. Varias paradas cerradas dentro de la misma
  *  ventana (un doble toque, «Los 2») se deshacen juntas (spec 033). */
@@ -41,12 +44,16 @@ export function useAccionesParada({
   activa,
   fecha,
   juntas = [],
+  alCerrar,
 }: {
   dia: DiaEnCurso;
   activa: Parada | null;
   fecha: string;
   /** Las paradas en el mismo punto que la activa (misma-direccion.ts). */
   juntas?: Parada[];
+  /** La parada quedó cerrada (o dejada como pendiente) y guardada: el sello, el sonido y el
+   *  narrador (use-parada-en-curso.ts; dueño, 2026-12-02). */
+  alCerrar?: (cierre: CierreParada, pedidoIds: string[]) => void;
 }) {
   const [error, setError] = useState<string | null>(null);
   const [guardando, setGuardando] = useState(false);
@@ -137,13 +144,19 @@ export function useAccionesParada({
   // quiere decir que la oferta de restaurarlo se retira. El recibo se pierde con
   // la app cerrada y eso es correcto: un pedido que reapareciera solo sería peor
   // que uno que se fue.
+  // Con un «Deshacer» de lo marcado a la vista, cierra el día ese temporizador y no este: antes
+  // «Cerrar día» se habilitaba con la última parada todavía deshaciéndose (revisión 2026-12-01).
+  const deshaciendo = useRef(false);
+  useEffect(() => {
+    deshaciendo.current = deshacer != null;
+  }, [deshacer]);
   useEffect(() => {
     if (!eliminado) return;
     // Vencida la ventana, si el borrado dejó la ruta sin pendientes el día se
     // cierra como cuando se marca la última parada (spec 017, E7).
     const temporizador = window.setTimeout(() => {
       setEliminado(null);
-      void confirmarRef.current();
+      if (!deshaciendo.current) void confirmarRef.current();
     }, MS_DESHACER);
     return () => clearTimeout(temporizador);
   }, [eliminado]);
@@ -173,8 +186,10 @@ export function useAccionesParada({
   // si contestó ni se pregunta. Dentro de la APK sale directo (spec 015); queda
   // la hora de la primera llamada, que dice que ya se lo llamó.
   const ultimaLlamada = useRef<{ pedidoId: string; ms: number } | null>(null);
-  // Solo usa el pedido: también llama a uno de afuera de la ruta (spec 023).
-  function onLlamar(parada: Pick<Parada, "pedido">) {
+  // Solo usa el pedido: también llama a uno de afuera de la ruta (spec 023). La misma función
+  // entre dibujados: va a la ruta del día, que está memorizada para no redibujar sus ~100 filas
+  // con cada lectura del GPS (revisión 2026-12-01).
+  const onLlamar = useEvento((parada: Pick<Parada, "pedido">) => {
     const { id, telefono } = parada.pedido;
     const previa = ultimaLlamada.current;
     if (previa?.pedidoId === id && Date.now() - previa.ms < MS_DOBLE_TOQUE) return;
@@ -183,7 +198,7 @@ export function useAccionesParada({
     // Uno de afuera de la ruta no tiene parada donde anotar la llamada: se llama
     // igual, sin el error rojo «no está en la ruta» (auditoría, 2026-11-10).
     if (dia.ruta?.orden.includes(id)) void correr(() => dia.registrarLlamada(id));
-  }
+  });
 
   const reordenar = useReordenar({ fecha, dia, correr, avisar });
 
@@ -202,14 +217,17 @@ export function useAccionesParada({
 
     if (salida.clave === "pendiente") {
       // Dice DÓNDE quedó, con «Deshacer» (use-reordenar.ts).
-      await reordenar.dejarPendiente(id);
+      const dejada = await reordenar.dejarPendiente(id);
       setDandoResultadoDe(null);
+      if (dejada) alCerrar?.("pendiente", [id]);
       return;
     }
 
     const eventoId = await correr(() => dia.marcarResultado(id, salida.clave));
     setDandoResultadoDe(null);
-    if (eventoId) ofrecerDeshacer([{ pedidoId: id, eventoId }], [salida.aviso]);
+    if (!eventoId) return;
+    ofrecerDeshacer([{ pedidoId: id, eventoId }], [salida.aviso]);
+    alCerrar?.("no_entregado", [id]);
   }
 
   /** «Pidió otra hora» con el bloque elegido (spec 033, otra-hora). */
@@ -240,6 +258,7 @@ export function useAccionesParada({
       textos.push(p.pedido.of ? `Entrega registrada · OF ${formatoOf(p.pedido.of)}` : "Entrega registrada");
     }
     ofrecerDeshacer(nuevos, textos);
+    if (nuevos.length > 0) alCerrar?.("entregado", nuevos.map((n) => n.pedidoId));
   }
 
   /** Un pedido que el conductor deslizó hacia la izquierda y eliminó.
@@ -266,6 +285,8 @@ export function useAccionesParada({
     if (!deshacer) return;
     const { eventos } = deshacer;
     setDeshacer(null);
+    // El narrador hablaba de la parada que sigue, que ya no lo es.
+    callarNarrador();
     // Del último al primero: la ruta vuelve a quedar como antes del primer toque.
     let todos = true;
     for (const { pedidoId, eventoId } of [...eventos].reverse()) {

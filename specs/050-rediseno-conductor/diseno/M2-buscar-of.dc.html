@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Buscar paquete por OF</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./ares.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div class="app pantalla">
+  <div class="ventana">
+    <header style="flex: none; display: flex; align-items: center; gap: 8px; padding: 16px 8px 14px 16px; background: var(--tarjeta); box-shadow: 0 1px 0 var(--divisor)">
+      <label style="flex: 1; display: flex; align-items: center; gap: 8px; height: 48px; padding: 0 14px; border-radius: 14px; border: 1.5px solid var(--marca); box-shadow: 0 0 0 3.5px var(--marca-anillo); background: var(--tarjeta)">
+        <span style="display: flex; color: var(--marca)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg></span>
+        <input class="mono" value="101" placeholder="Últimos dígitos de la OF" aria-label="Últimos dígitos de la OF" style="flex: 1; min-width: 0; border: 0; background: transparent; font: 600 17px 'IBM Plex Mono', monospace; color: var(--texto); outline: none">
+      </label>
+      <button class="btn-ico" type="button" aria-label="Cerrar"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"></path></svg></button>
+    </header>
+    <div class="ventana-cuerpo" style="padding-top: 16px">
+      <h2 class="seccion" style="margin: 0">2 resultados</h2>
+      <div class="lista">
+        <div class="fila" style="align-items: flex-start; gap: 12px; padding: 14px">
+          <span class="num-parada">7</span>
+          <div style="flex: 1; display: flex; flex-direction: column; gap: 3px">
+            <span class="mono" style="font-size: 15px; font-weight: 700">OF 300 000 <b style="color: var(--marca)">101</b></span>
+            <span style="font: 700 13px Manrope, sans-serif; color: var(--marca)">Caja chica azul</span>
+            <span class="texto-1">Nombre Ejemplo</span>
+            <span class="texto-2">Parada 7 · Pasaje Inventado 1234</span>
+          </div>
+          <span style="display: flex; color: var(--apagado); align-self: center"><svg class="i i-s" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg></span>
+        </div>
+        <div class="fila" style="align-items: flex-start; gap: 12px; padding: 14px">
+          <span class="num-parada" style="background: var(--tarjeta); color: var(--apagado); box-shadow: inset 0 0 0 1.5px var(--borde-fuerte)">—</span>
+          <div style="flex: 1; display: flex; flex-direction: column; gap: 3px">
+            <span class="mono" style="font-size: 15px; font-weight: 700">OF 300 001 <b style="color: var(--marca)">101</b></span>
+            <span class="texto-1">Sin nombre</span>
+            <span class="texto-2">Calle Ejemplo 890</span>
+          </div>
+          <span class="chip chip-contorno" style="align-self: center">Fuera de la ruta</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

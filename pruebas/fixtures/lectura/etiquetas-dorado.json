@@ -1,0 +1,120 @@
+{
+  "etiqueta-contado.txt": {
+    "ofImpresa": null,
+    "bulto": 1,
+    "bultosTotal": 1,
+    "destinatario": "MARIA GONZALEZ",
+    "telefono": "+56987654321",
+    "direccion": "AVENIDA SANTA MARIA 1234 EDIFICIO 02, ARICA",
+    "porPagar": false,
+    "montoPorPagar": null,
+    "dudosos": []
+  },
+  "etiqueta-expres.txt": {
+    "ofImpresa": "200000789",
+    "bulto": 1,
+    "bultosTotal": 1,
+    "destinatario": "JIKBA UPQAPAI ABUWDI",
+    "telefono": "+56912345678",
+    "direccion": "LA JJIZIOMAHI 8574 8379 ARICA ARICA",
+    "porPagar": false,
+    "montoPorPagar": null,
+    "dudosos": []
+  },
+  "etiqueta-lion-real.txt": {
+    "ofImpresa": "200000123",
+    "bulto": null,
+    "bultosTotal": null,
+    "destinatario": null,
+    "telefono": "+56912345678",
+    "direccion": "PASAJE 8252 DOQBI XAWSI G+ UWO ARICA-ARICA",
+    "porPagar": false,
+    "montoPorPagar": null,
+    "dudosos": [
+      "destinatario"
+    ]
+  },
+  "etiqueta-lion-renglones.txt": {
+    "ofImpresa": "200000123",
+    "bulto": 1,
+    "bultosTotal": 1,
+    "destinatario": "CAMILA ROJAS",
+    "telefono": "+56987654321",
+    "direccion": "PASAJE 7 1234 LOS NARANJOS CASA . ARICA-ARICA",
+    "porPagar": false,
+    "montoPorPagar": null,
+    "dudosos": []
+  },
+  "etiqueta-lion.txt": {
+    "ofImpresa": null,
+    "bulto": 1,
+    "bultosTotal": 1,
+    "destinatario": "PEDRO ROJAS",
+    "telefono": "+56987654321",
+    "direccion": "SAN MARCOS 1085 B, ARICA",
+    "porPagar": false,
+    "montoPorPagar": null,
+    "dudosos": []
+  },
+  "etiqueta-por-pagar.txt": {
+    "ofImpresa": "200000002",
+    "bulto": 1,
+    "bultosTotal": 2,
+    "destinatario": "JUAN PEREZ SOTO",
+    "telefono": "+56912345678",
+    "direccion": "PASAJE LOS PINOS 56, ARICA",
+    "porPagar": true,
+    "montoPorPagar": 12990,
+    "dudosos": []
+  },
+  "etiqueta-referencia.txt": {
+    "ofImpresa": "200000789",
+    "bulto": 1,
+    "bultosTotal": 1,
+    "destinatario": "JUAN PEREZ",
+    "telefono": "+56912345678",
+    "direccion": "AVENIDA SANTA MARIA 1234 BLOCK 4 DEPTO 12, ARICA",
+    "porPagar": false,
+    "montoPorPagar": null,
+    "dudosos": []
+  },
+  "etiqueta-starken-normal.txt": {
+    "ofImpresa": "200000456",
+    "bulto": 1,
+    "bultosTotal": 1,
+    "destinatario": "1 HAQATUJEBUZOF DE ARICA",
+    "telefono": "+56987654321",
+    "direccion": null,
+    "porPagar": false,
+    "montoPorPagar": null,
+    "dudosos": [
+      "destinatario",
+      "direccion"
+    ]
+  },
+  "etiqueta-starken-tienda.txt": {
+    "ofImpresa": "200000555",
+    "bulto": 1,
+    "bultosTotal": 1,
+    "destinatario": "JUAN PEREZ SOTO",
+    "telefono": "+56912345678",
+    "direccion": "18 DE SEPTIEMBRE 1234 CASA 5 -ARICA-ARICA",
+    "porPagar": false,
+    "montoPorPagar": null,
+    "dudosos": []
+  },
+  "etiqueta-temporal.txt": {
+    "ofImpresa": "200000321",
+    "bulto": 1,
+    "bultosTotal": 1,
+    "destinatario": "ANA SOTO",
+    "telefono": "+56912345678",
+    "direccion": "POBLACION SAUCACHE CALLE 9 1234 - ARIC A - ARICA",
+    "porPagar": true,
+    "montoPorPagar": null,
+    "sinMontoImpreso": true,
+    "dudosos": [
+      "montoPorPagar"
+    ]
+  }
+}

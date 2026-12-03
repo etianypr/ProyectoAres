@@ -73,7 +73,7 @@ export function MenuLateral({
   onReleer,
   fechaActiva,
   onCerrar,
-  onBuscarOf,
+  onBuscar,
   onAyuda,
   onAccesibilidad,
 }: {
@@ -92,7 +92,7 @@ export function MenuLateral({
   fechaActiva: string;
   onCerrar: () => void;
   /** Abre la búsqueda de un paquete por su OF (spec 003). */
-  onBuscarOf: () => void;
+  onBuscar: () => void;
   /** Cómo se usa la app, en corto (ver ayuda.tsx). */
   onAyuda: () => void;
   /** Lo que el conductor deja a su gusto: las llamadas en altavoz (accesibilidad.tsx). */
@@ -163,9 +163,9 @@ export function MenuLateral({
 
         <div className="min-h-0 flex-1 overflow-y-auto">
           <div className="border-t border-divider py-2">
-            <button type="button" onClick={onBuscarOf} className={FILA}>
+            <button type="button" onClick={onBuscar} className={FILA}>
               <Search className={ICONO_FILA} />
-              Buscar paquete por OF
+              Buscar OF o dirección
             </button>
           </div>
 
@@ -269,8 +269,7 @@ export function MenuLateral({
               <Settings className="h-5 w-5" />
             </button>
             {/* También fuera de la APK: ahí vive el modo prueba, que es como se
-                prueba la app desde un PC sin escribir en la base (2026-10-28), y
-                la salida si la cámara se traba (escáner de Google, spec 028). */}
+                prueba la app desde un PC sin escribir en la base (2026-10-28). */}
             <Link href="/conductor/diagnostico" aria-label="Diagnóstico" className={BOTON_ICONO}>
               <Stethoscope className="h-5 w-5" />
             </Link>

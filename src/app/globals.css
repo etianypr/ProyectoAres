@@ -181,6 +181,8 @@
   --radius-campo: 14px;
   /* Las fichas de la parada (OF y pago, spec 046): 96 × 36 con esquinas de 8. */
   --radius-ficha: 8px;
+  /* Tarjetas y listas agrupadas de la app del conductor (spec 050). */
+  --radius-tarjeta: 18px;
 
   /* Animaciones del sistema: rápidas y con curva suave (nada "rebotón").
      La curva 0.16,1,0.3,1 desacelera al final — se siente de producto. */
@@ -198,6 +200,19 @@
      entero, sin desvanecerse: un panel opaco que además aparece de a poco se
      lee como una pantalla que carga mal. */
   --animate-cajon: cajon 0.24s var(--ease-suave) both;
+
+  /* App del conductor (spec 050, dueño 2026-12-01: «animaciones que no empeoren la app»). Las
+     reglas de motion-studio: llegar con una curva suave sin rebote (power3.out ≈ easeOutQuart),
+     solo transform y opacity, y una cascada que se lee como un solo golpe (≤ 0,5 s). */
+  --ease-llegada: cubic-bezier(0.25, 1, 0.5, 1);
+  /* Una ventana que sube como hoja desde abajo (Cargar guía, Cerrar día). */
+  --animate-sube-hoja: sube-hoja 0.34s var(--ease-llegada) both;
+  /* La parada que sigue entra desde la derecha al marcar la anterior. */
+  --animate-entra-parada: entra-parada 0.26s var(--ease-llegada) both;
+  /* Filas y tarjetas que aparecen en cascada (el retraso de cada una va en línea). */
+  --animate-cascada: cascada 0.24s var(--ease-llegada) both;
+  /* Una barra que se llena hasta su valor (el valor va en `transform` en línea). */
+  --animate-llena: llena 0.9s cubic-bezier(0.33, 1, 0.68, 1) both;
 }
 
 @keyframes fade-in {
@@ -229,6 +244,22 @@
 @keyframes cajon {
   from { transform: translateX(-100%); }
   to { transform: none; }
+}
+@keyframes sube-hoja {
+  from { transform: translateY(100%); }
+  to { transform: none; }
+}
+@keyframes entra-parada {
+  from { opacity: 0; transform: translateX(24px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes cascada {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+/* Solo `from`: llega al `scaleX` que trae el elemento en su estilo. */
+@keyframes llena {
+  from { transform: scaleX(0); }
 }
 
 /* Las capas de la app del conductor, de abajo hacia arriba (spec 041). Antes eran
