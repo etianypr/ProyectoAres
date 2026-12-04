@@ -63,6 +63,9 @@ export const ESCENARIOS = {
   // mala lectura de esa caja (dueño, 2026-12-03: una OF inventada parecida a la leída).
   "códigos mal leídos": { camara: { ruido: { codigoMal: 0.05 } } },
   "códigos muy mal leídos": { camara: { ruido: { codigoMal: 0.15 } } },
+  // De lejos el teléfono no se lee (letra chica) y el conductor acerca la cámara al bloque del destinatario, sin
+  // el código ni la OF impresa a la vista (dueño, 2026-12-03: «acerco y sigue sin leerlo»).
+  "letra chica, se acerca": { camara: { ruido: { telLejos: 1 }, deCerca: 8 } },
 };
 
 function informeEtiquetas(nombre, opciones) {

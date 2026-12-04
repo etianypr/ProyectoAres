@@ -35,6 +35,10 @@ export type EnCurso = EtiquetaEnCurso & {
   /** Su OF no está en el día: se lee igual y lo leído espera a «Agregar como pedido». */
   fuera?: boolean;
   foto?: Foto;
+  /** La foto del paquete pedida al abrir la caja (dueño, 2026-12-03), mientras se guarda, y cuántas
+   *  veces se pidió (el cuadro que la trae puede no ser de esta etiqueta). */
+  fotoAlAbrir?: Promise<void>;
+  intentosFoto?: number;
   /** El teléfono o el nombre se corrigieron con ✎: lo que se lea después no los pisa. */
   telefonoAMano?: boolean;
   nombreAMano?: boolean;

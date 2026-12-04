@@ -15,7 +15,7 @@
 // cambia, esto cambia con él.
 import { azar } from "./barrido-sintetico.mjs";
 
-const { textoDeLaEtiqueta, codigosConCaja, sinDigitosDudosos, cajasEnElTexto } = await import("@/lib/encomiendas/lectura/etiqueta/posicion");
+const { textoDeLaEtiqueta, codigosConCaja, sinDigitosDudosos, cajasEnElTexto, juntarNumerosPartidos } = await import("@/lib/encomiendas/lectura/etiqueta/posicion");
 const { pasoDelCuadro, siguienteGiro, soloLoFirme, claveEtiqueta, textoParaGirar, GIRO_INICIAL, VISTOS_INICIAL } = await import("@/lib/encomiendas/lectura/etiqueta/sesion-viva");
 const { resultadoVotos } = await import("@/lib/encomiendas/lectura/etiqueta/votos");
 
@@ -81,7 +81,7 @@ function renglonesDe(d, bulto) {
     poner(`TELEFONO: 9${d.movil.slice(1).split("").reverse().join("")}`, "telRemitente");
     y = CODIGO.y + CODIGO.alto + 10;
     poner(codigoDe(d.of, bulto), "codigo");
-    poner(`DIRECCIÓN: ${d.direccion}`);
+    poner(`DIRECCIÓN: ${d.direccion}`, "dir");
     poner(`BULTO N° ${String(bulto).padStart(3, "0")}/${String(d.bultos).padStart(3, "0")}`);
     poner(`DESTINATARIO: ${d.nombre} .`, "nombre");
     poner(`RUT: 11111111-1 TELEFONO: ${d.movil}`, "tel");
@@ -96,7 +96,7 @@ function renglonesDe(d, bulto) {
   poner(codigoDe(d.of, bulto), "codigo");
   poner(`DESTINATARIO: ${d.nombre}`, "nombre");
   poner(tel, "tel");
-  poner(`DIRECCIÓN: ${d.direccion}`);
+  poner(`DIRECCIÓN: ${d.direccion}`, "dir");
   if (d.formato === "lion") poner("CTA CTE: 123456");
   else {
     poner(d.porPagar ? "POR PAGAR" : "CONTADO");
@@ -190,9 +190,12 @@ function codigoMalLeido(codigo, variante) {
  *  a veces cuadros movidos sin nada y a veces las dos cajas en el cuadro. `ruido`: probabilidades
  *  por cuadro (`codigoMal`: el código sale mal leído, solo o junto al bueno; `codigoMalRepite`: es
  *  la misma mala lectura de esa caja). Devuelve funciones que arman cada cuadro según el giro con
- *  que se lee el texto. */
-export function pasarPorCamara(cajas, { semilla = 5, msPorCuadro = 160, ruido: r0 = {}, sinCajas = false, alLado = 0 } = {}) {
-  const ruido = { digito: 0.025, letra: 0.01, renglon: 0.08, sinCodigo: 0.15, dosCajas: 0.5, brillo: 0.4, grupos: !sinCajas, codigoMal: 0, codigoMalRepite: 0.5, ...r0 };
+ *  que se lee el texto. `deCerca`: cuadros que se agregan por caja con la cámara acercada al bloque del
+ *  destinatario (dueño, 2026-12-03: «acerco y sigue sin leerlo»): solo su nombre, su teléfono y su
+ *  dirección, al doble de tamaño, sin el código ni la OF impresa a la vista. `ruido.telLejos`: de lejos
+ *  el teléfono no se lee (letra chica) con esa probabilidad por cuadro. */
+export function pasarPorCamara(cajas, { semilla = 5, msPorCuadro = 160, ruido: r0 = {}, sinCajas = false, alLado = 0, deCerca = 0 } = {}) {
+  const ruido = { digito: 0.025, letra: 0.01, renglon: 0.08, sinCodigo: 0.15, dosCajas: 0.5, brillo: 0.4, grupos: !sinCajas, codigoMal: 0, codigoMalRepite: 0.5, telLejos: 0, ...r0 };
   const r = azar(semilla);
   const cuadros = [];
   let ms = 0;
@@ -208,6 +211,9 @@ export function pasarPorCamara(cajas, { semilla = 5, msPorCuadro = 160, ruido: r
       if (alLadoEsta) piezas.push(pieza(i - 1, x0 - 600, y0 + 40, r() < 0.7));
       cuadros.push({ ms: (ms += msPorCuadro), piezas });
     }
+    // La cámara acercada al teléfono, sin código ni OF impresa (sin pedir números al azar: con
+    // `deCerca` en 0 las pilas de siempre no cambian).
+    for (let k = 0; k < deCerca; k++) cuadros.push({ ms: (ms += msPorCuadro), piezas: [{ i, dx: x0 - 300, dy: y0 - 400, codigo: false, cerca: true }] });
     if (i + 1 >= cajas.length) return;
     if (r() < ruido.dosCajas) {
       // La caja siguiente entra por abajo mientras esta sale por arriba.
@@ -251,11 +257,15 @@ export function pasarPorCamara(cajas, { semilla = 5, msPorCuadro = 160, ruido: r
         }
         const derecha = (caja.giroCaja ?? (caja.alReves ? 180 : 0)) === giro;
         for (const l of caja.renglones) {
-          const y = p.dy + l.y;
-          if (y < 0 || y + l.alto > 1920 || rr() < (p.codigo ? ruido.renglon : 0.3)) continue;
+          // De cerca, solo el bloque del destinatario, al doble de tamaño.
+          if (p.cerca && !CERCA.has(l.tipo)) continue;
+          const k = p.cerca ? 2 : 1;
+          const y = p.dy + k * l.y;
+          if (y < 0 || y + k * l.alto > 1920 || rr() < (p.codigo || p.cerca ? ruido.renglon : 0.3)) continue;
+          if (ruido.telLejos > 0 && l.tipo === "tel" && !p.cerca && rr() < ruido.telLejos) continue;
           const { texto, numeros } = leerRenglon(l, caja, rr, ruido);
           // Con el texto leído girado, ML Kit da los renglones en el cuadro girado (los códigos, en el derecho).
-          const enGiro = cajaGirada({ x: p.dx + l.x, y, ancho: l.ancho, alto: l.alto }, giro);
+          const enGiro = cajaGirada({ x: p.dx + k * l.x, y, ancho: k * l.ancho, alto: k * l.alto }, giro);
           renglones.push({ texto: derecha ? texto : revuelto(texto), ...enGiro, ...(derecha && numeros.length ? { numeros } : {}) });
         }
       }
@@ -264,6 +274,9 @@ export function pasarPorCamara(cajas, { semilla = 5, msPorCuadro = 160, ruido: r
     },
   }));
 }
+
+/** Lo que se ve con la cámara acercada al teléfono. */
+const CERCA = new Set(["nombre", "tel", "dir"]);
 
 /** Una caja del cuadro derecho (1080 × 1920) en el cuadro girado `giro`. */
 function cajaGirada(c, giro) {
@@ -328,7 +341,7 @@ export function pasarPila(cajas, cuadros, { prepararCuadro = (c) => c, girar = s
 
   cuadros.forEach((cuadro, n) => {
     const crudo = prepararCuadro(cuadro.armar(giro.giro));
-    const c = { ...crudo, renglones: sinDigitosDudosos(crudo.renglones) };
+    const c = { ...crudo, renglones: sinDigitosDudosos(juntarNumerosPartidos(crudo.renglones)) };
     const ahora = cuadro.ms;
     const texto = textoDeLaEtiqueta(c.renglones);
     const conCajas = codigosConCaja(cajasEnElTexto(c.cajasCodigos, c.giroTexto, c.ancho, c.alto, c.renglones));
@@ -359,7 +372,7 @@ export function pasarPila(cajas, cuadros, { prepararCuadro = (c) => c, girar = s
       actual = { codigo: paso.codigo, votos: paso.votos, ultimoCodigo: ahora, leida: leidas.has(clave) };
     } else if (paso.tipo === "sumar" && actual) {
       actual.votos = paso.votos;
-      if (paso.conCodigo) {
+      if (paso.conCodigo || paso.ancla) {
         actual.ultimoCodigo = ahora;
         actual.aMedias = false;
       }

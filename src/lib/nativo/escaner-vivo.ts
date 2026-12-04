@@ -129,6 +129,7 @@ type PluginEscanerVivo = {
   capturar(opciones?: { leer?: boolean; recorte?: ZonaViva }): Promise<{ imagen: string; codigos: string[]; texto: string }>;
   marcar(opciones: { cajas: MarcaViva[]; zona?: ZonaViva; flechas?: FlechaViva[] }): Promise<{ pantalla?: ZonaViva } | undefined>;
   girarTexto(opciones: { grados: number }): Promise<void>;
+  enfocar(opciones: { zona?: ZonaViva }): Promise<void>;
   addListener(evento: "cuadro", alCuadro: (cuadro: CuadroVivo) => void): Promise<PluginListenerHandle>;
 };
 
@@ -332,6 +333,17 @@ export function marcarEscanerVivo(cajas: MarcaViva[], extra?: { zona: ZonaViva |
  *  de barras se sigue leyendo en cualquier sentido. Con una APK anterior a la 1.13.0, nada. */
 export function girarTextoVivo(grados: number): void {
   EscanerVivo.girarTexto({ grados }).catch(() => undefined);
+}
+
+/** Enfoca la cámara por un momento en `zona` (el recuadro) o en el centro: con la etiqueta abierta
+ *  y el teléfono o el nombre sin leer, la letra chica quedaba borrosa (revisión del 2026-12-04). Con
+ *  una APK anterior a la 1.19.0, nada. */
+let sinEnfoque = false;
+export function enfocarEscanerVivo(zona: ZonaViva | null): void {
+  if (sinEnfoque || !escanerVivoDisponible()) return;
+  EscanerVivo.enfocar(zona ? { zona } : {}).catch((e: unknown) => {
+    if ((e as { code?: string })?.code === "UNIMPLEMENTED") sinEnfoque = true;
+  });
 }
 
 /** Vibración corta: la etiqueta quedó leída (el sonido va en sonidos-escaner.ts). Sin soporte, nada. */

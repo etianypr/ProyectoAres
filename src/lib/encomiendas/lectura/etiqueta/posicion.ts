@@ -16,6 +16,7 @@ import { codigosEnLaFoto } from "../codigo-barras";
 import { comparable } from "./normalizar";
 import { CLAVES } from "./formatos";
 import { conClaveBienEscrita } from "./claves-mal-leidas";
+import { digitosLeidos } from "./campos";
 
 export type Caja = { x: number; y: number; ancho: number; alto: number };
 /** `numeros`: las palabras de ≥ 7 dígitos con la confianza de ML Kit en cada carácter (la APK las
@@ -37,24 +38,82 @@ const CELULAR = /(?<!\d)(?:\+?56[\s.-]?)?(?:9[\s.-]?)?\d(?:[\s.-]?\d){7}(?!\d|-[
  *  Solo los celulares: la OF impresa y el código siguen como vienen. */
 export function sinDigitosDudosos<R extends RenglonConCaja>(renglones: R[]): R[] {
   return renglones.map((r) => {
-    if (!r.numeros?.length) return r;
-    // Dónde está cada palabra con su confianza, en orden.
-    const palabras: { desde: number; hasta: number; dudosa: boolean }[] = [];
-    let cursor = 0;
-    for (const n of r.numeros) {
-      if (n.confianzas.length !== n.texto.length) continue;
-      const desde = r.texto.indexOf(n.texto, cursor);
-      if (desde < 0) continue;
-      cursor = desde + n.texto.length;
-      palabras.push({ desde, hasta: cursor, dudosa: n.confianzas.some((c, i) => /\d/.test(n.texto[i]) && c < CONFIANZA_MINIMA) });
+    // Del mismo largo que el original: las posiciones de las palabras siguen sirviendo.
+    let texto = sinLetrasEnNumeros(r.texto);
+    if (r.numeros?.length) {
+      // Dónde está cada palabra con su confianza, en orden. Una letra con poca confianza dentro del
+      // número cuenta como un dígito dudoso (revisión del 2026-12-04).
+      const palabras: { desde: number; hasta: number; dudosa: boolean }[] = [];
+      let cursor = 0;
+      for (const n of r.numeros) {
+        if (n.confianzas.length !== n.texto.length) continue;
+        const desde = r.texto.indexOf(n.texto, cursor);
+        if (desde < 0) continue;
+        cursor = desde + n.texto.length;
+        palabras.push({ desde, hasta: cursor, dudosa: n.confianzas.some((c, i) => /[\d\p{L}]/u.test(n.texto[i]) && c < CONFIANZA_MINIMA) });
+      }
+      texto = texto.replace(CELULAR, (celular, desde: number) => {
+        const hasta = desde + celular.length;
+        const dudoso = palabras.some((p) => p.dudosa && p.desde < hasta && p.hasta > desde);
+        return dudoso ? celular.replace(/\d/g, "?") : celular;
+      });
     }
-    const texto = r.texto.replace(CELULAR, (celular, desde: number) => {
-      const hasta = desde + celular.length;
-      const dudoso = palabras.some((p) => p.dudosa && p.desde < hasta && p.hasta > desde);
-      return dudoso ? celular.replace(/\d/g, "?") : celular;
-    });
     return texto === r.texto ? r : { ...r, texto };
   });
+}
+
+/** Un número con una letra pegada que no es la de un dígito (digitosLeidos traduce O, I, l y S):
+ *  «TEL: 56912345B78», «91234567B». Quedaban 8 dígitos y se les anteponía un 9: un teléfono
+ *  equivocado con cara de válido (revisión del 2026-12-04: 15 de 280 lecturas simuladas). Se tapa
+ *  entero, como un dígito dudoso: no se adivina qué dígito era la letra. */
+const NUMERO_CON_LETRAS = /(?<![\p{L}\d|])\+?[\p{L}\d|]*\d[\p{L}\d|]*(?:[\s.-]+[\p{L}\d|]*\d[\p{L}\d|]*)*/gu;
+function sinLetrasEnNumeros(texto: string): string {
+  return texto.replace(NUMERO_CON_LETRAS, (numero) => {
+    const leido = digitosLeidos(numero);
+    const digitos = leido.replace(/\D/g, "").length;
+    if (digitos < 7 || digitos > 12 || !/\d[\p{L}|]|[\p{L}|]\d/u.test(leido)) return numero;
+    return numero.replace(/[\p{L}\d|]/gu, "?");
+  });
+}
+
+const celularCompleto = (d: string) => (d.length === 9 && d.startsWith("9")) || (d.length === 11 && d.startsWith("569"));
+const NUMERO_AL_FINAL = /\+?\d[\d\s.-]*$/;
+const NUMERO_AL_COMIENZO = /^\d[\d\s.-]*/;
+
+/** Un celular que ML Kit partió en dos renglones lado a lado («TEL: 569» | «1234 5678», impreso con
+ *  espacios anchos o en el borde de una columna): cada pedazo solo no es un teléfono y no votaba
+ *  nunca. Se juntan solo si están a la misma altura, uno justo a la derecha del otro, y juntos dan
+ *  un celular de 9 u 11 dígitos. Sin cajas (texto pegado, APK anterior), como llegó. */
+export function juntarNumerosPartidos<R extends RenglonConCaja>(renglones: R[]): R[] {
+  if (!renglones.every(conCaja)) return renglones;
+  const salida = [...renglones];
+  for (let i = 0; i < salida.length; i++) {
+    const a = salida[i];
+    const fin = NUMERO_AL_FINAL.exec(a.texto)?.[0].replace(/\D/g, "");
+    if (!fin || celularCompleto(fin)) continue;
+    const j = salida.findIndex((b, k) => {
+      if (k === i || !mismaAltura(a, b)) return false;
+      const hueco = b.x - (a.x + a.ancho);
+      const inicio = NUMERO_AL_COMIENZO.exec(b.texto)?.[0].replace(/\D/g, "");
+      return hueco >= -0.2 * a.alto && hueco <= 2 * a.alto && inicio != null && celularCompleto(fin + inicio);
+    });
+    if (j < 0) continue;
+    const b = salida[j];
+    const x = Math.min(a.x, b.x);
+    const y = Math.min(a.y, b.y);
+    salida[i] = {
+      ...a,
+      texto: `${a.texto} ${b.texto}`,
+      x,
+      y,
+      ancho: Math.max(a.x + a.ancho, b.x + b.ancho) - x,
+      alto: Math.max(a.y + a.alto, b.y + b.alto) - y,
+      ...(a.numeros || b.numeros ? { numeros: [...(a.numeros ?? []), ...(b.numeros ?? [])] } : {}),
+    };
+    salida.splice(j, 1);
+    if (j < i) i--;
+  }
+  return salida;
 }
 
 export type CodigoConCaja = Caja & { valor: string };
@@ -197,6 +256,11 @@ function ensanchar(recorte: RenglonConCaja[], candidatos: RenglonConCaja[], codi
 /** Las cabeceras que una etiqueta trae una sola vez (ensanchar). */
 const CABECERAS = /DESTINATARIO|REMITENTE|POR PAGAR|CONTADO/g;
 
+/** «JUAN PEREZ REF #100001»: la etiqueta WEB pega al nombre la referencia de la tienda (terreno
+ *  2026-12-03). Por el «REF» el renglón se tomaba por una clave y el nombre no se leía nunca. Solo
+ *  detrás de una palabra: el «Ref 9100001» suelto de la cabecera queda igual. */
+const REF_AL_FINAL = /(\p{L})\s+REF\.?\s*#?\s*\d+\s*$/iu;
+
 /** El texto para `leerEtiqueta`. `codigo`: la caja del código de Starken de esta etiqueta;
  *  `otros`: los demás códigos de Starken del cuadro. Las palabras clave largas leídas con una o dos
  *  letras mal salen bien escritas (claves-mal-leidas.ts), antes de ordenar: el orden en dos
@@ -204,7 +268,7 @@ const CABECERAS = /DESTINATARIO|REMITENTE|POR PAGAR|CONTADO/g;
  *  nombre del remitente (revisión 2026-12-03). */
 export function textoDeLaEtiqueta(renglones: RenglonConCaja[], opciones: { codigo?: Caja | null; otros?: Caja[] } = {}): string {
   const corregidos = renglones.map((r) => {
-    const texto = conClaveBienEscrita(r.texto);
+    const texto = conClaveBienEscrita(r.texto).replace(REF_AL_FINAL, "$1");
     return texto === r.texto ? r : { ...r, texto };
   });
   return renglonesDeLaEtiqueta(corregidos, opciones).join("\n");

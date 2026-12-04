@@ -37,6 +37,9 @@ export type Votos = {
   cuadros: number;
   /** Por campo, cuántas veces salió cada valor (en JSON, para que null no cuente). */
   conteo: Record<Campo, Record<string, number>>;
+  /** Teléfonos que algún cuadro de esta etiqueta vio en la zona del remitente (de-cerca.ts): no
+   *  votan, y los votos que ya tenían no cuentan. Solo en memoria; nunca van al pedido. */
+  vetados?: string[];
 };
 
 export type ResultadoVotos = {
@@ -60,20 +63,29 @@ function nuevos(codigo: CodigoEtiqueta): Votos {
 
 /** Suma un cuadro. Sin código de Starken en el cuadro no hay a qué etiqueta
  *  sumarlo; con otro código, se empieza de cero con esa etiqueta. */
-export function sumarCuadro(votos: Votos | null, codigo: CodigoEtiqueta | null, lectura: LecturaEtiqueta | null): Votos | null {
+export function sumarCuadro(
+  votos: Votos | null,
+  codigo: CodigoEtiqueta | null,
+  lectura: LecturaEtiqueta | null,
+  /** Los teléfonos del remitente que este cuadro mostró (de-cerca.ts). */
+  vetar: readonly string[] = [],
+): Votos | null {
   if (!codigo) return votos;
   const base = votos && votos.of === codigo.of ? votos : nuevos(codigo);
+  const vetados = vetar.some((t) => !base.vetados?.includes(t)) ? [...new Set([...(base.vetados ?? []), ...vetar])] : base.vetados;
   const v: Votos = {
     ...base,
     bulto: base.bulto ?? codigo.bulto,
     cuadros: base.cuadros + 1,
     conteo: Object.fromEntries(CAMPOS.map((c) => [c, { ...base.conteo[c] }])) as Votos["conteo"],
+    ...(vetados ? { vetados } : {}),
   };
   if (!lectura) return v;
   for (const campo of CAMPOS) {
     // Un cuadro que vio dos teléfonos distintos no vota teléfono: repetido en dos cuadros, el
     // del remitente o de un adhesivo quedaba firme y la etiqueta «Leída» (revisión 2026-12-01).
     if (campo === "telefono" && lectura.dudosos.includes("telefono")) continue;
+    if (campo === "telefono" && lectura.telefono && vetados?.includes(lectura.telefono)) continue;
     // El monto vale solo en un cuadro que leyó POR PAGAR.
     if (campo === "montoPorPagar" && lectura.porPagar !== true) continue;
     const valor = lectura[campo];
@@ -193,8 +205,12 @@ export function datosFirmes(r: ResultadoVotos): number {
 }
 
 export function resultadoVotos(v: Votos): ResultadoVotos {
+  // Un teléfono vetado (el del remitente) no cuenta, aunque haya votado antes de saberse.
+  const vetados = v.vetados ?? [];
+  const telefonos = vetados.length ? Object.fromEntries(Object.entries(v.conteo.telefono).filter(([k]) => !vetados.includes(JSON.parse(k)))) : v.conteo.telefono;
+  const conteo = (c: Campo) => (c === "telefono" ? telefonos : v.conteo[c]);
   const e = Object.fromEntries(
-    CAMPOS.map((c) => [c, c === "destinatario" || c === "direccion" ? elegirTexto(v.conteo[c]) : elegir(v.conteo[c], c === "telefono" ? VENTAJA_TELEFONO : VENTAJA_PARA_FIRME)]),
+    CAMPOS.map((c) => [c, c === "destinatario" || c === "direccion" ? elegirTexto(conteo(c)) : elegir(conteo(c), c === "telefono" ? VENTAJA_TELEFONO : VENTAJA_PARA_FIRME)]),
   ) as Record<Campo, ReturnType<typeof elegir>>;
   const porPagar = e.porPagar.valor as boolean | null;
   const montoPorPagar = porPagar === true ? (e.montoPorPagar.valor as number | null) : null;
