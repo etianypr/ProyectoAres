@@ -45,7 +45,10 @@ ellos, y hay que avisar la diferencia.
   la matriz y el trazado de ORS quedan como respaldo (red sin bajar, punto fuera de la red, o el
   interruptor de Diagnóstico). No volver a «ordenar y después corregir».
   - En un condominio la parada se entrega en su entrada (`geo/red/entrada.ts`), y Google Maps navega
-    a ella. Si una ruta da una vuelta rara cerca de un condominio, mira primero ahí.
+    a ella. Lo deciden la dirección del pedido, que dice si la casa está en uno (por eso las paradas
+    viajan como `PuntoDeEntrega`), y el portón del mapa, que dice por cuál salida se entra (sin
+    portón, la más cercana; dueño, 2026-12-03). Si una ruta da una vuelta rara cerca de un
+    condominio, mira primero ahí.
   - Las velocidades (`geo/red/tiempos.ts`) están ajustadas contra ORS: no se cambian sin correr
     `pruebas/red-contra-ors.test.mjs`. Los tiempos de maniobra (U en calle ancha 12 s, reversa 20 s,
     portón 45 s) son supuestos: los decide el dueño.

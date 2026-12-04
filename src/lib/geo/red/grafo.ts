@@ -10,8 +10,18 @@
 import { distanciaMetros } from "@/lib/geo/coordenada";
 import { leerEnteros } from "./codigo";
 
-/** Lo que guarda red-arica.ts. */
-type DatosDeRed = { fecha: string; nodos: string; aristas: string; giros: string; cerrados: string; portones: string };
+/** Lo que guarda red-arica.ts. Los nombres son opcionales: una red sin ellos (las de
+ *  las pruebas) deja cada parada en la calle más cercana, como antes. */
+type DatosDeRed = {
+  fecha: string;
+  nodos: string;
+  aristas: string;
+  giros: string;
+  cerrados: string;
+  portones: string;
+  nombres?: string;
+  nombreDe?: string;
+};
 
 /** Bits del código de una arista, encima de la clase (los pone generar-red.mjs). */
 export const UN_SENTIDO = 16;
@@ -34,7 +44,8 @@ export type Red = {
   lat: Float64Array;
   lng: Float64Array;
   /** 1 si una barrera no deja pasar por el nodo; 2 si es un portón privado (se
-   *  pasa solo para llegar a una parada, no para acortar camino). */
+   *  pasa solo para llegar a una parada, no para acortar camino). entrada.ts usa
+   *  el portón (o la barrera) para saber por dónde se entra a un condominio. */
   cerrado: Uint8Array;
   /** Por arista. */
   desde: Int32Array;
@@ -58,6 +69,12 @@ export type Red = {
   /** Por arco: 1 si llegando por él hay algún giro prohibido (para no mirar el
    *  conjunto en cada esquina: son unas decenas en toda la ciudad). */
   conGiros: Uint8Array;
+  /** Los nombres de las calles, cada uno con sus otros nombres separados por «;»
+   *  («1 Poniente;Uno Poniente»). Con ellos la parada queda en la calle que dice su
+   *  dirección (entrada.ts; terreno 2026-12-03). */
+  nombres: string[];
+  /** Por arista: la fila de su nombre en `nombres`, o −1 si no tiene. */
+  nombreDe: Int32Array;
 };
 
 export const nArcos = (red: Red) => red.nAristas * 2;
@@ -145,11 +162,24 @@ export function armarRed(datos: DatosDeRed): Red {
     salen: new Int32Array(0),
     prohibidos: new Set(),
     conGiros: new Uint8Array(nAristas * 2),
+    ...leerNombres(datos, nAristas),
   };
   ponerSalidas(red);
   marcarSinSalida(red);
   ponerGiros(red, leerEnteros(datos.giros));
   return red;
+}
+
+/** Los nombres de la red. Si no vienen, o no calzan con las aristas (un archivo a
+ *  medias), la red queda sin nombres: cada parada en la calle más cercana. */
+function leerNombres(datos: DatosDeRed, nAristas: number): Pick<Red, "nombres" | "nombreDe"> {
+  const nombreDe = new Int32Array(nAristas).fill(-1);
+  if (!datos.nombres || !datos.nombreDe) return { nombres: [], nombreDe };
+  const nombres = datos.nombres.split("|");
+  const filas = leerEnteros(datos.nombreDe);
+  if (filas.length !== nAristas || filas.some((f) => f > nombres.length)) return { nombres: [], nombreDe };
+  filas.forEach((f, k) => (nombreDe[k] = f - 1));
+  return { nombres, nombreDe };
 }
 
 /** Los arcos que salen de cada nodo, todos juntos y por nodo. */
@@ -254,7 +284,7 @@ export function apagarRed(elegido: boolean): void {
 /** La red si ya está en memoria (sin esperar): para lo que no puede esperar. */
 export const redCargada = (): Red | null => (redApagada() ? null : lista);
 
-/** La red de Arica, cargada la primera vez que hace falta (~320 KB que la pantalla
+/** La red de Arica, cargada la primera vez que hace falta (~400 KB que la pantalla
  *  no necesita para arrancar). Sin señal la primera vez el archivo no baja: se
  *  devuelve null y se vuelve a intentar la próxima, igual que el catálogo de calles. */
 export function cargarRed(): Promise<Red | null> {

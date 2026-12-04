@@ -5,6 +5,9 @@
 //   node scripts/generar-red.mjs               consulta Overpass (una consulta)
 //   node scripts/generar-red.mjs red-osm.json  usa una descarga ya hecha
 //   RED_CRUDO=red-osm.json node scripts/…      además guarda la descarga ahí
+//   RED_FECHA=2026-11-12T20:00:00Z node …      el mapa como estaba ese día (Overpass
+//                                              guarda la historia): la misma red de
+//                                              antes, con lo nuevo que calcule este script
 //
 // A Overpass solo se le manda el recuadro de Arica: ningún dato de pedidos.
 // Se corre a mano cuando cambian las calles; el archivo se versiona.
@@ -24,7 +27,9 @@ const CLASES = [
   ["track"],
 ];
 const CLASE_DE = new Map(CLASES.flatMap((nombres, c) => nombres.map((n) => [n, c])));
-const CONSULTA = `[out:json][timeout:180];
+const FECHA = process.env.RED_FECHA;
+if (FECHA && !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/.test(FECHA)) throw new Error(`RED_FECHA mal escrita: ${FECHA} (ej.: 2026-11-12T20:00:00Z)`);
+const CONSULTA = `[out:json][timeout:180]${FECHA ? `[date:"${FECHA}"]` : ""};
 way["highway"~"^(${[...CLASE_DE.keys()].join("|")})$"](${RECUADRO})->.v;
 .v out body qt;
 node(w.v)->.n;
@@ -38,7 +43,8 @@ const DESTINO = new URL("../src/lib/geo/red/red-arica.ts", import.meta.url);
 /** Bits del código de cada arista, encima de la clase (0–8). */
 const UN_SENTIDO = 16;
 const PRIVADA = 32;
-/** No es lugar para detenerse a entregar: autopista, enlace, entrada de auto. */
+/** No es lugar para detenerse a entregar: autopista, enlace, rotonda, entrada de auto
+ *  o pasaje interno de estacionamiento. */
 const SIN_PARADA = 64;
 /** La velocidad de la arista: la máxima anotada en km/h (0 si no hay), más 1000 si
  *  no está pavimentada. El motor saca de ahí a cuánto se anda (red/tiempos.ts). */
@@ -75,6 +81,15 @@ async function descargar() {
 /** Lo que dice la vía sobre los autos: el permiso más específico manda. */
 function acceso(tags) {
   return tags.motorcar ?? tags.motor_vehicle ?? tags.vehicle ?? tags.access ?? "yes";
+}
+
+/** El nombre de la calle y sus otros nombres, separados por «;» ("" si no tiene). La
+ *  parada se deja en la calle que dice su dirección (red/entrada.ts; terreno 2026-12-03:
+ *  la ruta terminaba en otra calle), y la guía puede traer el nombre oficial, el corto o
+ *  el de antes. */
+function nombreDeVia(tags) {
+  const todos = ["name", "official_name", "alt_name", "short_name", "old_name", "loc_name"].flatMap((k) => (tags[k] ?? "").split(";"));
+  return [...new Set(todos.map((n) => n.replace(/[|"\\]/g, " ").replace(/\s+/g, " ").trim()).filter(Boolean))].join(";");
 }
 
 // --- Enteros compactos: zigzag + grupos de 5 bits con bit de «sigue», en un
@@ -123,10 +138,12 @@ for (const w of vias) {
   const enlace = t.highway.endsWith("_link") || t.highway === "motorway" || t.highway === "trunk";
   // Un pasaje de estacionamiento con nombre de calle y sin restricción es un pasaje
   // abierto (en Arica hay varios mapeados así, como Mosa): se para frente a la casa.
-  // Sin nombre o privado, es la calle interna de un condominio (red/entrada.ts).
+  // Sin nombre o privado, es una calle interna de un condominio: no se para en ella
+  // (igual que en una entrada de auto), y red/entrada.ts la recorre hasta la entrada
+  // del condominio, que es su portón privado si el mapa lo tiene (`cierra`, abajo).
   const pasajeAbierto = t.service === "parking_aisle" && t.name && !SOLO_DESTINO.has(a);
   if (enlace || t.service === "driveway" || (t.service === "parking_aisle" && !pasajeAbierto) || rotonda) codigo |= SIN_PARADA;
-  usadas.push({ id: w.id, ids, codigo, vel: velocidad(t) });
+  usadas.push({ id: w.id, ids, codigo, vel: velocidad(t), nombre: nombreDeVia(t) });
 }
 
 // Nodos del grafo: los extremos, los que comparten dos vías y las barreras.
@@ -134,7 +151,9 @@ const veces = new Map();
 for (const { ids } of usadas) {
   ids.forEach((id, k) => veces.set(id, (veces.get(id) ?? 0) + (k === 0 || k === ids.length - 1 ? 2 : 1)));
 }
-/** 0 se pasa · 1 no pasa un auto · 2 portón privado (se pasa solo para llegar). */
+/** 0 se pasa · 1 no pasa un auto · 2 portón privado (se pasa solo para llegar).
+ *  Los portones privados (y las barreras) también marcan la entrada de un
+ *  condominio: red/entrada.ts prefiere la salida que tiene uno. */
 const cierra = (id) => {
   const t = nodos.get(id)?.tags;
   if (!t?.barrier) return 0;
@@ -156,11 +175,11 @@ const indice = new Map(delGrafo.map((id, i) => [id, i]));
 // Aristas: cada vía cortada en los nodos del grafo.
 const aristas = [];
 const deLaVia = new Map(); // id de vía → índices de sus aristas
-for (const { id, ids, codigo, vel } of usadas) {
+for (const { id, ids, codigo, vel, nombre } of usadas) {
   let desde = 0;
   for (let k = 1; k < ids.length; k++) {
     if (!indice.has(ids[k]) && k < ids.length - 1) continue;
-    aristas.push({ desde: indice.get(ids[desde]), hasta: indice.get(ids[k]), codigo, vel, medio: ids.slice(desde + 1, k) });
+    aristas.push({ desde: indice.get(ids[desde]), hasta: indice.get(ids[k]), codigo, vel, nombre, medio: ids.slice(desde + 1, k) });
     deLaVia.set(id, [...(deLaVia.get(id) ?? []), aristas.length - 1]);
     desde = k;
   }
@@ -217,8 +236,14 @@ const textoAristas = aristas
 const textoGiros = giros.map((g) => g.map(entero).join("")).join("");
 const textoCerrados = delGrafo.flatMap((id, i) => (cierra(id) === 1 ? [entero(i)] : [])).join("");
 const textoPortones = delGrafo.flatMap((id, i) => (cierra(id) === 2 ? [entero(i)] : [])).join("");
+// Cada nombre una vez (en orden, para que dos corridas con el mismo mapa den el mismo
+// archivo), y por arista su fila + 1 (0 = sin nombre).
+const listaNombres = [...new Set(aristas.map((a) => a.nombre).filter(Boolean))].sort();
+const filaNombre = new Map(listaNombres.map((n, i) => [n, i + 1]));
+const textoNombreDe = aristas.map((a) => entero(filaNombre.get(a.nombre) ?? 0)).join("");
 
-const hoy = new Date().toISOString().slice(0, 10);
+// La fecha del mapa: la de RED_FECHA si se pidió el de ese día.
+const hoy = (FECHA ?? new Date().toISOString()).slice(0, 10);
 mkdirSync(new URL(".", DESTINO), { recursive: true });
 writeFileSync(
   DESTINO,
@@ -235,6 +260,9 @@ writeFileSync(
 //   giros     por restricción: arista desde, nodo, arista hasta y 1 si es «solo por ahí».
 //   cerrados  nodos con una barrera que no deja pasar.
 //   portones  nodos con un portón privado: se pasa solo para llegar a una parada.
+//   nombres   los nombres de las calles separados por «|» (cada uno con sus otros
+//             nombres separados por «;»).
+//   nombreDe  por arista: 1 + la fila de su nombre en nombres (0 = sin nombre).
 export const RED_ARICA = {
   fecha: "${hoy}",
   nodos: "${textoNodos}",
@@ -242,11 +270,14 @@ export const RED_ARICA = {
   giros: "${textoGiros}",
   cerrados: "${textoCerrados}",
   portones: "${textoPortones}",
+  nombres: ${JSON.stringify(listaNombres.join("|"))},
+  nombreDe: "${textoNombreDe}",
 };
 `,
 );
 const kb = (s) => `${Math.round(s.length / 1024)} KB`;
 console.log(
   `${delGrafo.length} nodos, ${aristas.length} aristas (${puntosDeForma} puntos de forma), ${giros.length} giros (${sinUsar} sin usar), ` +
-    `${delGrafo.filter((id) => cierra(id) === 1).length} barreras, ${delGrafo.filter((id) => cierra(id) === 2).length} portones privados → nodos ${kb(textoNodos)}, aristas ${kb(textoAristas)}`,
+    `${delGrafo.filter((id) => cierra(id) === 1).length} barreras, ${delGrafo.filter((id) => cierra(id) === 2).length} portones privados, ` +
+    `${listaNombres.length} nombres (${aristas.filter((a) => a.nombre).length} aristas con nombre) → nodos ${kb(textoNodos)}, aristas ${kb(textoAristas)}, nombres ${kb(JSON.stringify(listaNombres.join("|")) + textoNombreDe)}`,
 );

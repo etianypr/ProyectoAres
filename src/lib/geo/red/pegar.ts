@@ -1,8 +1,10 @@
-// Pegar un punto (una parada, la central) a su calle de la red (spec 031): la
-// arista más cercana donde un auto puede detenerse, y en qué parte de ella queda.
-// En una avenida con bandejón OSM tiene una calle por calzada, así que la más
-// cercana es la del lado de la casa. Con otro filtro sirve para buscar otras
-// aristas cercanas (las calles internas de un condominio, entrada.ts). Puro.
+// Pegar un punto (una parada, la central) a la red de calles (spec 031): el tramo
+// de calle (arista) más cercano donde un auto puede detenerse, y en qué parte de
+// ese tramo queda. Se elige solo por distancia, sin mirar el nombre de la calle de
+// la dirección: la red no guarda nombres. En una avenida con bandejón, OpenStreetMap
+// tiene una calle por calzada, así que la más cercana es la del lado de la casa.
+// entrada.ts también usa pegarALaRed, con otro filtro, para buscar la calle interna
+// más cercana de un condominio. Se calcula en el teléfono, sin consultar a nadie.
 import type { Coordenada } from "@/lib/geo/coordenada";
 import { aristaConexa } from "./conexa";
 import { SIN_PARADA, type Red } from "./grafo";
@@ -32,8 +34,8 @@ const columna = (lng: number) => Math.floor((lng + 180) / CASILLA);
 
 /** Donde un auto se detiene a entregar: todo menos autopistas, enlaces, rotondas,
  *  pasajes internos de estacionamiento y entradas de auto (SIN_PARADA), y solo en
- *  la parte conexa de la red: de una calle de la que no se sale, la ruta no tiene
- *  camino (terreno 2026-11-23, conexa.ts). */
+ *  calles desde las que se puede volver al resto de la red: de una calle de la que
+ *  no se sale, la ruta no tiene camino (terreno 2026-11-23, conexa.ts). */
 export const dondeSePara = (red: Red, k: number) => !(red.codigo[k] & SIN_PARADA) && aristaConexa(red, k);
 
 /** Los puntos de todas las aristas, seguidos, y en qué casillas cae cada tramo. */
@@ -82,8 +84,10 @@ function indiceDe(red: Red): Indice {
   return indice;
 }
 
-/** La calle más cercana al punto donde se puede parar (o la más cercana que
- *  cumpla `sirve`), o null si no hay ninguna a `radioM`. */
+/** De los tramos de calle donde se puede parar, el más cercano al punto, o null si
+ *  no hay ninguno a `radioM` metros o menos. Se elige solo por distancia: la red no
+ *  sabe el nombre de la calle. Con otro `sirve` busca entre otros tramos; así busca
+ *  entrada.ts la calle interna más cercana de un condominio. */
 export function pegarALaRed(
   red: Red,
   punto: Coordenada,

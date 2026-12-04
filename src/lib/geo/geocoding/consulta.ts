@@ -122,6 +122,46 @@ export function normalizarConsulta(texto: string): string {
   return t.replace(/\s+/g, " ").replace(/^[,\s]+|[,\s]+$/g, "").trim();
 }
 
+// ----------------------------------------------------------------------------
+// ¿La dirección dice que la casa está en un condominio?
+// ----------------------------------------------------------------------------
+//
+// Dueño, 2026-12-03: sí, si trae una casa o un departamento numerado, o si dice
+// que es un condominio. Con eso basta que la calle interna del condominio quede
+// hasta 20 m más lejos que la pública (sin eso, 2 m) para que la parada se entregue
+// en su entrada (geo/red/entrada.ts). Se mira el texto completo del pedido, no la
+// consulta, que ya no trae el depto.
+
+/** La palabra de la unidad con su número o su letra: «depto 304», «casa B»,
+ *  «block 3», «torre A2». No calza con «Pasaje Casa Blanca»: después de «casa» no
+ *  viene un número ni una letra sola. */
+const UNIDAD_NUMERADA =
+  /\b(?:depto|dpto|dpt|dto|dp|depart(?:amento)?|depa|casa|blk|block|bloque|bl|torre|edif(?:icio)?)\b\.?\s*(?:n[°º]\.?\s*)?(\d+|[a-z]\d*)\b/gi;
+/** «Condominio Parque Surire», «Cond. Los Pinos». */
+const DICE_CONDOMINIO = /\bcond(?:ominio)?\b/i;
+
+/** ¿La dirección dice que la casa está en un condominio? Sí, si dice «condominio» o
+ *  «cond.», si trae la casa o el depto con su número o su letra («depto 304»,
+ *  «casa B») o si termina en dos números («Nueva Caledonia 910 15»). No consulta
+ *  nada fuera del teléfono. */
+export function esDireccionDeCondominio(direccion: string | null | undefined): boolean {
+  if (!direccion) return false;
+  if (DICE_CONDOMINIO.test(direccion)) return true;
+  const numeros = sinNumeroRepetido(direccion).match(/\d+/g)?.length ?? 0;
+  for (const [, codigo] of direccion.matchAll(UNIDAD_NUMERADA)) {
+    // Con letra («casa B») es una unidad. Con número, solo si la dirección trae otro
+    // número: en «Pasaje Torre 1234» el único número es el de la casa, y «Torre» es
+    // parte del nombre de la calle.
+    if (/^[a-z]/i.test(codigo) || numeros > 1) return true;
+  }
+  // «Nueva Caledonia 910 15»: dos números al final son la casa y el depto, como los
+  // escribe la guía (spec 044). No en «Calle 2 977», donde el 2 es parte del nombre,
+  // ni en «Maracaibo 1472 1472», donde la guía repitió el número de la casa.
+  const sinCiudad = sinNumeroRepetido(direccion).replace(CIUDAD_TRAS_NUMERO, "$1").replace(CIUDAD_TRAS_COMA, "").trim();
+  const dosNumeros = DEPTO_SIN_PALABRA.exec(sinCiudad);
+  return dosNumeros != null && !NOMBRE_CON_NUMERO.test(dosNumeros[2]);
+}
+
 /** Minúsculas, sin tildes y con los espacios colapsados. La "ñ" queda "n": en
  *  la guía llega igual ("MUNOZ"). */
 export function normalizar(texto: string): string {

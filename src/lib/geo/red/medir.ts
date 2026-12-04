@@ -1,27 +1,31 @@
-// La distancia por calle entre dos puntos sueltos, con la red propia (spec 031):
-// para las cuentas que no pueden esperar a nadie con la ruta andando (sumar un
+// Los metros por calle entre dos puntos sueltos, con la red propia (spec 031). Son
+// para las cuentas que se hacen en el acto, sin esperar una consulta (sumar un
 // pedido, invertir el orden), que antes solo tenían lo que hubiera quedado en
-// memoria de la matriz de ORS. Sin rumbo: de punto a punto, como esa matriz.
-import type { Coordenada } from "@/lib/geo/coordenada";
+// memoria de la matriz de ORS. Como esa matriz, no mira hacia dónde apunta el auto
+// (el rumbo): sale en cualquier sentido.
 import { arcoValido, redCargada, type Red } from "./grafo";
 import { buscar, crearBusqueda, llegada, salidasDe, type Busqueda } from "./caminos";
-import { entregaEn } from "./entrada";
+import { claveDeEntrega, entregaEn, type PuntoDeEntrega } from "./entrada";
 
 const medidas = new Map<string, number | null>();
 let mesa: { red: Red; busqueda: Busqueda } | null = null;
 
-const clave = (p: Coordenada) => `${p.lat.toFixed(5)},${p.lng.toFixed(5)}`;
+/** Cómo va cada punto en la clave de `medidas`: lo mismo con que entrada.ts recuerda
+ *  dónde se entrega (el punto, si la dirección dice condominio y las calles que
+ *  nombra), porque eso cambia de dónde a dónde se mide. */
+const clave = claveDeEntrega;
 
-/** Metros por calle de `a` a `b`, o null si la red no está cargada todavía o no
- *  hay camino. No espera a nadie: usa la red solo si ya está en memoria. */
-export function metrosPorLaRed(a: Coordenada, b: Coordenada): number | null {
+/** Metros por calle de `a` a `b`. null si no hay camino, si un punto no tiene calle
+ *  cerca o si la red todavía no está en memoria (no espera a que cargue). */
+export function metrosPorLaRed(a: PuntoDeEntrega, b: PuntoDeEntrega): number | null {
   const red = redCargada();
   if (!red) return null;
   const par = `${clave(a)}>${clave(b)}`;
   const sabida = medidas.get(par);
   if (sabida !== undefined) return sabida;
   if (mesa?.red !== red) mesa = { red, busqueda: crearBusqueda(red) };
-  // Donde se entrega cada uno: la entrada de su condominio, si está en uno.
+  // De donde se entrega `a` a donde se entrega `b`: en un condominio, en la calle
+  // pública justo en su entrada; si no, en la calle más cercana (entrada.ts).
   const desde = entregaEn(red, a);
   const hasta = entregaEn(red, b);
   let metros: number | null = null;

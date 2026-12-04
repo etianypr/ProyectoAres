@@ -250,6 +250,10 @@ Ruta con rumbo (2026-11-12, spec 031; todo medido sin consultas, salvo una a Ove
   con nombre de calle que el mapa dibuja como estacionamiento (30 en Arica, como Mosa) cuentan como
   calle: con ellos como condominio, dos casas del mismo pasaje salían a esquinas distintas. Con eso, la ruta
   de hoy mide 37,1 km, contra 39,7 la anterior y 39,5 la de Spoke, todas medidas con rumbo.
+  Desde el 2026-12-03 (dueño), la dirección del pedido también dice si la casa está en un condominio
+  («depto 304», «casa B», «Condominio …»), y se entra por la salida con portón más cercana o, si el
+  mapa no tiene el portón (126 de 169 condominios), por la más cercana. La regla al día está en
+  `AGENTS.md`, «Rutas».
 
 - **Tiempos (spec 038, 2026-11-17), la misma ruta más rápida:** tabla plana en el optimizador sin
   rumbo y jugadas con rumbo por índice (mismo orden, sentidos y costo bit a bit, pruebas doradas). En

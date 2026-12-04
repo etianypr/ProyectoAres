@@ -158,10 +158,11 @@ export function useBurbuja({
   /** Los km de la parada: Google Maps navegando y, con permiso, la burbuja. */
   const navegar = useCallback(async () => {
     if (!activa || activa.pedido.lat == null || activa.pedido.lng == null) return;
-    // En un condominio, a su entrada (spec 031): el mapa de calles tiene que estar
-    // cargado, o iría al edificio.
+    // Si la casa está en un condominio, Google Maps va a su entrada y no al edificio
+    // (spec 031). Para eso va la dirección del pedido, por si dice que es un condominio,
+    // y se espera el mapa de calles, donde se busca la entrada (geo/red/entrada.ts).
     await cargarRed();
-    const destino = destinoParaNavegar({ lat: activa.pedido.lat, lng: activa.pedido.lng });
+    const destino = destinoParaNavegar({ lat: activa.pedido.lat, lng: activa.pedido.lng, direccion: activa.pedido.direccion });
     let permiso = await permisoBurbuja();
     if (permiso === "falta" && !yaSePidioHoy(fecha)) {
       marcarPedidoHoy(fecha);
@@ -185,9 +186,9 @@ export function useBurbuja({
   // La vista de la burbuja, cada vez que cambia algo de la parada. El texto
   // resume la vista: se redibuja solo si cambió, no con cada lectura del GPS.
   const pedidoId = activa?.pedido.id ?? null;
-  // Con la burbuja en curso, el mapa de calles se carga: el «Navegar» de la burbuja
-  // lleva a la entrada del condominio. Cuando termina de cargar, el hook vuelve a
-  // dibujar y la vista sale con la entrada (spec 031).
+  // Con la burbuja en curso se carga el mapa de calles: sin él, el «Navegar» de la
+  // burbuja llevaría al edificio y no a la entrada del condominio. Cuando termina de
+  // cargar, la vista se vuelve a armar, ya con la entrada (spec 031).
   useRedDeCalles(enCurso);
   const vistaJson =
     enCurso && activa
@@ -211,9 +212,10 @@ export function useBurbuja({
     void terminarBurbuja();
   }, [enCurso]);
 
-  // Cambió la parada activa: Google Maps va a la nueva. Se marca antes de esperar
-  // al mapa de calles (si no, otro dibujado la mandaría dos veces) y el destino se
-  // calcula después, para que en un condominio sea su entrada (spec 031).
+  // Cambió la parada activa: Google Maps va a la nueva. Se anota como navegada antes
+  // de esperar el mapa de calles (si no, otro dibujado mandaría Google Maps dos veces
+  // a la misma parada), y el destino se calcula con el mapa ya cargado: si la casa
+  // está en un condominio, es su entrada (spec 031).
   //
   // Salvo con ARES adelante (spec 047): si el conductor cerró la parada en ARES y
   // no desde la burbuja, sigue guiando ARES; Google Maps no se vuelve a abrir y la

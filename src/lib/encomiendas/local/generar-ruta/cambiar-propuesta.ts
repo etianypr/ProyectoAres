@@ -4,8 +4,8 @@
 
 import { rutaPorCalles } from "@/lib/geo/ruta-por-calles";
 import { ultimaFallaOrs } from "@/lib/geo/ors/cliente";
+import { puntoDeEntrega } from "@/lib/geo/red/entrada";
 import { tramosConPedidos, type Pedido } from "../almacen";
-import { coord } from "./estrategias";
 import { avisoLejana, sigueLejos } from "./lejanas";
 import { pesosDeManejar } from "./pesos";
 import type { EstrategiaRuta, PedidoUbicado, PropuestaRuta } from "./tipos";
@@ -31,8 +31,10 @@ export async function elegirAlternativa(
   const alternativa = propuesta.alternativas.find((a) => a.estrategia === estrategia);
   if (!alternativa) return propuesta;
 
+  // Cada parada va con la dirección de su pedido, aquí y en retrazar: así la red propia
+  // lleva la línea hasta la entrada si la casa está en un condominio (ruta-por-calles.ts).
   const calles = await rutaPorCalles(
-    [propuesta.partida, ...alternativa.paradas.map(coord), propuesta.llegada ?? propuesta.partida],
+    [propuesta.partida, ...alternativa.paradas.map(puntoDeEntrega), propuesta.llegada ?? propuesta.partida],
     pesosDeManejar,
   );
 
@@ -128,7 +130,7 @@ export function conPedidoCorregido(propuesta: PropuestaRuta, pedido: Pedido): Pr
 export async function retrazar(propuesta: PropuestaRuta): Promise<PropuestaRuta> {
   const calles =
     propuesta.paradas.length > 0
-      ? await rutaPorCalles([propuesta.partida, ...propuesta.paradas.map(coord), propuesta.llegada ?? propuesta.partida], pesosDeManejar)
+      ? await rutaPorCalles([propuesta.partida, ...propuesta.paradas.map(puntoDeEntrega), propuesta.llegada ?? propuesta.partida], pesosDeManejar)
       : null;
   return {
     ...propuesta,

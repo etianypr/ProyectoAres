@@ -1,5 +1,5 @@
-// Lo que dibuja la burbuja sobre Google Maps y cuándo mandar Google Maps a otra
-// parada (spec 020). Puro: lo usa use-burbuja.ts y lo prueban las pruebas.
+// Lo que dibuja la burbuja sobre Google Maps y cuándo mandar Google Maps a otra parada
+// (spec 020). Va aparte de use-burbuja.ts, sin React, para que las pruebas lo llamen.
 
 import { formatCLP } from "@/lib/comun/format";
 import { direccionCorta } from "@/lib/encomiendas/direccion-corta";
@@ -78,8 +78,9 @@ export function vistaDeBurbuja(
         ? "POR PAGAR por revisar ⚠"
         : null,
     estado: estado ? { texto: estado.texto, tono: estado.tono } : null,
-    // El «Navegar» de la burbuja: en un condominio, su entrada (spec 031).
-    destino: pedido.lat != null && pedido.lng != null ? destinoParaNavegar({ lat: pedido.lat, lng: pedido.lng }) : null,
+    // Adónde lleva el «Navegar» de la burbuja: si la casa está en un condominio, a su
+    // entrada (spec 031). Va la dirección del pedido, por si dice que es un condominio.
+    destino: pedido.lat != null && pedido.lng != null ? destinoParaNavegar({ lat: pedido.lat, lng: pedido.lng, direccion: pedido.direccion }) : null,
     filas: botonesDeParada(activa, fase, extra),
     aviso,
     nueva,
@@ -95,7 +96,9 @@ export function vistaDeBurbuja(
 /**
  * ¿Hay que mandar Google Maps a la parada activa? Con la burbuja en curso, cada
  * vez que cambia la parada activa —se cerró una, se deshizo, quedó una para
- * después— y la nueva tiene punto (FR-008). Devuelve el punto, o null.
+ * después— y la nueva tiene punto (FR-008). Devuelve adónde ir, o null: si la casa
+ * está en un condominio y el mapa de calles ya está cargado, su entrada; si no, el
+ * punto del pedido.
  */
 export function aDondeNavegar(
   enCurso: boolean,
@@ -103,6 +106,6 @@ export function aDondeNavegar(
   activa: Parada | null,
 ): { lat: number; lng: number } | null {
   if (!enCurso || !activa || activa.pedido.id === navegadaId) return null;
-  const { lat, lng } = activa.pedido;
-  return lat != null && lng != null ? destinoParaNavegar({ lat, lng }) : null;
+  const { lat, lng, direccion } = activa.pedido;
+  return lat != null && lng != null ? destinoParaNavegar({ lat, lng, direccion }) : null;
 }

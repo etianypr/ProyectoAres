@@ -9,7 +9,9 @@
 //   · Una dirección que no estaba en el día, elegida en el buscador (dueño, 2026-12-01, como
 //     Spoke): se crea el pedido y entra a la ruta de una vez.
 //
-// Con distancias estimadas (línea recta × 1,3): corre sin señal y en el acto.
+// Con distancias estimadas (línea recta × 1,3), salvo «Dejar como pendiente», que mide
+// por calle si puede hacerlo sin consultar a nadie (distanciasDelDia). Así el lugar de
+// cada parada se decide en el acto, aun sin señal.
 
 import { resultadoCerrado } from "@/lib/encomiendas/estados";
 import { deLngLat, type Coordenada } from "@/lib/geo/coordenada";
@@ -44,12 +46,17 @@ export async function dejarParaMasTarde(fecha: string, pedidoId: string): Promis
   return lugar < resto.length ? lugar + 1 : null;
 }
 
-/** Las distancias para reubicar una parada: por calle si ya se pidieron hoy (la
- *  matriz del día queda en memoria), y si no, la estimación en línea recta.
- *  Simulado en una ruta real de 66 paradas, decidir por calle deja el reintento
- *  entre 0,8 y 1,5 km más corto por día (terreno 2026-10-29). */
+/** Las distancias para reubicar una parada: por calle si se saben sin consultar a
+ *  nadie (metrosEnMemoria: lo que dejó la matriz de ORS o, si ya está cargada, la
+ *  red de calles), y si no, la estimación en línea recta. Simulado en una ruta real
+ *  de 66 paradas, decidir por calle deja el reintento entre 0,8 y 1,5 km más corto
+ *  por día (terreno 2026-10-29). */
 function distanciasDelDia(desde: Coordenada, partida: Coordenada | null): [MetrosEntre, VueltaDesde | undefined] {
   const estimado = metrosEstimados(desde);
+  // A metrosEnMemoria van los pedidos enteros, sin reducirlos a lat y lng: con su
+  // dirección (que el tipo MetrosEntre no declara) la red decide si la casa está en un
+  // condominio y, si lo está, mide con la parada en su entrada (geo/red/entrada.ts).
+  // `desde`, la parada donde está el conductor, va solo con su punto, sin dirección.
   const metros: MetrosEntre = (a, b) => metrosEnMemoria(a ?? desde, b) ?? estimado(a, b);
   if (!partida) return [metros, undefined];
   const vueltaEstimadaDesde = vueltaEstimada(partida, desde);
