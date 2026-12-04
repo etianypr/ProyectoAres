@@ -12,6 +12,7 @@
 import { olvidarConsultasGoogle } from "@/lib/geo/geocoding/google";
 import { olvidarConsultasNominatim } from "@/lib/geo/geocoding/nominatim";
 import { olvidarMatriz } from "@/lib/geo/matriz";
+import { olvidarEntregas } from "@/lib/geo/red/entrada";
 import { olvidarUltimaPropuesta } from "./generar-ruta";
 import { olvidarAccesos } from "./generar-ruta/ubicar-pedidos";
 import { olvidarMiniaturas } from "./miniatura-foto";
@@ -24,6 +25,8 @@ export function olvidarMemoriasDelDia(): void {
   olvidarMatriz();
   // Los accesos revisados, por punto de cada parada.
   olvidarAccesos();
+  // Dónde se entrega cada parada en la red de calles, por su punto y su dirección.
+  olvidarEntregas();
   // La última ruta propuesta: trae los pedidos con nombre y dirección.
   olvidarUltimaPropuesta();
   // Las fotos de los paquetes en miniatura, para la burbuja (spec 046): son la etiqueta.

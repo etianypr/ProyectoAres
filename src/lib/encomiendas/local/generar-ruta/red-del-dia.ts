@@ -10,10 +10,10 @@
 // la vez (rutas/orden-paradas/con-rumbo*.ts). Todo en el teléfono: sin señal, sin
 // cupo y sin mandar los puntos de las paradas a nadie.
 import { cronometrar } from "@/lib/comun/cronometro";
-import { distanciaMetros, type Coordenada } from "@/lib/geo/coordenada";
+import { distanciaMetros } from "@/lib/geo/coordenada";
 import { cargarRed } from "@/lib/geo/red/grafo";
 import { pegarALaRed } from "@/lib/geo/red/pegar";
-import { entregaEn } from "@/lib/geo/red/entrada";
+import { entregaEn, type PuntoDeEntrega } from "@/lib/geo/red/entrada";
 import { armarMatrizConRumbo, type MatrizConRumbo } from "@/lib/geo/red/matriz-con-rumbo";
 import { mejoresEstados, tableroDe, type DiaConRumbo } from "@/lib/rutas/orden-paradas/con-rumbo";
 import { buscarConRumbo } from "@/lib/rutas/orden-paradas/con-rumbo-busqueda";
@@ -37,11 +37,13 @@ type RedDelDia = {
   dia: DiaConRumbo;
 };
 
-/** Pega los puntos a la red y mide entre todos. `puntos[0]` es la partida; si la
- *  ruta termina en otro lado, el último es la llegada. null si no se puede: la red
- *  no está cargada (primera vez sin señal) o un punto queda lejos de toda calle. */
+/** Ubica cada punto en una calle de la red y mide entre todos. `puntos[0]` es la
+ *  partida; si la ruta termina en otro lado, el último es la llegada. Las paradas
+ *  traen la dirección de su pedido (puntoDeEntrega), que entregaEn usa para decidir
+ *  si la casa está en un condominio. null si no se puede: la red no está cargada
+ *  (primera vez sin señal) o un punto queda lejos de toda calle. */
 export async function prepararRedDelDia(
-  puntos: Coordenada[],
+  puntos: PuntoDeEntrega[],
   terminaEnOtroLado: boolean,
   /** «Cancelar» mientras busca (spec 033): lanza AbortError entre tandas. */
   senal?: AbortSignal,
@@ -50,13 +52,15 @@ export async function prepararRedDelDia(
   return cronometrar("ruta.red", () => armarRedDelDia(puntos, terminaEnOtroLado, senal));
 }
 
-async function armarRedDelDia(puntos: Coordenada[], terminaEnOtroLado: boolean, senal?: AbortSignal): Promise<RedDelDia | null> {
+async function armarRedDelDia(puntos: PuntoDeEntrega[], terminaEnOtroLado: boolean, senal?: AbortSignal): Promise<RedDelDia | null> {
   const red = await cargarRed();
   if (!red) return null;
   const lugares = [];
   for (let i = 0; i < puntos.length; i++) {
     const libre = i === 0 || (terminaEnOtroLado && i === puntos.length - 1);
-    // Una parada dentro de un condominio se entrega en su entrada (geo/red/entrada.ts).
+    // La partida y la llegada, en la calle más cercana. Cada parada, donde se entrega:
+    // si la casa está en un condominio, en la calle pública justo en su entrada; si
+    // no, también en la calle más cercana (geo/red/entrada.ts).
     const pegado = libre ? pegarALaRed(red, puntos[i]) : entregaEn(red, puntos[i]);
     if (!pegado) return null;
     lugares.push({ arista: pegado.arista, fraccion: pegado.fraccion, libre });

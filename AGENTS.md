@@ -414,13 +414,28 @@ y un agente no debe "corregir".
       desde la que se puede volver al resto de la red con las reglas de giro (la componente fuerte
       mayor, medida por arcos). Pegada a una calle sin salida real, la línea entera la dibujaba ORS
       (con una U en cada parada) y la parada quedaba a ciegas en el orden.
-    - **En un condominio, siempre por su entrada** (dueño, 2026-11-12; `geo/red/entrada.ts`): si la
-      calle interna más cercana a la casa (privada, o un pasaje interno sin nombre) está tan cerca
-      como la pública, la parada se entrega en la entrada del condominio (la más cercana por
-      dentro): la ruta llega ahí, y ahí apuntan «Navegar» y Google Maps (`destinoParaNavegar`). El
-      número de la parada queda en el edificio. Sin esto, una parada quedó pegada a un camino de
-      tierra detrás de su condominio y la ruta dio la vuelta al Centro Ecuestre (+2,2 km). Un pasaje
-      abierto con nombre de calle (como Mosa) no es condominio: se para frente a la casa.
+    - **En un condominio, siempre por su entrada** (dueño, 2026-11-12 y 2026-12-03;
+      `geo/red/entrada.ts`). Un condominio es un grupo de casas detrás de un portón. La casa está
+      en uno si su dirección lo dice («depto 304», «casa B», «Condominio …»; `esDireccionDeCondominio`)
+      y su calle interna está hasta 20 m más lejos que la pública, o si, sin decirlo, su calle interna
+      (privada, o un pasaje interno sin nombre) queda igual de cerca que la pública. Por eso cada
+      parada viaja con la dirección de su pedido (`PuntoDeEntrega`); a ORS y a Google Maps va solo el
+      punto. La entrada es la salida a la calle pública con portón más cercana a la casa por dentro
+      (el destinatario suele preferir la más cercana a su block); si el mapa no tiene el portón (126
+      de 169 condominios), la salida más cercana. La parada queda en la calle pública de esa entrada;
+      ahí apuntan «Navegar» y Google Maps (`destinoParaNavegar`), y el número de la parada queda en
+      el edificio. Sin esto, una parada del 10-11 quedó en un camino de tierra detrás de su
+      condominio y la ruta dio la vuelta al Centro Ecuestre (+2,2 km). Un pasaje abierto con nombre
+      de calle (como Mosa) no es condominio: se para frente a la casa.
+    - **La parada, en la calle que dice su dirección** (terreno 2026-12-03: «el punto y el final de
+      la ruta quedaron lejos de donde realmente era»; `geo/red/nombres.ts`, `entrada.ts`). La red trae
+      el nombre de cada calle (`npm run red`; con `RED_FECHA` se rehace la red de un día). Fuera de
+      un condominio, la parada queda en la calle que nombra la dirección (o la que cruza, «X con Y»)
+      si pasa a ≤ 60 m del punto, y Google Maps navega a ese punto de la calle; si no, la más cercana,
+      como antes. Un condominio adivinado por el mapa (la dirección no lo dice) no le gana a la calle
+      de la dirección, salvo que su entrada dé a ella. Medido en la red de Arica, casas a 20 m de su
+      calle: a mitad de cuadra terminaban en otra calle el 20 %, junto a la esquina el 75 %; ahora, 0
+      y 0,3 %.
     - Medido en la ruta real de 87 paradas: el orden de antes «creía» 36,6 km y con rumbo eran 42,1;
       el nuevo mide 41,4 km. El motor calza con ORS (mediana 0 % en metros; `red-contra-ors.test.mjs`).
     - Armar la ruta no necesita señal ni cupo, y los puntos de las paradas no salen del teléfono.

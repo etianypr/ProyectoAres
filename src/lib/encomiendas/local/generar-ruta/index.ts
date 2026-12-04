@@ -41,6 +41,7 @@ import { rutaPorCalles } from "@/lib/geo/ruta-por-calles";
 import { ultimaFallaOrs } from "@/lib/geo/ors/cliente";
 import { matrizCalles, type MatrizCalles, type SinMatriz } from "@/lib/geo/matriz";
 import { cargarRed } from "@/lib/geo/red/grafo";
+import { puntoDeEntrega } from "@/lib/geo/red/entrada";
 import { ordenarParadas } from "@/lib/rutas/orden-paradas";
 import { bloquePorId } from "@/lib/encomiendas/config";
 import { nombreVisible } from "@/lib/encomiendas/paquete";
@@ -52,7 +53,6 @@ import { tieneCoordenadas, ubicarYCorregirAccesos } from "./ubicar-pedidos";
 import { huella } from "./huella";
 import { avisoDeHorario, avisoSinTrazado } from "./avisos";
 import {
-  coord,
   elegirUtiles,
   medir,
   metrosPorMatriz,
@@ -226,7 +226,10 @@ async function armar(fecha: string, inicio: PuntoInicio | Promise<PuntoInicio>, 
   // de toda calle), la matriz de ORS, por bloques y guardada en memoria el día
   // entero (spec 017, R1). Sin ninguna se ordena en línea recta y la propuesta lo dice.
   // Un «Cancelar» no cae a ORS: se relanza (spec 033).
-  const propia = await prepararRedDelDia(puntos, terminaEnOtroLado, senal).catch((e) => {
+  // La red propia recibe cada parada con la dirección de su pedido: la usa para decidir
+  // si la casa está en un condominio (red/entrada.ts). A ORS van solo lat y lng (`puntos`).
+  const conDireccion = puntos.map((p, i) => (i >= 1 && i <= ubicados.length ? puntoDeEntrega(ubicados[i - 1]) : p));
+  const propia = await prepararRedDelDia(conDireccion, terminaEnOtroLado, senal).catch((e) => {
     if (senal?.aborted) throw e;
     return null;
   });
@@ -324,14 +327,15 @@ async function armar(fecha: string, inicio: PuntoInicio | Promise<PuntoInicio>, 
   let paradas = recomendada.paradas;
 
   // El trazado se pide SOLO para la recomendada, y no para las tres. Es la
-  // consulta caraaa de este armado (ver la Decisión 5): mostrar tres opciones no
+  // consulta cara de este armado (ver la Decisión 5): mostrar tres opciones no
   // puede costar tres veces más. Cuando el conductor elige otra, se le pide el
   // trazado de esa en ese momento (ver elegirAlternativa).
   //
   // Lo dibuja la red propia (spec 031) y, si no se puede, ORS (que parte en tramos
-  // un día de más de 70 puntos).
+  // un día de más de 70 puntos). Cada parada va con su dirección, como para el orden:
+  // así la red propia lleva la línea hasta la entrada si la casa está en un condominio.
   // Con la vuelta: la línea del mapa, los km y el reloj cuentan el regreso.
-  let calles = await rutaPorCalles([base, ...paradas.map(coord), llegada], pesosDeManejar);
+  let calles = await rutaPorCalles([base, ...paradas.map(puntoDeEntrega), llegada], pesosDeManejar);
   seguir();
 
   // El orden otra vez, sabiendo en qué paradas no se puede dar la vuelta

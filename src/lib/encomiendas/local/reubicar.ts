@@ -14,6 +14,7 @@
 import { resultadoCerrado } from "@/lib/encomiendas/estados";
 import { deLngLat, distanciaMetros, type Coordenada } from "@/lib/geo/coordenada";
 import { rutaPorCalles } from "@/lib/geo/ruta-por-calles";
+import { puntoDeEntrega } from "@/lib/geo/red/entrada";
 import {
   anotarHorario,
   anotarPostergado,
@@ -82,7 +83,9 @@ export async function retrazarRuta(fecha: string): Promise<boolean> {
     // Con el mismo costo que el armado (km y tiempo en plata): si no, el sentido de cada
     // parada sale por segundos y la línea (y el punto de paso de Google Maps) no es la
     // que se planeó.
-    const calles = await rutaPorCalles([inicio, ...ubicados.map(coord), ...(ruta.partida ? [ruta.partida] : [])], pesosDeManejar);
+    // Cada parada va con la dirección de su pedido, como en el armado: así la red propia
+    // lleva la línea hasta la entrada si la casa está en un condominio (ruta-por-calles.ts).
+    const calles = await rutaPorCalles([inicio, ...ubicados.map(puntoDeEntrega), ...(ruta.partida ? [ruta.partida] : [])], pesosDeManejar);
     if (!calles) return false;
     // A qué pedido llega cada tramo (spec 020): la partida y la vuelta no son pedidos.
     const tramos = tramosConPedidos(calles.tramos, [null, ...ubicados.map((p) => p.id), null]);

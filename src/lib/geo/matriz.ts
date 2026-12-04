@@ -27,6 +27,7 @@
 import { distanciaMetros, type Coordenada } from "./coordenada";
 import { claveOrs, postOrs, ultimaFallaOrs } from "./ors/cliente";
 import { metrosPorLaRed, olvidarMedidas } from "./red/medir";
+import type { PuntoDeEntrega } from "./red/entrada";
 
 const MATRIX = "/v2/matrix/driving-car";
 
@@ -68,10 +69,11 @@ function clavePunto(p: Coordenada): string {
   return `${p.lat.toFixed(5)},${p.lng.toFixed(5)}`;
 }
 
-/** La distancia por calle de a hasta b si ya se pidió hoy, sin consultar nada
- *  (null si no está). Sirve con la ruta andando: reubicar una parada no puede
- *  esperar a la red. */
-export function metrosEnMemoria(a: Coordenada, b: Coordenada): number | null {
+/** Los metros por calle de `a` a `b` sin consultar nada, o null si no se puede.
+ *  Son para las cuentas que no pueden esperar una consulta (reubicar una parada,
+ *  sumar un pedido, invertir el orden). Cada parada trae la dirección de su pedido
+ *  porque la red propia mide desde donde se entrega: en un condominio, su entrada. */
+export function metrosEnMemoria(a: PuntoDeEntrega, b: PuntoDeEntrega): number | null {
   // Lo que dejó la matriz de ORS o, con la red propia en memoria, lo que mide ella
   // (spec 031): tampoco consulta a nadie.
   return conocidos.get(`${clavePunto(a)}>${clavePunto(b)}`) ?? metrosPorLaRed(a, b);

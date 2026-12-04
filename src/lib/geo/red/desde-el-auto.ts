@@ -5,14 +5,14 @@
 // Sale de la red propia (spec 031), como la línea del día: sin señal, sin cupo y
 // sin mandar el punto a nadie. El auto parte por su calle hacia donde apunta (el
 // rumbo del GPS) y hacia adelante: ni en una calle ancha da la vuelta al partir
-// (dueño, 2026-11-29). Llega a la parada en el sentido en que llegaba la línea del día si se
-// sabe, porque así la planeó ARES para seguir a la próxima; si ese sentido cuesta
-// mucho más, el otro. Puro.
+// (dueño, 2026-11-29). Llega a la parada en el sentido en que llegaba la línea del
+// día si se sabe, porque así la planeó ARES para seguir a la próxima; si ese
+// sentido cuesta mucho más, el otro.
 import { rumboEntre, type Coordenada, type Trazado } from "@/lib/geo/coordenada";
 import { arcoValido, formaDelArco, type Red } from "./grafo";
 import { buscar, crearBusqueda, llegada, salidasDe, type Busqueda, type Llegada } from "./caminos";
 import { aristaConexa, sentidosDePaso } from "./conexa";
-import { entregaEn } from "./entrada";
+import { entregaEn, type PuntoDeEntrega } from "./entrada";
 import { pegarALaRed } from "./pegar";
 import { lineaHasta } from "./trazado-propio";
 
@@ -60,8 +60,10 @@ export function sentidoSegunRumbo(red: Red, arista: number, fraccion: number, ru
 export type CaminoDesdeElAuto = { linea: Trazado; metros: number; segundos: number };
 
 /**
- * El camino más rápido desde el auto hasta donde se entrega `parada` (en un
- * condominio, su entrada). `rumbo`: hacia dónde va el auto (null = no se sabe).
+ * El camino más rápido desde el auto hasta donde se entrega `parada`: en un
+ * condominio, la calle pública justo en su entrada (entrada.ts). Por eso `parada`
+ * trae la dirección de su pedido: entrada.ts mira si dice que es un condominio.
+ * `rumbo`: hacia dónde va el auto (null = no se sabe).
  * `rumboLlegada`: con qué rumbo llegaba la línea del día a la parada (null = da
  * igual). null si el auto o la parada quedan lejos de toda calle, o no hay camino.
  */
@@ -69,11 +71,12 @@ export function trazarDesdeElAuto(
   red: Red,
   auto: Coordenada,
   rumbo: number | null,
-  parada: Coordenada,
+  parada: PuntoDeEntrega,
   rumboLlegada: number | null = null,
 ): CaminoDesdeElAuto | null {
-  // Cualquier calle de la parte conexa: también rotondas y enlaces, que no sirven
-  // para entregar (dondeSePara) pero sí para ir manejando.
+  // El auto se ubica en la calle más cercana que conecta con el resto de la red
+  // (conexa.ts), aunque sea una rotonda o un enlace: ahí no se entrega
+  // (dondeSePara), pero se maneja.
   const pegado = pegarALaRed(red, auto, RADIO_AUTO_M, aristaConexa);
   const entrega = entregaEn(red, parada);
   if (!pegado || !entrega) return null;

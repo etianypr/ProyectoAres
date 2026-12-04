@@ -31,6 +31,9 @@ export function invertirOrden(propuesta: PropuestaRuta): PropuestaRuta {
   const base = propuesta.partida;
   const llegada = propuesta.llegada ?? base;
   const estimado = metrosEstimados(base);
+  // A metrosEnMemoria van los pedidos enteros, sin reducirlos a lat y lng: con su
+  // dirección (que el tipo MetrosEntre no declara) la red decide si la casa está en un
+  // condominio y, si lo está, mide con la parada en su entrada (geo/red/entrada.ts).
   const metros: MetrosEntre = (a, b) => metrosEnMemoria(a ?? base, b) ?? estimado(a, b);
   const vuelta = (p: PedidoUbicado) => metrosEnMemoria(p, llegada) ?? distanciaMetros(p, llegada) * FACTOR_CALLES;
   const inicio = Math.max(minutoDelDia(), MINUTO_SALIDA_MAS_TEMPRANA);

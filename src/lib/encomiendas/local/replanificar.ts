@@ -12,6 +12,7 @@ import { bloquePorId } from "@/lib/encomiendas/config";
 import { resultadoCerrado } from "@/lib/encomiendas/estados";
 import { deLngLat, type Coordenada } from "@/lib/geo/coordenada";
 import { rutaPorCalles } from "@/lib/geo/ruta-por-calles";
+import { puntoDeEntrega } from "@/lib/geo/red/entrada";
 import {
   fijarTrazado,
   leerPedidos,
@@ -96,7 +97,9 @@ export async function replanificarRuta(
       // red) no puede impedir que el conductor vea el aviso del cambio.
       const inicio = ruta.trazado?.[0] ? deLngLat(ruta.trazado[0]) : null;
       const ubicados = pedidosEnOrden(guardada, pedidos).filter(ubicado);
-      const puntos = ubicados.map(coord);
+      // Cada parada va con la dirección de su pedido: así la red propia lleva la línea
+      // hasta la entrada si la casa está en un condominio (ruta-por-calles.ts).
+      const puntos = ubicados.map(puntoDeEntrega);
       try {
         // Con la vuelta a la base, si la ruta la tiene (ver Ruta.partida).
         const vuelta = ruta.partida ? [ruta.partida] : [];

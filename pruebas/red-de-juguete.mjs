@@ -19,11 +19,14 @@ export const PRIVADA = 32;
 export const SIN_PARADA = 64;
 
 /**
- * Arma una red. `nodos`: puntos {lat, lng}. `aristas`: [desde, hasta, código?, vel?]
- * (por defecto residencial de doble sentido, sin máxima). `giros`: [arista desde,
- * nodo, arista hasta, solo]. `cerrados` y `portones`: índices de nodos.
+ * Arma una red. `nodos`: puntos {lat, lng}. `aristas`: [desde, hasta, código?, vel?,
+ * nombre?] (por defecto residencial de doble sentido, sin máxima ni nombre). `giros`:
+ * [arista desde, nodo, arista hasta, solo]. `cerrados` y `portones`: índices de nodos.
+ * Sin ningún nombre, la red no trae nombres, como las de antes.
  */
 export function redDeJuguete({ nodos, aristas, giros = [], cerrados = [], portones = [] }) {
+  const lista = [...new Set(aristas.map((a) => a[4]).filter(Boolean))];
+  const conNombres = lista.length > 0 ? { nombres: lista.join("|"), nombreDe: aristas.map((a) => escribirEntero(a[4] ? lista.indexOf(a[4]) + 1 : 0)).join("") } : {};
   let previo = [0, 0];
   const textoNodos = nodos
     .map((p) => {
@@ -43,6 +46,7 @@ export function redDeJuguete({ nodos, aristas, giros = [], cerrados = [], porton
     giros: giros.flat().map(escribirEntero).join(""),
     cerrados: cerrados.map(escribirEntero).join(""),
     portones: portones.map(escribirEntero).join(""),
+    ...conNombres,
   });
 }
 
@@ -51,8 +55,9 @@ export function redDeJuguete({ nodos, aristas, giros = [], cerrados = [], porton
  * doble sentido. El nodo de la fila f y la columna c es f · columnas + c. Devuelve
  * también `arista(a, b)`: el índice de la arista entre dos nodos vecinos.
  * `cambios`: { "a-b": código } para cambiar la calle entre los nodos a y b.
+ * `nombres`: { "a-b": "Nombre" } para darle nombre a la calle entre a y b.
  */
-export function grilla(filas, columnas, { cambios = {}, extra = {} } = {}) {
+export function grilla(filas, columnas, { cambios = {}, nombres = {}, extra = {} } = {}) {
   const nodos = [];
   for (let f = 0; f < filas; f++) for (let c = 0; c < columnas; c++) nodos.push(en(f, c));
   const aristas = [];
@@ -60,7 +65,7 @@ export function grilla(filas, columnas, { cambios = {}, extra = {} } = {}) {
   const poner = (a, b) => {
     indice.set(`${a}-${b}`, aristas.length);
     indice.set(`${b}-${a}`, aristas.length);
-    aristas.push([a, b, cambios[`${a}-${b}`] ?? RESIDENCIAL, 0]);
+    aristas.push([a, b, cambios[`${a}-${b}`] ?? RESIDENCIAL, 0, nombres[`${a}-${b}`]]);
   };
   for (let f = 0; f < filas; f++) {
     for (let c = 0; c < columnas; c++) {

@@ -2,9 +2,10 @@
 
 // El mapa de calles propio en la pantalla (spec 031): se carga apenas hace falta y
 // avisa cuando está, para que lo que depende de él se vuelva a calcular. Lo usa el
-// recorrido: «Navegar» y la parada activa van a la entrada del condominio, y eso
-// sale del mapa (geo/red/entrada.ts). Android recarga ARES al volver de Google
-// Maps, y sin esto la primera parada después de recargar iba al edificio.
+// recorrido: si la casa está en un condominio, «Navegar» y la guía de ARES hacia la
+// parada activa llevan a su entrada, que se busca en el mapa (geo/red/entrada.ts).
+// Android recarga ARES al volver de Google Maps, y sin esto la primera parada después
+// de recargar iba al edificio.
 import { useEffect, useState } from "react";
 import { cargarRed, redCargada } from "@/lib/geo/red/grafo";
 

@@ -260,10 +260,23 @@ orden y el estado de cada parada; `mejoresEstados` da el mejor sentido para un o
 el óptimo hasta 13 paradas y `buscarConRumbo` lo demás (jugadas por vecinas y sacudidas).
 `generar-ruta/red-del-dia.ts` (`RedDelDia`) lo une al armado y `geo/ruta-por-calles.ts` dibuja con la
 misma red. Una parada dentro de un condominio se entrega en su entrada (`entregaEn`,
-`geo/red/entrada.ts`: la casa está dentro si su calle interna más cercana —privada, o pasaje de
-estacionamiento sin nombre de calle (un pasaje abierto con nombre, como Mosa, es calle)— está tan
-cerca como la pública; la entrada es el primer cruce con una calle pública,
-por dentro); `destinoParaNavegar` manda ahí a Google Maps. Medido: ruta real de 87 paradas, 42,1 km con el orden de antes y 41,4 con el nuevo; el
+`geo/red/entrada.ts`; dueño, 2026-11-12 y 2026-12-03). La casa está dentro si su dirección lo dice
+(`esDireccionDeCondominio`, en `geocoding/consulta.ts`) y su calle interna queda hasta 20 m más lejos
+que la pública, o si, sin decirlo, su calle interna queda igual de cerca que la pública. Calle interna
+(`esInterna`) es la privada, el pasaje de estacionamiento sin nombre y la entrada de auto; un pasaje
+abierto con nombre, como Mosa, es calle. La entrada es, de las salidas a una calle pública, la más
+cercana por dentro que tiene portón en el mapa o, si ninguna lo tiene, la más cercana; la parada
+queda en esa calle pública. Como la dirección decide si es un condominio, las paradas viajan como
+`PuntoDeEntrega` (punto y dirección, `puntoDeEntrega`) al armar la ruta (`prepararRedDelDia`), al
+dibujarla (`rutaPorCalles`), al navegar (`destinoParaNavegar`: Google Maps va a la entrada), al trazar
+desde el auto (`trazarDesdeElAuto`) y al medir con la ruta andando (`metrosPorLaRed`,
+`metrosEnMemoria`). Fuera de un condominio, la parada queda en la calle que nombra su dirección si
+pasa a ≤ 60 m (terreno 2026-12-03): `Red.nombres`/`Red.nombreDe` traen el nombre de cada tramo
+(`grafo.ts`), `callesDeLaDireccion` y `nombresDeLasCalles` (`geo/red/nombres.ts`) dicen cuáles son, y
+`Entrega.destino` es adónde va Google Maps (la entrada, o ese punto de la calle si la más cercana es
+otra). Las memorias de `entregaEn` y `metrosPorLaRed` guardan el punto, si dice condominio y las
+calles que nombra (`claveDeEntrega`), y se olvidan al cerrar el día (`olvidarEntregas`); a ORS va solo
+el punto. Medido: ruta real de 87 paradas, 42,1 km con el orden de antes y 41,4 con el nuevo; el
 armado entero, 2,5–3,5 s en el PC y sin red. Un lugar se pega solo a la parte conexa (`geo/red/conexa.ts`:
 `arcoConexo`, `aristaConexa`, `sentidosDePaso`, la componente fuerte mayor sobre arcos con las reglas de
 `giro`), y devolverse por el bandejón de una avenida cuesta como una U (`geo/red/bandejon.ts`, lo cobra

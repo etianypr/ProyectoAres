@@ -29,6 +29,8 @@
   del condominio y «Navegar» lleva a Google Maps ahí; el número de la parada queda en el edificio.
   En el 10-11, 9 de 88 paradas; la vuelta al Centro Ecuestre (+2,2 km) desaparece. Un pasaje abierto
   con nombre de calle (como Mosa, abierto en las dos puntas) no es condominio: se para frente a la casa.
+  Desde el 2026-12-03 (dueño), la dirección del pedido también dice si la casa está en un condominio,
+  y se entra por la salida con portón más cercana o, si el mapa no tiene el portón, por la más cercana.
 - **R6. Armar la ruta no necesita señal ni cupo**, y los puntos de las paradas dejan de ir a ORS en el
   camino normal.
 

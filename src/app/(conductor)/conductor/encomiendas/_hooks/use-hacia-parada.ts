@@ -49,13 +49,14 @@ export function useHaciaParada({
   miUbicacion: Ubicacion | null;
   hayRuta: boolean;
 }) {
-  // Donde se entrega la parada activa: en un condominio, su entrada (spec 031), que
-  // es donde termina su tramo. Con eso la cámara se acerca, el GPS simulado camina y
-  // la línea recta (fuera del tramo) apuntan al mismo lugar que «Navegar».
+  // Adónde va el auto para la parada activa: si la casa está en un condominio, a su
+  // entrada, que es adonde llega la línea del día (spec 031); si no, a la casa. Va la
+  // dirección del pedido, por si dice que es un condominio. Así los km que faltan, la
+  // cámara y el GPS simulado apuntan al mismo lugar que «Navegar».
   const redLista = useRedDeCalles(hayRuta);
   const destinoActivo = useMemo(() => {
     if (!activa || activa.pedido.lat == null || activa.pedido.lng == null) return null;
-    return destinoParaNavegar({ lat: activa.pedido.lat, lng: activa.pedido.lng });
+    return destinoParaNavegar({ lat: activa.pedido.lat, lng: activa.pedido.lng, direccion: activa.pedido.direccion });
     // redLista: cuando el mapa de calles termina de cargar, la entrada se recalcula.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activa, redLista]);
@@ -98,7 +99,12 @@ export function useHaciaParada({
   const [salidaVista, setSalidaVista] = useState<string | null>(null);
   if (miUbicacion !== lecturaVista) {
     setLecturaVista(miUbicacion);
-    const parada = activa && activa.pedido.lat != null && activa.pedido.lng != null ? { lat: activa.pedido.lat, lng: activa.pedido.lng } : null;
+    // Con la dirección del pedido, para que la línea nueva desde el auto también llegue
+    // a la entrada si la casa está en un condominio (geo/red/entrada.ts).
+    const parada =
+      activa && activa.pedido.lat != null && activa.pedido.lng != null
+        ? { lat: activa.pedido.lat, lng: activa.pedido.lng, direccion: activa.pedido.direccion }
+        : null;
     if (miUbicacion && parada && pedidoActivo) {
       const red = redCargada();
       // Recién cambió la parada (cerrar, «Ahora», «Dejar como pendiente»): si el tramo del
