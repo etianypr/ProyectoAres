@@ -20,6 +20,7 @@
 //     código hay texto sin ninguna palabra de la etiqueta, se prueba el texto girado.
 
 import { codigosEnLaFoto, type CodigoEtiqueta } from "../codigo-barras";
+import { anclaDeLaEtiqueta, sinTelefonosVetados, telefonosDelRemitente } from "./de-cerca";
 import { leerEtiqueta, type LecturaEtiqueta } from "./index";
 import { comparable, palabra } from "./normalizar";
 import { distancia, resultadoVotos, sumarCuadro, type ResultadoVotos, type Votos } from "./votos";
@@ -62,8 +63,10 @@ export type Paso =
   | { tipo: "salio" }
   /** Otra etiqueta: la anterior, si no quedó leída, se cierra con lo firme. */
   | { tipo: "nueva"; codigo: CodigoEtiqueta; votos: Votos | null }
-  /** Un cuadro más de la etiqueta en curso; `listo`: todo firme, se cierra completa. */
-  | { tipo: "sumar"; votos: Votos | null; conCodigo: boolean; listo: boolean };
+  /** Un cuadro más de la etiqueta en curso; `listo`: todo firme, se cierra completa. `ancla`: un
+   *  cuadro sin código cuyo texto es de esta etiqueta (de-cerca.ts): cuenta como verla, la mantiene
+   *  abierta y reabre la cerrada a medias, pero no trae el código para la foto. */
+  | { tipo: "sumar"; votos: Votos | null; conCodigo: boolean; listo: boolean; ancla?: boolean };
 
 /** Más dígitos distintos que esto entre la OF impresa del texto y la del código, y el texto es de
  *  otra caja (la de al lado en el cuadro). Uno o dos son una mala lectura (0 por 8) y cuentan,
@@ -82,6 +85,10 @@ export const VISTAS_PARECIDO = 3;
 /** Cuadros con el mismo código antes de abrir cualquier caja nueva: la mala lectura que llega antes
  *  que el código bueno de su caja no se parece a nada visto todavía. */
 export const VISTAS_CODIGO_NUEVO = 2;
+// La OF impresa en su propia etiqueta, igual a la del código, también lo confirma: basta un cuadro
+// (terreno 2026-12-03: etiquetas con cinta o sobre plástico daban el código de a ratos, casi nunca
+// dos veces seguidas, y la caja no se abría). La mala lectura no la trae: su etiqueta imprime la OF
+// buena. La OF sigue saliendo solo del código; el texto solo lo confirma (lectura-starken).
 /** Hasta cuántos dígitos distintos (OF y bulto juntos) un código se parece a otro. */
 export const DIGITOS_PARECIDO = 2;
 
@@ -98,6 +105,8 @@ type VistoCodigo = {
   sola: boolean;
   /** Ya tomó el turno una vez al confirmarse. */
   turno?: boolean;
+  /** El texto de su etiqueta trajo impresa su OF exacta: queda confirmado. */
+  impresa?: boolean;
 };
 export const VISTOS_INICIAL: VistosCodigos = new Map();
 
@@ -161,17 +170,21 @@ export function pasoDelCuadro(
   const manual = ofAMano && lectura?.ofImpresa === ofAMano ? { of: ofAMano, bulto: null } : null;
   /** Lo que el texto aporta a la caja de ese código: el de su etiqueta si se sabe dónde está, y
    *  nada si es de otra caja. */
-  const textoPara = (c: CodigoEtiqueta) => {
+  function leidoPara(c: CodigoEtiqueta): { l: LecturaEtiqueta | null; texto: string } {
     const suyo = cuadro.textoDe?.(c);
     const l = suyo != null ? (suyo.trim() && deEtiqueta(suyo) ? leerEtiqueta(suyo) : null) : lectura;
+    const texto = suyo ?? cuadro.texto;
     // Sin la posición de cada renglón (APK anterior a la 1.17.0, o la etiqueta leída de costado)
     // el texto es el del cuadro entero, y las cajas vecinas de una misma guía tienen OF que difieren
     // en uno o dos dígitos: vota solo si trae impresa la OF exacta (dueño, 2026-12-02; medido con
     // pruebas/etiqueta-sintetica.mjs: pila revuelta con la APK 1.16, equivocados 115 → 17).
     // También cuando hay posiciones pero este código llegó sin su caja (se usa el cuadro entero).
-    if (suyo == null && l && l.ofImpresa !== c.of) return null;
-    return textoDeOtraCaja(l, c.of) ? null : l;
-  };
+    if (suyo == null && l && l.ofImpresa !== c.of) return { l: null, texto };
+    return { l: textoDeOtraCaja(l, c.of) ? null : l, texto };
+  }
+  /** Suma el cuadro a los votos de la caja `c`, sin el teléfono de su remitente (de-cerca.ts). */
+  const votar = (votos: Votos | null, c: CodigoEtiqueta, leido: { l: LecturaEtiqueta | null; texto: string } = leidoPara(c)) =>
+    sumarConVeto(votos, c, leido.l, leido.texto);
   // Cada código que no es el de la caja en curso se cuenta, con lo que vota su texto. El texto que
   // trae impresa la OF exacta de otro código visto (la caja en curso, otro del cuadro) es de esa
   // caja: una mala lectura repetida con la OF de otra caja del día juntaba votos del texto de la caja
@@ -184,10 +197,16 @@ export function pasoDelCuadro(
     if (esLaActual(c)) continue;
     const clave = claveEtiqueta(c);
     const antes = cuenta.get(clave);
-    const l = textoPara(c);
+    const leido = leidoPara(c);
+    const l = leido.l;
     const deOtra = l?.ofImpresa != null && l.ofImpresa !== c.of && ofsVistas.has(l.ofImpresa);
-    const votos = yaLeidas.has(clave) ? null : sumarCuadro(antes?.votos ?? null, c, deOtra ? null : l);
-    cuenta.set(clave, { codigo: c, vistas: (antes?.vistas ?? 0) + 1, ultimo: ahora, votos, sola: Boolean(antes?.sola) || !conLaActual, turno: antes?.turno });
+    const votos = yaLeidas.has(clave) ? null : votar(antes?.votos ?? null, c, deOtra ? { l: null, texto: "" } : leido);
+    // La OF impresa no dice qué bulto es. Con el bulto impreso leído («Bulto N° 001/002»), confirma
+    // solo ese bulto: una mala lectura del bulto con la OF intacta abría un bulto fantasma en un
+    // cuadro (revisión del 2026-12-04). Sin el renglón del bulto, solo el 1.
+    const bultoCreible = l != null && (l.bulto != null ? l.bulto === c.bulto && (l.bultosTotal == null || (c.bulto != null && c.bulto <= l.bultosTotal)) : c.bulto === 1);
+    const impresa = Boolean(antes?.impresa) || (l?.ofImpresa === c.of && bultoCreible);
+    cuenta.set(clave, { codigo: c, vistas: (antes?.vistas ?? 0) + 1, ultimo: ahora, votos, sola: Boolean(antes?.sola) || !conLaActual, turno: antes?.turno, impresa });
   }
   // El que se parece a otro visto hace poco (el de la caja en curso u otro a la vista), hasta verse
   // igual VISTAS_PARECIDO veces, puede ser una mala lectura: el cuadro sigue como si no estuviera.
@@ -197,7 +216,11 @@ export function pasoDelCuadro(
   const confirmado = (c: CodigoEtiqueta) => {
     const clave = claveEtiqueta(c);
     if (!vistos || esLaActual(c) || yaLeidas.has(clave)) return true;
-    return (cuenta.get(clave)?.vistas ?? 0) >= necesarias(c);
+    const visto = cuenta.get(clave);
+    // La OF impresa no dice el bulto: con la misma OF vista con otro bulto, la mala lectura del bulto
+    // la traería igual (medido con códigos mal leídos: 52 cajas inventadas). Ahí cuentan las vistas.
+    const otroBulto = recientes.some((r) => r.of === c.of && claveEtiqueta(r) !== clave);
+    return (Boolean(visto?.impresa) && !otroBulto) || (visto?.vistas ?? 0) >= necesarias(c);
   };
   const enCuadro = todos.filter(confirmado);
   const deLaActual = enCuadro.find(esLaActual);
@@ -230,24 +253,44 @@ export function pasoDelCuadro(
   if (soloYaLeidas) return ahora - actual.ultimoCodigo > SALIDA_MS ? salida({ tipo: "salio" }) : nada;
 
   if (!codigo) {
-    if (!actual || actual.leida || actual.aMedias) return nada;
+    if (!actual || actual.leida) return nada;
+    // De cerca el código sale del cuadro (terreno 2026-12-03: «acerco y sigue sin leerlo»). Un cuadro
+    // sin ningún código cuyo texto es de esta etiqueta (su OF impresa, también suelta, o el nombre que
+    // ya se leyó con su código; de-cerca.ts) vota y la mantiene abierta, aunque se haya cerrado a
+    // medias (dueño, 2026-12-04: «haz todos los arreglos»). Sin ancla, la regla de siempre.
+    const lider = actual.votos ? resultadoVotos(actual.votos).lectura.destinatario : null;
+    if (todos.length === 0 && anclaDeLaEtiqueta(lectura, cuadro.texto, actual.codigo.of, lider)) {
+      const votos = sumarConVeto(actual.votos, actual.codigo, lectura, cuadro.texto);
+      return salida({ tipo: "sumar", votos, conCodigo: false, listo: votos !== null && resultadoVotos(votos).listo, ancla: true });
+    }
+    if (actual.aMedias) return nada;
     if (ahora - actual.ultimoCodigo < CONTINUIDAD_MS) {
       // Sin código en el cuadro, el texto puede ser de la caja siguiente que ya entró: vota solo con
       // la OF exacta impresa (dueño, 2026-12-02), y no si hay un código sin confirmar: es la caja que
       // entra, con la OF de la que sale todavía a la vista (revisión 2026-12-03).
       const suyo = lectura?.ofImpresa === actual.codigo.of && todos.length === 0 ? lectura : null;
-      return salida({ tipo: "sumar", votos: sumarCuadro(actual.votos, actual.codigo, suyo), conCodigo: false, listo: false });
+      return salida({ tipo: "sumar", votos: sumarConVeto(actual.votos, actual.codigo, suyo, cuadro.texto), conCodigo: false, listo: false });
     }
     return ahora - actual.ultimoCodigo > SALIDA_MS ? salida({ tipo: "salio" }) : nada;
   }
   if (!actual || !esLaActual(codigo)) {
     // Con lo que su texto votó mientras se confirmaba.
-    const votos = cuenta.get(claveEtiqueta(codigo))?.votos ?? sumarCuadro(null, codigo, textoPara(codigo));
+    const votos = cuenta.get(claveEtiqueta(codigo))?.votos ?? votar(null, codigo);
     return salida({ tipo: "nueva", codigo, votos });
   }
-  const votos = sumarCuadro(actual.votos, codigo, textoPara(codigo));
+  const votos = votar(actual.votos, codigo);
   const listo = !actual.leida && votos !== null && resultadoVotos(votos).listo;
   return salida({ tipo: "sumar", votos, conCodigo: true, listo });
+}
+
+/** Suma un cuadro sin el teléfono del remitente: el que este texto muestra en la zona del remitente
+ *  queda vetado para la etiqueta, y la lectura se decide sin los vetados (de-cerca.ts). Un texto que
+ *  no cuenta para la etiqueta (`l` null) no veta nada: puede ser de otra caja. */
+function sumarConVeto(votos: Votos | null, codigo: CodigoEtiqueta, l: LecturaEtiqueta | null, texto: string): Votos | null {
+  if (!l) return sumarCuadro(votos, codigo, null);
+  const vetar = telefonosDelRemitente(texto);
+  const vetados = new Set([...(votos?.of === codigo.of ? (votos.vetados ?? []) : []), ...vetar]);
+  return sumarCuadro(votos, codigo, sinTelefonosVetados(l, texto, vetados), vetar);
 }
 
 /** Solo lo firme va al pedido: lo visto una vez o empatado queda sin leer. */

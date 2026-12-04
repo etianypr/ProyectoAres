@@ -26,6 +26,7 @@ import { soloLaOf, type EtiquetaParaPedido } from "../_hooks/guardar-etiqueta-vi
 import { textoOtraParada } from "../_hooks/otra-parada";
 import { useAtrasPropio } from "../_hooks/use-atras-propio";
 import { useEscanerVivo } from "../_hooks/use-escaner-vivo";
+import { useZonaLibre } from "../_hooks/use-zona-libre";
 import { fichaEsperado, type PaqueteEsperado } from "./aviso-otra-parada";
 import { BOTON_ICONO, BOTON_MARCA, BOTON_PRINCIPAL, BOTON_TEXTO, CHICO } from "./botones";
 import { ElegirDireccion } from "./elegir-direccion";
@@ -62,12 +63,17 @@ export function EscanerVivo({
   const [errorCorreccion, setErrorCorreccion] = useState<string | null>(null);
   const campoCorreccion = useRef<HTMLInputElement>(null);
   const corrigiendo = correccion !== null;
+  // El recuadro de la cámara: ahí enfoca la APK mientras falta leer el nombre o el teléfono.
+  const recuadro = useRef<HTMLDivElement>(null);
+  const nadaEncima = useRef<HTMLElement>(null);
+  const zonaDelRecuadro = useZonaLibre(recuadro, nadaEncima, nadaEncima);
   const { estado, camara, enVivo, sinCamara, linterna, alternarLinterna, seguir, oferta, avisoDireccion, quitarUno, escribir, paraPedido, corregirDato } =
     useEscanerVivo({
       fecha,
       onCambio,
       // Con el teclado arriba la cámara se apaga (ANR, use-camara-viva.ts).
       pausada: escribiendo || corrigiendo,
+      zonaDelRecuadro,
     });
   const [codigoEscrito, setCodigoEscrito] = useState("");
   const [errorCodigo, setErrorCodigo] = useState<string | null>(null);
@@ -232,6 +238,7 @@ export function EscanerVivo({
           // Corrigiendo el nombre o el teléfono el recuadro sigue ahí, con la cámara en pausa (el
           // teclado con la cámara viva traba ARES, use-camara-viva.ts): es la misma pantalla.
           <div
+            ref={recuadro}
             className={cn(
               "flex aspect-[4/3] max-h-full w-full max-w-sm items-center justify-center rounded-2xl border-2 border-white/70",
               estado.tipo === "otraDireccion" && "bg-black/25",

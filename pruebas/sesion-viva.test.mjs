@@ -436,11 +436,15 @@ test("el giro se decide con el texto de la caja que se lee, no con el de la veci
 // caja. Ahora un código nuevo abre su caja visto igual en VISTAS_CODIGO_NUEVO cuadros, y el que se
 // parece a otro visto hace poco, en VISTAS_PARECIDO.
 
-/** Como el hook: lleva la caja en curso, las leídas y la cuenta de los códigos (`vistos`). */
-function sesionConfirmada() {
+/** Como el hook: lleva la caja en curso, las leídas y la cuenta de los códigos (`vistos`). La
+ *  etiqueta imprime la OF buena: la de una mala lectura es la de su caja (`MAL_A` → A). Con
+ *  `sinImpresa`, la OF impresa no se lee (lejos, o la letra chica borrosa). */
+function sesionConfirmada({ sinImpresa = false } = {}) {
   const s = { actual: null, completas: new Set(), vistos: sesionViva.VISTOS_INICIAL, abiertas: [] };
+  const impresos = (codigos) => codigos.map((c) => (c === MAL_A ? codigo(A) : c));
   s.cuadro = (codigos, texto, ahora, textoDe) => {
-    const r = pasoDelCuadro(s.actual, { codigos, texto: conSuOf(codigos, texto, s.actual), textoDe }, ahora, null, s.completas, s.vistos);
+    const conOf = sinImpresa ? texto : conSuOf(impresos(codigos), texto, s.actual);
+    const r = pasoDelCuadro(s.actual, { codigos, texto: conOf, textoDe }, ahora, null, s.completas, s.vistos);
     s.vistos = r.vistos;
     const paso = r.paso;
     if (paso.tipo === "nueva") {
@@ -479,11 +483,12 @@ test("con la caja leída, un cuadro con su código mal leído no abre una OF inv
 
 test("la caja vecina de verdad (OF a un dígito) se abre: se lee igual cuadro tras cuadro", () => {
   const { VISTAS_PARECIDO } = sesionViva;
-  const s = sesionConfirmada();
+  const s = sesionConfirmada({ sinImpresa: true });
   let t = 0;
-  for (let i = 0; i < 4; i++) s.cuadro([codigo(A)], TEXTO_A, (t += 160));
+  for (let i = 0; i < 4; i++) s.cuadro([codigo(A)], `O.F. ${A}\n${TEXTO_A}`, (t += 160));
   const pasos = [];
-  for (let i = 0; i < VISTAS_PARECIDO; i++) pasos.push(s.cuadro([codigo(B)], TEXTO_B, (t += 160)).tipo);
+  // Con la posición de cada renglón (APK 1.17.0) su texto vota aunque la OF impresa no se lea.
+  for (let i = 0; i < VISTAS_PARECIDO; i++) pasos.push(s.cuadro([codigo(B)], TEXTO_B, (t += 160), () => TEXTO_B).tipo);
   assert.deepEqual(pasos.slice(0, -1).filter((p) => p === "nueva"), [], "espera a confirmarse");
   assert.equal(pasos.at(-1), "nueva");
   assert.equal(s.actual.codigo.of, B);
@@ -491,8 +496,28 @@ test("la caja vecina de verdad (OF a un dígito) se abre: se lee igual cuadro tr
   assert.equal(votos.resultadoVotos(s.actual.votos).lectura.destinatario, "JUAN SOTO");
 });
 
-test("un código nuevo abre su caja visto en dos cuadros; la mala lectura que llega antes que el bueno, no", () => {
+test("con su OF impresa al lado, el código se confirma en un cuadro: el que sale de a ratos se abre (terreno 2026-12-03)", () => {
   const s = sesionConfirmada();
+  let t = 0;
+  for (let i = 0; i < 4; i++) s.cuadro([codigo(A)], TEXTO_A, (t += 160));
+  assert.equal(s.actual.leida, true);
+  // Con cinta encima, el código de la caja siguiente sale en un cuadro de cada tantos.
+  assert.equal(s.cuadro([codigo(C)], "DESTINATARIO: JUAN SOTO\nCONTADO", (t += 160)).tipo, "nueva");
+  assert.equal(s.actual.codigo.of, C);
+  // La vecina a un dígito, con su OF impresa, también: es la de verdad (la mala lectura no la trae).
+  for (let i = 0; i < 4; i++) s.cuadro([codigo(C)], "DESTINATARIO: JUAN SOTO\nTel. 987654321\nCONTADO", (t += 160));
+  assert.equal(s.cuadro([codigo(B)], "DESTINATARIO: ANA ROJAS\nCONTADO", (t += 160)).tipo, "nueva");
+  // Sin la OF impresa (lejos), un cuadro solo no abre.
+  const lejos = sesionConfirmada({ sinImpresa: true });
+  assert.notEqual(lejos.cuadro([codigo(C)], "DESTINATARIO: JUAN SOTO", 160).tipo, "nueva");
+  // La OF impresa a un dígito de la del código (la de la caja de al lado) no confirma.
+  const vecina = sesionConfirmada({ sinImpresa: true });
+  assert.notEqual(vecina.cuadro([codigo(C)], `O.F. ${B}\nDESTINATARIO: JUAN SOTO`, 160).tipo, "nueva");
+});
+
+test("un código nuevo abre su caja visto en dos cuadros; la mala lectura que llega antes que el bueno, no", () => {
+  // Sin leer la OF impresa (lejos): solo cuentan las vistas.
+  const s = sesionConfirmada({ sinImpresa: true });
   assert.equal(s.cuadro([MAL_A], TEXTO_A, 160).tipo, "nada", "un cuadro solo no abre");
   assert.equal(s.cuadro([codigo(A)], TEXTO_A, 320).tipo, "nada", "el bueno se parece a la mala lectura: espera");
   s.cuadro([codigo(A)], TEXTO_A, 480);
@@ -502,6 +527,11 @@ test("un código nuevo abre su caja visto en dos cuadros; la mala lectura que ll
   const otro = codigo("200555999");
   assert.equal(s.cuadro([otro], "", 800).tipo !== "nueva", true);
   assert.equal(s.cuadro([otro], "", 960).tipo, "nueva");
+  // Con la OF impresa a la vista: la mala lectura no la trae y espera; el bueno la trae y abre al tiro.
+  const cerca = sesionConfirmada();
+  assert.equal(cerca.cuadro([MAL_A], TEXTO_A, 160).tipo, "nada", "la etiqueta imprime la OF buena, no la mal leída");
+  assert.equal(cerca.cuadro([codigo(A)], TEXTO_A, 320).tipo, "nueva");
+  assert.deepEqual(cerca.abiertas, [claveEtiqueta({ of: A, bulto: 1 })]);
 });
 
 test("la cuenta de un código se olvida si no se ve en SALIDA_MS", () => {

@@ -99,8 +99,9 @@ romper lo que ya se aprendió en terreno. Las reglas vienen de `AGENTS.md` y de 
 | OF y paquete: `ofValida`, `ofDistinta`, `formatoOf`, `nombreVisible`, `textoReferencia` · buscar por OF o dirección: `buscarPedidos` | `lib/encomiendas/paquete.ts`, `lib/encomiendas/buscar-pedidos.ts` |
 | Texto de la guía: `leerGuia`, `armarGuia`, `limpiarDestino`, `guiaDesdeIA`, `faltanEnLaPrimera` | `lectura/guia.ts` |
 | Texto de la etiqueta: `leerEtiqueta`, `pagoDe` (carpeta: `campos`, `zonas`, `formatos`, `votos`, `sesion-viva`) | `lectura/etiqueta/` |
-| Orden y recorte por posición (dos columnas, la etiqueta de cada código; la etiqueta mide al menos lo que sus renglones aceptados: código chico en etiqueta ancha) y las claves mal leídas (`conClaveBienEscrita`): `textoDeLaEtiqueta`, `codigosConCaja` | `lectura/etiqueta/posicion.ts`, `claves-mal-leidas.ts` |
-| Caja nueva solo con su código confirmado (2 cuadros iguales; 3 si se parece a otro visto: la mala lectura, dueño 2026-12-03) | `lectura/etiqueta/sesion-viva.ts` (`VistosCodigos`, `VISTAS_CODIGO_NUEVO`, `VISTAS_PARECIDO`); medido con `npm run medir:lectura` («códigos mal leídos») |
+| Orden y recorte por posición (dos columnas, la etiqueta de cada código; la etiqueta mide al menos lo que sus renglones aceptados: código chico en etiqueta ancha) y las claves mal leídas o cortas (`conClaveBienEscrita`: «JESTINATARIO», «SULTO:» → «BULTO:», «REMIT.» de la etiqueta WEB → «REMITENTE:»; y el «REF #…» de la tienda pegado al nombre, `REF_AL_FINAL`): `textoDeLaEtiqueta`, `codigosConCaja` | `lectura/etiqueta/posicion.ts`, `claves-mal-leidas.ts` |
+| Caja nueva solo con su código confirmado (2 cuadros iguales; 3 si se parece a otro visto: la mala lectura, dueño 2026-12-03). También en 1 cuadro con su OF impresa al lado, igual a la del código, si el bulto es creíble (el 1 o hasta el total impreso) y no se vio esa OF con otro bulto: con cinta o plástico el código sale de a ratos y la caja no se abría (terreno 2026-12-03); la mala lectura no trae la OF impresa | `lectura/etiqueta/sesion-viva.ts` (`VistosCodigos`, `VISTAS_CODIGO_NUEVO`, `VISTAS_PARECIDO`, `impresa`); medido con `npm run medir:lectura` («códigos mal leídos»: igual que antes, 0 inventadas) |
+| Foto del paquete apenas la caja es del día, sin esperar a leer todo (dueño, 2026-12-03); solo la del cuadro (APK ≥ 1.13.0), solo de esta etiqueta (`fotoEsDe`), hasta 4 intentos; al cerrar se saca solo si falta | `_hooks/guardar-etiqueta-viva.ts` (`pedirFotoAlAbrir`), `use-escaner-vivo.ts`; prueba `foto-al-abrir.test.mjs` |
 | Contrato y salida de la IA: `LADO_MAXIMO`, `MAX_FOTOS_GUIA`, `BYTES_MAXIMOS_FOTO` · `GuiaIA`, `EtiquetaIA` (zod) | `lectura/contrato.ts`, `lectura/esquemas.ts` |
 | Claude (`server-only`): modelos, instrucciones, `leerFotos` | `lectura/servidor.ts` → `app/api/lectura/route.ts` |
 | Cloud Vision (`server-only`) | `lectura/vision.ts` → `app/api/texto/route.ts` |
@@ -209,12 +210,27 @@ romper lo que ya se aprendió en terreno. Las reglas vienen de `AGENTS.md` y de 
   Lo que queda equivocado es casi todo un brillo con confianza alta (no se ve) o en «+56 9 1234 5678»
   (palabras cortas, sin confianza). La foto de la etiqueta (dos lecturas) no se mide así: sus errores
   están correlacionados; se mide con fotos reales.
+  De cerca (2026-12-04, rama `arreglo-escaner-terreno`; reglas en `AGENTS.md`): ancla del cuadro sin
+  código (`de-cerca.ts`), veto del teléfono del remitente (`Votos.vetados`), bulto impreso en la
+  confirmación, letra pegada al número y celular partido (`posicion.ts`), 3 intentos de foto al abrir
+  y enfoque dirigido (APK 1.19.0). «letra chica, se acerca» 5,3 → 96 % completas, 45 → 4 equivocados;
+  el resto igual o mejor. **Medir en terreno:** que acercar lea el teléfono, y si enfocar cada 4 s
+  desenfoca de a ratos (Diagnóstico «Tiempos»).
 - **Fotos del dueño (2026-11-25, rama `arreglo-escaner-etiquetas`)**: 20 etiquetas, 5 formatos
   (Starken normal, Lion, «REFERENCIA» de terceros, Starken temporal y una de Falabella sin código de
   Starken), 6 al revés o de costado. Los fixtures `etiqueta-referencia.txt`, `etiqueta-temporal.txt`
   y `etiqueta-starken-tienda.txt` están **transcritos**: reemplazarlos por el texto de «Copiar
   anonimizado» al leerlas en el teléfono. Las fotos no entran al repo. El cuadro a cuadro del escáner
   en vivo está en `lectura/etiqueta/sesion-viva.ts`.
+- **Capturas de terreno (2026-12-03, rama `arreglo-escaner-terreno`)**: 4 etiquetas que no se leyeron.
+  Tres («REFERENCIA» con cinta encima y la «R13 SANTIAGO» sobre plástico) nunca abrieron su caja: la
+  tarjeta seguía en la anterior → confirmación con la OF impresa. Una «REFERENCIA» dejó «SULTO» de
+  nombre (BULTO mal leído). Una de un 6.º formato, **WEB** («STARKEN 1 … Sin empaque»: remitente
+  arriba con «REMIT.», «DIR.» y «TEL.», nombre con «REF #…» pegado), abrió pero nunca leyó nombre ni
+  teléfono: letra chica de lejos y, aunque se leyera, el «REF» anulaba el nombre y la «DIR.» del
+  remitente salía como otra dirección. Su prueba está **transcrita** (`etiqueta-posicion.test.mjs`).
+  Queda: si ML Kit no lee «REMIT.», la «DIR.» del remitente vuelve a ser la primera dirección; leer el
+  texto en un recorte ampliado (letra chica de lejos) sigue sin hacer, porque toca `android/`.
 - **005**: probar con ≥ 50 etiquetas reales (T030) y correr el quickstart
   (T031).
 - **022 y 049**: el ⚠ en el pedido y el aviso dos paradas antes; son cinco (sin ubicar, calle

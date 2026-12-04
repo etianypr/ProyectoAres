@@ -372,6 +372,16 @@ y un agente no debe "corregir".
     texto recortado por posición (APK 1.17.0, caja derecha); sin posición (APK anterior, etiqueta de
     costado) o en un cuadro sin código, el texto vota solo con la OF exacta impresa: las cajas
     vecinas de una guía difieren en 1 o 2 dígitos (dueño, 2026-12-02; `npm run medir:lectura`).
+  - **De cerca** (terreno 2026-12-03: «acerco y sigue sin leerlo»; dueño, 2026-12-04: «haz todos los
+    arreglos»; `lectura/etiqueta/de-cerca.ts`): al acercar la cámara el código sale del cuadro. Un
+    cuadro sin ningún código cuenta para la etiqueta abierta si su texto la ancla (su OF impresa,
+    también suelta como en la WEB y la Lion, o el nombre ya leído con su código) y la mantiene
+    abierta, aunque se haya cerrado a medias. El teléfono que un cuadro vio en la zona del remitente
+    (con DESTINATARIO a la vista) no vota más por esa etiqueta. La OF impresa confirma solo el bulto
+    impreso, si se lee. Un número con una letra pegada no vota; un celular partido en dos renglones
+    lado a lado se junta (`posicion.ts`). Con la APK 1.19.0, mientras falten el nombre o el teléfono
+    la cámara enfoca el recuadro cada 4 s (`_hooks/enfoque-vivo.ts`, `EscanerVivoPlugin.enfocar`).
+    Simulado («letra chica, se acerca»): completas 5,3 → 96 %, teléfonos equivocados 45 → 4 de 800.
   - Si la dirección de la etiqueta no coincide con la de la guía, no se cambia sola: se ofrece y el
     conductor elige cuál vale; la elección queda en el pedido (`direccionEtiqueta`, spec 049). No es ⚠.
   - No se extrae RUT, remitente, correo ni cuenta corriente. La foto queda como foto del paquete,

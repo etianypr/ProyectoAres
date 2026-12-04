@@ -11,6 +11,7 @@ import { aplicarLecturaEtiqueta, guardarFoto, type Pedido, type ResultadoEscaneo
 import { comprimirFoto } from "@/lib/encomiendas/local/foto";
 import { ofValida } from "@/lib/encomiendas/paquete";
 import { capturarViva } from "@/lib/nativo/escaner-vivo";
+import type { EnCurso } from "./estado-escaner-vivo";
 
 export type Foto = Awaited<ReturnType<typeof capturarViva>>;
 
@@ -19,6 +20,39 @@ export type Foto = Awaited<ReturnType<typeof capturarViva>>;
 const TOPE_FOTO_MS = 4000;
 export const fotoConTope = () =>
   Promise.race([capturarViva(), new Promise<null>((listo) => setTimeout(() => listo(null), TOPE_FOTO_MS))]);
+
+/** Cuántas veces se pide la foto de al abrir: el cuadro que la trae puede no leer el código (con
+ *  cinta o sobre plástico, el código sale de a ratos) y entonces no se sabe si es de esta etiqueta.
+ *  Eran 4: cada intento rechazado atrasa el cuadro siguiente en el teléfono, justo cuando la lectura
+ *  ya cuesta (revisión del 2026-12-04; sin medir en el V2430: Diagnóstico «Tiempos», vivo.hueco). Si
+ *  ninguna sirve, sale otra al quedar completa. */
+const INTENTOS_FOTO = 3;
+
+/** La foto del paquete apenas se sabe que la caja es del día (dueño, 2026-12-03: «no sirve que las
+ *  fotos las tomes siempre que se lea todos los parámetros, si sabemos que existe en la ruta ya
+ *  debería tomarla instantáneamente»). Antes salía solo al quedar completa, y la que no terminaba
+ *  de leerse (letra chica, de lejos) quedaba sin foto. `delCuadro`: la cámara la saca del cuadro
+ *  (APK 1.13.0; en alta congelaba la cámara unos segundos). Solo si el pedido no tiene y solo de
+ *  esta etiqueta: si el conductor ya pasó a otra caja, es de otra persona; si el cuadro no era de
+ *  ella, se prueba con los siguientes. Mientras se guarda queda en `e.fotoAlAbrir`. */
+export function pedirFotoAlAbrir(e: EnCurso, delCuadro: boolean, alGuardar: () => void): void {
+  const r0 = e.r;
+  if (!r0 || r0.pedido.fotoId || !delCuadro || e.fotoAlAbrir || (e.intentosFoto ?? 0) >= INTENTOS_FOTO) return;
+  e.intentosFoto = (e.intentosFoto ?? 0) + 1;
+  e.fotoAlAbrir = (async () => {
+    const foto = await fotoConTope();
+    if (!foto || !fotoEsDe(foto, e.codigo.of)) return null;
+    return guardarFoto(r0.pedido.id, await comprimirFoto(foto.imagen));
+  })()
+    .catch(() => null)
+    .then((fotoId) => {
+      e.fotoAlAbrir = undefined;
+      if (!fotoId) return;
+      const r = e.r ?? r0;
+      e.r = { ...r, pedido: { ...r.pedido, fotoId } };
+      alGuardar();
+    });
+}
 
 /** Al guardar lo leído, el bulto que sumó la etiqueta sigue siendo el de «−1
  *  bulto» (spec 033): la lectura de cierre no suma ninguno. */

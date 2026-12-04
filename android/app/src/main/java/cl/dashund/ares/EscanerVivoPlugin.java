@@ -122,6 +122,9 @@ public class EscanerVivoPlugin extends Plugin {
     private static final long ENFOQUE_MAX_MS = 10000;
     private long proximoEnfoque;
     private long esperaEnfoque = CADA_ENFOQUE_MS;
+    /** Dónde enfocar, en coordenadas de la vista previa: el centro del recuadro de la web
+     *  (`enfocar`). null: el centro de la vista. */
+    private volatile float[] puntoEnfoque;
     /** El enfoque de la nómina (ensayo en el V2430, 2026-12-03: «no paraba de desenfocarse», y con
      *  el foco fijado al centro «muy desenfocado siempre»). Se elige desde la web para medirlo con la
      *  misma nómina: "continuo" (el de CameraX), "video" (continuo más suave, sin barridos
@@ -258,6 +261,29 @@ public class EscanerVivoPlugin extends Plugin {
         LectorCuadros lecturaAhora = lectura;
         if (lecturaAhora != null) lecturaAhora.girarTexto(grados != null ? grados : 0);
         call.resolve();
+    }
+
+    /** Enfoca por un momento en el recuadro, con la exposición (APK 1.19.0). Con la etiqueta abierta,
+     *  el código y la letra grande se leen aunque estén borrosos, así que `reenfocar` no corría nunca
+     *  y la letra chica (el teléfono) quedaba en manos del continuo de CameraX (revisión del
+     *  2026-12-04). La web lo pide cada pocos segundos mientras falten el nombre o el teléfono, con
+     *  `zona`: el recuadro en fracciones de la WebView (sin ella, el centro de la vista). Desde ahí
+     *  también enfoca `reenfocar`: el centro de la pantalla quedaba bajo el recuadro con la tarjeta
+     *  de la etiqueta abierta. */
+    @PluginMethod
+    public void enfocar(PluginCall call) {
+        JSObject zona = call.getObject("zona");
+        getActivity().runOnUiThread(() -> {
+            View web = getBridge().getWebView();
+            if (zona != null && web != null && vista != null && web.getWidth() > 0 && web.getHeight() > 0) {
+                // La vista previa y la WebView comparten el padre (ver `marcar`).
+                float x = web.getLeft() - vista.getLeft() + (float) (zona.optDouble("x", 0) + zona.optDouble("ancho", 1) / 2) * web.getWidth();
+                float y = web.getTop() - vista.getTop() + (float) (zona.optDouble("y", 0) + zona.optDouble("alto", 1) / 2) * web.getHeight();
+                puntoEnfoque = new float[] { x, y };
+            }
+            enfocarCentro(true);
+            call.resolve();
+        });
     }
 
     /** Vibración corta: la etiqueta quedó leída (spec 028). El sonido lo hace la
@@ -688,7 +714,10 @@ public class EscanerVivoPlugin extends Plugin {
     private void enfocarCentro(boolean momento) {
         if (camara == null || vista == null || vista.getWidth() == 0 || vista.getHeight() == 0) return;
         try {
-            MeteringPoint punto = vista.getMeteringPointFactory().createPoint(vista.getWidth() / 2f, vista.getHeight() / 2f);
+            // El centro del recuadro que mandó la web (`enfocar`), dentro de la vista; si no, su centro.
+            float[] p = puntoEnfoque;
+            boolean dentro = p != null && p[0] >= 0 && p[1] >= 0 && p[0] <= vista.getWidth() && p[1] <= vista.getHeight();
+            MeteringPoint punto = vista.getMeteringPointFactory().createPoint(dentro ? p[0] : vista.getWidth() / 2f, dentro ? p[1] : vista.getHeight() / 2f);
             FocusMeteringAction.Builder accion = momento
                 ? new FocusMeteringAction.Builder(punto, FocusMeteringAction.FLAG_AF | FocusMeteringAction.FLAG_AE)
                     .setAutoCancelDuration(2, TimeUnit.SECONDS)
@@ -755,6 +784,7 @@ public class EscanerVivoPlugin extends Plugin {
     /** En el hilo de la pantalla. Deja la WebView como estaba. */
     private void apagar() {
         enfoque.removeCallbacks(reenfocar);
+        puntoEnfoque = null;
         fotoDelCuadro = false;
         if (proveedor != null) proveedor.unbindAll();
         proveedor = null;

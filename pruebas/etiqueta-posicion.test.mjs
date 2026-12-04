@@ -262,3 +262,42 @@ test("dos columnas con «JESTINATARIO»: la clave se corrige antes de ordenar y 
   assert.equal(l.destinatario, "ANA ROJAS");
   assert.equal(l.telefono, "+56912345678");
 });
+
+// ------------------------------------------- etiquetas que no se leían (terreno 2026-12-03)
+
+test("«SULTO:» (BULTO mal leído) ya no queda de nombre del destinatario en la «REFERENCIA»", async () => {
+  const { conClaveBienEscrita } = await import("@/lib/encomiendas/lectura/etiqueta/claves-mal-leidas");
+  assert.equal(conClaveBienEscrita("SULTO:"), "BULTO:");
+  assert.equal(conClaveBienEscrita("SULTO: 001/001"), "BULTO: 001/001");
+  assert.equal(conClaveBienEscrita("SULTO 001/001"), "BULTO: 001/001");
+  // Sola y sin «:» puede ser el apellido que siguió abajo; una clave bien escrita queda igual.
+  for (const igual of ["BUSTO", "BULTO:", "BULTO: 001/001", "SULTO ROJAS", "FECHA:"]) assert.equal(conClaveBienEscrita(igual), igual);
+  // Ordenada en dos columnas, «SULTO:» quedaba justo detrás de «DESTINATARIO:».
+  const texto = textoDeLaEtiqueta([{ texto: "DESTINATARIO:" }, { texto: "SULTO:" }, { texto: "001/001" }, { texto: "REMITENTE:" }, { texto: "CALLE FALSA 123, SAN MIGUEL" }]);
+  assert.notEqual(leerEtiqueta(texto).destinatario, "SULTO");
+});
+
+// La etiqueta WEB («STARKEN 1 … Sin empaque»): el remitente arriba con «REMIT.», «DIR.» y «TEL.», y
+// el nombre con la referencia de la tienda pegada. Leída en el orden de ML Kit, datos inventados.
+const WEB = (remit) => [
+  "STARKEN 1", "#100001", "Sin empaque", "Fecha Emisión 28/11/2026", "CTA CTE", "Documento Respaldo", "Cantidad 1", "Ref 9100001",
+  `${remit} TIENDA DE PRUEBA SPA - TIENDA PRUEBA`, "DIR. AVENIDA FALSA 1000, LAS CONDES, CHILE", "TEL. 56999999990", "MAIL contacto@tienda.cl",
+  "CTA CTE 123456", "RUT 76123456-0", codigoDe("200000777"), "WEB", "NORMAL",
+  "DIR:", "SANTA MARIA 1234 Block 2 D11", "ARICA", "DESTINATARIO:", "JUAN PEREZ REF #100001", "RUT:", "TEL:", "56912345678",
+  "BULTO Nº", "1", "MINI TKT 1", "200000777", "CTA CTE", "REGIÓN Y COMUNA", "R15 ARICA", "AGENCIA DESTINO", "2 HUB ARICA", "RAMPA", "042",
+].map((texto) => ({ texto }));
+
+test("etiqueta WEB: el nombre se lee sin la referencia de la tienda y la dirección del remitente no se compara", () => {
+  const antes = leerEtiqueta(unido(WEB("REMIT.")));
+  assert.equal(antes.destinatario, null, "antes: «REF» hacía del nombre una clave");
+  assert.match(antes.direccion ?? "", /LAS CONDES/, "antes: la del remitente se ofrecía como otra dirección");
+  for (const remit of ["REMIT.", "REMIT:"]) {
+    const l = leerEtiqueta(textoDeLaEtiqueta(WEB(remit)));
+    assert.equal(l.destinatario, "JUAN PEREZ");
+    assert.equal(l.telefono, "+56912345678");
+    assert.equal(l.direccion, null, "la del destinatario quedó sola en su renglón: no se adivina");
+    assert.equal(l.porPagar, false);
+  }
+  // «Ref 9100001» de la cabecera no es un nombre: queda igual.
+  assert.match(textoDeLaEtiqueta(WEB("REMIT.")), /^Ref 9100001$/m);
+});

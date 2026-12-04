@@ -21,7 +21,7 @@ import { leerEtiqueta, type LecturaEtiqueta } from "@/lib/encomiendas/lectura/et
 import { combinarLecturas } from "@/lib/encomiendas/lectura/etiqueta/combinar";
 import { faltanEnLaPrimera, guiaDesdeIA, leerGuia, type GuiaLeida } from "@/lib/encomiendas/lectura/guia";
 import { etiquetaDeFoto, textoDeFoto, type RenglonDeFoto } from "@/lib/nativo/telefono";
-import { sinDigitosDudosos, textoDeLaEtiqueta } from "@/lib/encomiendas/lectura/etiqueta/posicion";
+import { juntarNumerosPartidos, sinDigitosDudosos, textoDeLaEtiqueta } from "@/lib/encomiendas/lectura/etiqueta/posicion";
 import { cronometrar } from "@/lib/comun/cronometro";
 import { tope } from "@/lib/comun/tope";
 import { comprimirFoto } from "./foto";
@@ -65,8 +65,10 @@ async function leerUnaFoto(foto: Blob): Promise<{ texto: string; renglones: Reng
   const leida = await etiquetaDeFoto(foto);
   if (!leida) return null;
   // Un celular con un dígito dudoso (un brillo) no se toma de esta lectura, como en el escáner en vivo.
-  const renglones = leida.renglones ? sinDigitosDudosos(leida.renglones) : null;
-  const tapado = Boolean(renglones && renglones.some((r, i) => r !== leida.renglones![i]));
+  // Un celular partido en dos renglones se junta antes (posicion.ts).
+  const juntos = leida.renglones ? juntarNumerosPartidos(leida.renglones) : null;
+  const renglones = juntos ? sinDigitosDudosos(juntos) : null;
+  const tapado = Boolean(renglones && juntos && renglones.some((r, i) => r !== juntos[i]));
   return { texto: renglones ? textoDeLaEtiqueta(renglones) : leida.texto, renglones, tapado };
 }
 

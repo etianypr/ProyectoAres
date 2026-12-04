@@ -168,8 +168,15 @@ function candidatos(lista: Renglon[], zonasDe: Zona[], ofs: Set<string>): Candid
  *  cualquiera en su zona, detrás de «Tel.» en la general, cualquiera en la
  *  general. Nunca de la zona del remitente. Dos distintos en la misma prioridad:
  *  el primero, y queda por revisar. */
-export function telefono(lista: Renglon[], zonasDe: Zona[], ofs: Set<string>): { telefono: string | null; dudoso: boolean } {
-  const todos = candidatos(lista, zonasDe, ofs).filter((c) => c.zona !== "remitente");
+export function telefono(
+  lista: Renglon[],
+  zonasDe: Zona[],
+  ofs: Set<string>,
+  /** Teléfonos que no son del destinatario (el del remitente visto en otro cuadro de la misma
+   *  etiqueta, sesion-viva.ts). Sin él, como siempre. */
+  excluir?: ReadonlySet<string>,
+): { telefono: string | null; dudoso: boolean } {
+  const todos = candidatos(lista, zonasDe, ofs).filter((c) => c.zona !== "remitente" && !excluir?.has(c.e164));
   const prioridades = [
     (c: Candidato) => c.zona === "destinatario" && c.trasClave,
     (c: Candidato) => c.zona === "destinatario",
@@ -181,6 +188,11 @@ export function telefono(lista: Renglon[], zonasDe: Zona[], ofs: Set<string>): {
     if (distintos.length) return { telefono: distintos[0], dudoso: distintos.length > 1 };
   }
   return { telefono: null, dudoso: true };
+}
+
+/** Los teléfonos leídos en una zona (sin decidir nada): con «remitente», los de quien envía. */
+export function telefonosDeLaZona(lista: Renglon[], zonasDe: Zona[], ofs: Set<string>, zona: Zona): string[] {
+  return [...new Set(candidatos(lista, zonasDe, ofs).filter((c) => c.zona === zona).map((c) => c.e164))];
 }
 
 /** Un monto en pesos: los miles van con punto o con coma («5.700», «5,700»: la
